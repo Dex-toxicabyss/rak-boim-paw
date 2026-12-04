@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="public/images/brand/rak-boim-horizontal-mono-1b2a4a.svg" width="320" alt="Rak Boim — SIM-Gudang Laundry">
-</p>
+
 
 <p align="center">
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-11.x-FF2D20?style=flat-square&logo=laravel&logoColor=white" alt="Laravel"></a>
