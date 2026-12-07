@@ -314,4 +314,51 @@ class AuthAndUserManagementTest extends TestCase
             'password' => 'salah-terus',
         ])->assertStatus(429);
     }
+
+    public function test_clear_frosted_sidebar_and_uc20_user_table_match_contract(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
+        $kasir = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
+
+        // Sidebar Clear Frosted Glass, Laporan khusus Pemilik, tanpa duplikat logo & tanpa elemen terlarang
+        $dashResp = $this->actingAs($pemilik)->get(route('dashboard'));
+        $dashResp->assertOk();
+        $dashResp->assertSee('glass-sidebar-clear');
+        $dashResp->assertSee('data-sidebar-collapse-toggle');
+        $dashResp->assertSee('rakboim_sidebar_expanded');
+        $dashResp->assertSee('sidebar-aksi-strip');
+        $dashResp->assertSee('Beban Gudang');
+        $dashResp->assertSee('title="Laporan"', false);
+        $dashResp->assertDontSee('Go Pro');
+        $dashResp->assertDontSee('WIDGETS');
+        $dashResp->assertDontSee('PROJECTS');
+
+        $html = $dashResp->getContent();
+        $this->assertSame(1, substr_count($html, 'aria-label="Logo Rak Boim"'));
+
+        // Kasir tidak memiliki link Laporan khusus Pemilik di sidebar
+        $kasirDash = $this->actingAs($kasir)->get(route('dashboard'));
+        $kasirDash->assertOk();
+        $kasirDash->assertDontSee('title="Laporan"', false);
+
+        // Halaman /users selaras UC-20
+        $usersResp = $this->actingAs($pemilik)->get(route('users.index'));
+        $usersResp->assertOk();
+        $usersResp->assertSee('Manajemen Akun &amp; Peran', false);
+        $usersResp->assertSee('Kelola akun Pemilik, Manajemen Gudang, dan Kasir. Akun yang sedang login tidak dapat dinonaktifkan sendiri.');
+        $usersResp->assertSee('Pos Tugas');
+        $usersResp->assertSee('Pemilik Outlet &amp; Audit Master', false);
+        $usersResp->assertSee('Manajemen Gudang &amp; Approval', false);
+        $usersResp->assertSee('Kasir Depan &amp; Penerimaan Barang', false);
+        $usersResp->assertSee('pemilik@boimlaundry.test');
+        $usersResp->assertSee('gudang@boimlaundry.test');
+        $usersResp->assertSee('kasir@boimlaundry.test');
+        $usersResp->assertSee('Akun Anda');
+        $usersResp->assertSee('Nonaktifkan');
+        $usersResp->assertSee('btn-danger-soft');
+        $usersResp->assertDontSee('@mrboim.test');
+        $usersResp->assertDontSee('Pemilik Only');
+    }
 }

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen User — Rak Boim')
+@section('title', 'Manajemen Akun & Peran — Rak Boim')
 @section('topbar_context', 'Kelola Akun & Peran · Pemilik')
 
 @section('content')
@@ -14,7 +14,7 @@
                 Manajemen Akun &amp; Peran
             </h1>
             <p class="mt-1 text-xs text-[#6E6E73]">
-                Kelola akun staf Kasir dan Manajemen Gudang serta status aktif akses sistem.
+                Kelola akun Pemilik, Manajemen Gudang, dan Kasir. Akun yang sedang login tidak dapat dinonaktifkan sendiri.
             </p>
         </div>
 
@@ -86,12 +86,12 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[740px] border-collapse text-left text-xs">
+                <table class="w-full min-w-[760px] border-collapse text-left text-xs">
                     <thead>
                         <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#6E6E73] uppercase">
-                            <th class="px-3 py-3">Nama Petugas</th>
-                            <th class="px-3 py-3">Email</th>
+                            <th class="px-3 py-3">Nama &amp; Email Login</th>
                             <th class="px-3 py-3">Peran</th>
+                            <th class="px-3 py-3">Pos Tugas</th>
                             <th class="px-3 py-3">Status</th>
                             <th class="px-3 py-3 text-right">Aksi</th>
                         </tr>
@@ -100,6 +100,11 @@
                         @foreach ($users as $userItem)
                             @php
                                 $isSelf = $userItem->id === auth()->id();
+                                $posTugas = match ($userItem->role) {
+                                    \App\Models\User::ROLE_PEMILIK => 'Pemilik Outlet & Audit Master',
+                                    \App\Models\User::ROLE_MANAJEMEN_GUDANG => 'Manajemen Gudang & Approval',
+                                    default => 'Kasir Depan & Penerimaan Barang',
+                                };
                             @endphp
                             <tr class="transition hover:bg-white/45">
                                 <td class="px-3 py-3.5">
@@ -109,27 +114,22 @@
                                         </span>
                                         <div>
                                             <div class="font-semibold text-[#1D1D1F]">{{ $userItem->name }}</div>
-                                            @if ($isSelf)
-                                                <div class="text-[11px] text-[#6E6E73]">Sesi aktif saat ini</div>
-                                            @endif
+                                            <div class="mt-0.5 font-mono text-[11px] text-[#52525B]">
+                                                {{ $userItem->email }}
+                                            </div>
                                         </div>
                                     </div>
                                 </td>
 
-                                <td class="px-3 py-3.5 font-mono text-[#1D1D1F]">
-                                    {{ $userItem->email }}
+                                <td class="px-3 py-3.5">
+                                    <span class="status-pill font-mono text-[10px] font-bold tracking-wider uppercase">
+                                        <span class="status-dot {{ $userItem->isPemilik() ? 'dot-obsidian' : ($userItem->isManajemenGudang() ? 'dot-warning' : 'dot-success') }}"></span>
+                                        <span>{{ $userItem->roleLabel() }}</span>
+                                    </span>
                                 </td>
 
-                                <td class="px-3 py-3.5">
-                                    @if ($userItem->isPemilik())
-                                        <span class="inline-flex rounded-full bg-[#1D1D1F] px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white uppercase">
-                                            Pemilik
-                                        </span>
-                                    @else
-                                        <span class="glass-pill inline-flex rounded-full px-3 py-1 text-[11px] font-semibold text-[#1D1D1F]">
-                                            {{ $userItem->roleLabel() }}
-                                        </span>
-                                    @endif
+                                <td class="px-3 py-3.5 text-[#52525B]">
+                                    {{ $posTugas }}
                                 </td>
 
                                 <td class="px-3 py-3.5">
@@ -161,7 +161,7 @@
                                                 @method('PATCH')
                                                 <button
                                                     type="submit"
-                                                    class="btn-glass {{ $userItem->is_active ? 'btn-danger-glass' : '' }} px-3 py-1.5 text-xs font-semibold"
+                                                    class="btn-glass {{ $userItem->is_active ? 'btn-danger-soft' : '' }} px-3 py-1.5 text-xs font-semibold"
                                                 >
                                                     {{ $userItem->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                                 </button>
