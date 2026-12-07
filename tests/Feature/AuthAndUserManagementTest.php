@@ -1,0 +1,277 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class AuthAndUserManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_seeder_is_idempotent_and_active_demo_accounts_can_login_to_role_dashboard(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertDatabaseCount('users', 3);
+
+        $accounts = [
+            ['email' => 'pemilik@boimlaundry.test', 'headline' => 'Dashboard Rak Boim'],
+            ['email' => 'gudang@boimlaundry.test', 'headline' => 'Kontrol Operasional Gudang'],
+            ['email' => 'kasir@boimlaundry.test', 'headline' => 'Meja Operasional Kasir'],
+        ];
+
+        foreach ($accounts as $account) {
+            $loginPage = $this->get('/login');
+            $loginPage->assertOk();
+            $loginPage->assertSee('Masuk ke Rak Boim');
+
+            $response = $this->post('/login', [
+                'email' => $account['email'],
+                'password' => 'password123',
+            ]);
+
+            $response->assertRedirect(route('dashboard'));
+            $this->assertAuthenticated();
+
+            $dashboard = $this->get(route('dashboard'));
+            $dashboard->assertOk();
+            $dashboard->assertSee($account['headline']);
+            $dashboard->assertSee('Monitor Beban Rak');
+            $dashboard->assertSee('Daftar Cucian Aktif di Gudang');
+            $dashboard->assertDontSee('4 digit HP');
+
+            $this->post(route('logout'))->assertRedirect(route('login'));
+            $this->assertGuest();
+        }
+    }
+
+    public function test_dashboard_renders_active_table_with_tracking_code_and_clean_zero_percent_rack_bars(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
+
+        Schema::create('racks', function (Blueprint $table): void {
+            $table->id();
+            $table->string('rack_code')->unique();
+            $table->string('name');
+            $table->decimal('max_capacity_kg', 8, 2)->default(20);
+            $table->decimal('current_load_kg', 8, 2)->default(0);
+            $table->string('status')->default('tersedia');
+            $table->timestamps();
+        });
+
+        Schema::create('services', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('unit')->default('kg');
+            $table->unsignedInteger('price')->default(7000);
+            $table->timestamps();
+        });
+
+        Schema::create('laundry_items', function (Blueprint $table): void {
+            $table->id();
+            $table->string('nota_code')->unique();
+            $table->string('customer_name');
+            $table->string('tracking_code')->nullable();
+            $table->foreignId('service_id');
+            $table->foreignId('rack_id');
+            $table->decimal('weight_or_qty', 8, 2);
+            $table->string('status')->default('di_gudang');
+            $table->timestamps();
+        });
+
+        try {
+            $rack1Id = DB::table('racks')->insertGetId([
+                'rack_code' => 'RAK-01',
+                'name' => 'Rak Kiloan A',
+                'max_capacity_kg' => 20,
+                'current_load_kg' => 12,
+                'status' => 'tersedia',
+            ]);
+            DB::table('racks')->insert([
+                'rack_code' => 'RAK-05',
+                'name' => 'Rak Kosong',
+                'max_capacity_kg' => 20,
+                'current_load_kg' => 0,
+                'status' => 'tersedia',
+            ]);
+
+            $serviceId = DB::table('services')->insertGetId([
+                'name' => 'Cuci Komplit Reguler',
+                'unit' => 'kg',
+                'price' => 7000,
+            ]);
+
+            DB::table('laundry_items')->insert([
+                'nota_code' => 'RB-001',
+                'customer_name' => 'Budi Santoso',
+                'tracking_code' => 'TRK-8821A',
+                'service_id' => $serviceId,
+                'rack_id' => $rack1Id,
+                'weight_or_qty' => 4.5,
+                'status' => 'di_gudang',
+            ]);
+
+            $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
+            $dashboard->assertOk();
+            $dashboard->assertSee('Pelanggan &amp; Kode Lacak', false);
+            $dashboard->assertSee('RB-001');
+            $dashboard->assertSee('Budi Santoso');
+            $dashboard->assertSee('TRK-8821A');
+            $dashboard->assertSee('style="height: 60%"', false);
+            $dashboard->assertDontSee('style="height: 0%"', false);
+            $dashboard->assertDontSee('4 digit HP');
+        } finally {
+            Schema::dropIfExists('laundry_items');
+            Schema::dropIfExists('services');
+            Schema::dropIfExists('racks');
+        }
+    }
+
+    public function test_login_is_rejected_for_wrong_password_or_inactive_account(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $wrongPass = $this->from('/login')->post('/login', [
+            'email' => 'pemilik@boimlaundry.test',
+            'password' => 'salah-password',
+        ]);
+        $wrongPass->assertRedirect('/login');
+        $wrongPass->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $inactiveUser = User::factory()->kasir()->inactive()->create([
+            'email' => 'nonaktif@boimlaundry.test',
+            'password' => Hash::make('password123'),
+        ]);
+
+        $inactiveLogin = $this->from('/login')->post('/login', [
+            'email' => $inactiveUser->email,
+            'password' => 'password123',
+        ]);
+        $inactiveLogin->assertRedirect('/login');
+        $inactiveLogin->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Jika akun dinonaktifkan saat masih memiliki sesi, RoleCheck langsung memutus akses.
+        $activeStaff = User::factory()->kasir()->create();
+        $activeStaff->update(['is_active' => false]);
+
+        $this->actingAs($activeStaff)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_users_module_returns_403_for_kasir_and_manajemen_gudang(): void
+    {
+        $kasir = User::factory()->kasir()->create();
+        $manajemen = User::factory()->manajemenGudang()->create();
+        $target = User::factory()->kasir()->create();
+
+        foreach ([$kasir, $manajemen] as $actor) {
+            $this->actingAs($actor)->get(route('users.index'))->assertForbidden();
+            $this->actingAs($actor)->get(route('users.create'))->assertForbidden();
+            $this->actingAs($actor)->post(route('users.store'), [
+                'name' => 'Ilegal Staff',
+                'email' => 'ilegal@boimlaundry.test',
+                'role' => User::ROLE_KASIR,
+                'password' => 'password123',
+            ])->assertForbidden();
+            $this->actingAs($actor)->get(route('users.edit', $target))->assertForbidden();
+            $this->actingAs($actor)->put(route('users.update', $target), [
+                'name' => 'Diubah Ilegal',
+                'email' => $target->email,
+                'role' => User::ROLE_MANAJEMEN_GUDANG,
+            ])->assertForbidden();
+            $this->actingAs($actor)->patch(route('users.toggle-status', $target))->assertForbidden();
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => 'ilegal@boimlaundry.test']);
+    }
+
+    public function test_pemilik_can_create_update_role_and_deactivate_staff_account(): void
+    {
+        $pemilik = User::factory()->pemilik()->create();
+
+        // Tambah staf baru
+        $createResp = $this->actingAs($pemilik)->post(route('users.store'), [
+            'name' => 'Adhwa Pratama',
+            'email' => 'adhwa@boimlaundry.test',
+            'role' => User::ROLE_KASIR,
+            'password' => 'rahasia123',
+        ]);
+        $createResp->assertRedirect(route('users.index'));
+        $createResp->assertSessionHas('success');
+
+        $staff = User::where('email', 'adhwa@boimlaundry.test')->firstOrFail();
+        $this->assertSame(User::ROLE_KASIR, $staff->role);
+        $this->assertTrue($staff->is_active);
+        $this->assertTrue(Hash::check('rahasia123', $staff->password));
+
+        // Ubah peran tanpa mengganti kata sandi (opsional)
+        $updateResp = $this->actingAs($pemilik)->put(route('users.update', $staff), [
+            'name' => 'Adhwa Pratama',
+            'email' => 'adhwa@boimlaundry.test',
+            'role' => User::ROLE_MANAJEMEN_GUDANG,
+            'password' => '',
+        ]);
+        $updateResp->assertRedirect(route('users.index'));
+
+        $staff->refresh();
+        $this->assertSame(User::ROLE_MANAJEMEN_GUDANG, $staff->role);
+        $this->assertTrue(Hash::check('rahasia123', $staff->password));
+
+        // Nonaktifkan akun staf
+        $toggleResp = $this->actingAs($pemilik)->patch(route('users.toggle-status', $staff));
+        $toggleResp->assertRedirect(route('users.index'));
+        $this->assertFalse($staff->fresh()->is_active);
+
+        // Pastikan akun nonaktif ditolak saat login
+        $this->post(route('logout'));
+        $failedLogin = $this->from('/login')->post('/login', [
+            'email' => 'adhwa@boimlaundry.test',
+            'password' => 'rahasia123',
+        ]);
+        $failedLogin->assertRedirect('/login');
+        $failedLogin->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_pemilik_cannot_deactivate_self_or_downgrade_own_role_and_ui_shows_akun_anda(): void
+    {
+        $pemilik = User::factory()->pemilik()->create([
+            'name' => 'Raffata Pemilik',
+        ]);
+
+        // UI menampilkan label "Akun Anda" disabled
+        $indexResp = $this->actingAs($pemilik)->get(route('users.index'));
+        $indexResp->assertOk();
+        $indexResp->assertSee('Akun Anda');
+        $indexResp->assertSee('disabled', false);
+
+        // Guard backend tolak toggle-status akun sendiri
+        $selfToggle = $this->actingAs($pemilik)->patch(route('users.toggle-status', $pemilik));
+        $selfToggle->assertRedirect(route('users.index'));
+        $selfToggle->assertSessionHas('error');
+        $this->assertTrue($pemilik->fresh()->is_active);
+
+        // Guard backend tolak downgrade peran akun sendiri
+        $selfDowngrade = $this->actingAs($pemilik)->from(route('users.edit', $pemilik))->put(route('users.update', $pemilik), [
+            'name' => 'Raffata Pemilik',
+            'email' => $pemilik->email,
+            'role' => User::ROLE_KASIR,
+        ]);
+        $selfDowngrade->assertRedirect(route('users.edit', $pemilik));
+        $selfDowngrade->assertSessionHasErrors('role');
+        $this->assertSame(User::ROLE_PEMILIK, $pemilik->fresh()->role);
+    }
+}
