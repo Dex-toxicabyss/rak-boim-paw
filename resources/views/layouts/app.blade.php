@@ -155,7 +155,7 @@
                 <aside
                     id="app-sidebar"
                     aria-label="Navigasi Utama"
-                    class="glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex w-[292px] -translate-x-full items-stretch overflow-hidden rounded-[28px] transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:shrink-0 lg:translate-x-0"
+                    class="glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex -translate-x-full items-stretch overflow-hidden transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:shrink-0 lg:translate-x-0"
                 >
                     {{-- Left Pane: Toggle Header, Search ⌘K, Nav Menu, Beban Gudang, & Footer --}}
                     <div class="sidebar-nav-pane flex flex-col justify-between">

@@ -263,6 +263,11 @@
 }
 
 @media (max-width: 1023.98px) {
+    #app-sidebar.glass-sidebar-clear {
+        width: 292px;
+        border-radius: 28px;
+    }
+
     .sidebar-nav-pane {
         width: 218px;
         padding: 14px 12px;
