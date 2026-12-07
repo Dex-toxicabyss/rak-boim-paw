@@ -126,7 +126,7 @@
 
         <div class="mt-6 rounded-2xl border border-white/60 bg-white/40 p-4">
             <p class="mb-2 text-[11px] font-semibold tracking-wider text-[#6E6E73] uppercase">
-                Akun Demo Seeder (Sandi: <span class="font-mono text-[#1D1D1F]">password123</span>)
+                Akun Demo Seeder (Sandi: <span class="font-mono normal-case text-[#1D1D1F]">password123</span>)
             </p>
             <div class="space-y-1.5 font-mono text-[11px] text-[#1D1D1F]">
                 <div class="flex items-center justify-between gap-2">
