@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title-small">
+  <title id="title-small">Rak Boim</title>
+  <g transform="translate(-3.07 -3.07) scale(1.024)">
+    <path fill="#1D1D1F" fill-rule="evenodd" d="
+      M 72 8 H 184 C 222 8 248 34 248 72 V 184 C 248 222 222 248 184 248 H 72 C 34 248 8 222 8 184 V 72 C 8 34 34 8 72 8 Z
+      M 128 46 A 82 82 0 1 1 128 210 A 82 82 0 1 1 128 46 Z
+      M 100 94 A 12 12 0 0 1 112 106 V 146 A 12 12 0 0 1 88 146 V 106 A 12 12 0 0 1 100 94 Z
+      M 156 94 A 12 12 0 0 1 168 106 V 146 A 12 12 0 0 1 144 146 V 106 A 12 12 0 0 1 156 94 Z
+    "/>
+  </g>
+</svg>
