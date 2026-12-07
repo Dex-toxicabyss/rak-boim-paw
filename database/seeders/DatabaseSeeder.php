@@ -5,21 +5,51 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Seed the application's database secara idempotent.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $accounts = [
+            [
+                'name' => 'Raffata Pratama',
+                'email' => 'pemilik@boimlaundry.test',
+                'role' => User::ROLE_PEMILIK,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Syahdan Alfarizi',
+                'email' => 'gudang@boimlaundry.test',
+                'role' => User::ROLE_MANAJEMEN_GUDANG,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Dyandra Putri',
+                'email' => 'kasir@boimlaundry.test',
+                'role' => User::ROLE_KASIR,
+                'is_active' => true,
+            ],
+        ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $defaultPasswordHash = Hash::make('password123');
+
+        foreach ($accounts as $account) {
+            User::updateOrCreate(
+                ['email' => $account['email']],
+                [
+                    'name' => $account['name'],
+                    'password' => $defaultPasswordHash,
+                    'role' => $account['role'],
+                    'is_active' => $account['is_active'],
+                    'email_verified_at' => now(),
+                ],
+            );
+        }
     }
 }

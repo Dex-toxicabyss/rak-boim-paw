@@ -10,12 +10,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'role', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    public const ROLE_PEMILIK = 'pemilik';
+
+    public const ROLE_MANAJEMEN_GUDANG = 'manajemen_gudang';
+
+    public const ROLE_KASIR = 'kasir';
 
     /**
      * Get the attributes that should be cast.
@@ -27,6 +33,51 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Cek apakah akun berperan sebagai Pemilik.
+     */
+    public function isPemilik(): bool
+    {
+        return $this->role === self::ROLE_PEMILIK;
+    }
+
+    /**
+     * Cek apakah akun berperan sebagai Manajemen Gudang.
+     */
+    public function isManajemenGudang(): bool
+    {
+        return $this->role === self::ROLE_MANAJEMEN_GUDANG;
+    }
+
+    /**
+     * Cek apakah akun berperan sebagai Kasir.
+     */
+    public function isKasir(): bool
+    {
+        return $this->role === self::ROLE_KASIR;
+    }
+
+    /**
+     * Cek apakah peran akun termasuk dalam daftar peran yang diizinkan.
+     */
+    public function hasRole(string ...$roles): bool
+    {
+        return in_array($this->role, $roles, true);
+    }
+
+    /**
+     * Label manusiawi peran akun untuk tampilan antarmuka.
+     */
+    public function roleLabel(): string
+    {
+        return match ($this->role) {
+            self::ROLE_PEMILIK => 'Pemilik',
+            self::ROLE_MANAJEMEN_GUDANG => 'Manajemen Gudang',
+            default => 'Kasir',
+        };
     }
 }

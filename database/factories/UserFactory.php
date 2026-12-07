@@ -28,7 +28,9 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
+            'password' => static::$password ??= Hash::make('password123'),
+            'role' => User::ROLE_KASIR,
+            'is_active' => true,
             'remember_token' => Str::random(10),
         ];
     }
@@ -38,8 +40,48 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn (array $attributes) => [
+        return $this->state(fn (array $attributes): array => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    /**
+     * Set peran akun menjadi Pemilik.
+     */
+    public function pemilik(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => User::ROLE_PEMILIK,
+        ]);
+    }
+
+    /**
+     * Set peran akun menjadi Manajemen Gudang.
+     */
+    public function manajemenGudang(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => User::ROLE_MANAJEMEN_GUDANG,
+        ]);
+    }
+
+    /**
+     * Set peran akun menjadi Kasir.
+     */
+    public function kasir(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'role' => User::ROLE_KASIR,
+        ]);
+    }
+
+    /**
+     * Set akun menjadi nonaktif.
+     */
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'is_active' => false,
         ]);
     }
 }
