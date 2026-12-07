@@ -21,7 +21,7 @@ class UserController extends Controller
 
         $users = User::query()
             ->when($search !== '', function ($query) use ($search): void {
-                $like = '%' . $search . '%';
+                $like = '%'.$search.'%';
                 $query->where(function ($sub) use ($like): void {
                     $sub->where('name', 'like', $like)
                         ->orWhere('email', 'like', $like);
@@ -67,6 +67,10 @@ class UserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email'))),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', 'unique:users,email'],
@@ -113,6 +117,10 @@ class UserController extends Controller
      */
     public function update(Request $request, User $user): RedirectResponse
     {
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email'))),
+        ]);
+
         $isSelf = $user->id === $request->user()->id;
 
         $validated = $request->validate([

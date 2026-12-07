@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
@@ -17,7 +17,9 @@ Route::get('/', function () {
 // =========================================================================
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:6,1')
+        ->name('login.store');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
@@ -37,23 +39,18 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('users')->name('users.')->gr
     Route::patch('/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('toggle-status');
 });
 
-
 // =========================================================================
 // 2. ZONA DYANDRA — Transaksi Inti (Laundry Storages)
 // =========================================================================
-
 
 // =========================================================================
 // 3. ZONA SYAHDAN — Master Rak & Cek Cucian Publik (/cek-cucian)
 // =========================================================================
 
-
 // =========================================================================
 // 4. ZONA ADHWA — Master Paket Layanan & Tarif (Service Categories)
 // =========================================================================
 
-
 // =========================================================================
 // 5. ZONA JEFRI — Log Setrika (Storage Logs) & Laporan CSV/PDF (/reports)
 // =========================================================================
-

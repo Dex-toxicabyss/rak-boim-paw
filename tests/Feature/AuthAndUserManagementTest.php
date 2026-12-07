@@ -274,4 +274,44 @@ class AuthAndUserManagementTest extends TestCase
         $selfDowngrade->assertSessionHasErrors('role');
         $this->assertSame(User::ROLE_PEMILIK, $pemilik->fresh()->role);
     }
+
+    public function test_uppercase_duplicate_email_fails_validation_cleanly_and_login_is_rate_limited(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
+
+        // Duplikat huruf kapital harus tertangkap oleh aturan validasi (bukan 500 SQLite constraint)
+        $dupStore = $this->actingAs($pemilik)->from(route('users.create'))->post(route('users.store'), [
+            'name' => 'Kasir Duplikat',
+            'email' => '  KASIR@boimlaundry.test  ',
+            'role' => User::ROLE_KASIR,
+            'password' => 'password123',
+        ]);
+        $dupStore->assertRedirect(route('users.create'));
+        $dupStore->assertSessionHasErrors('email');
+
+        $gudang = User::where('email', 'gudang@boimlaundry.test')->firstOrFail();
+        $dupUpdate = $this->actingAs($pemilik)->from(route('users.edit', $gudang))->put(route('users.update', $gudang), [
+            'name' => $gudang->name,
+            'email' => 'KASIR@BOIMLAUNDRY.TEST',
+            'role' => User::ROLE_MANAJEMEN_GUDANG,
+        ]);
+        $dupUpdate->assertRedirect(route('users.edit', $gudang));
+        $dupUpdate->assertSessionHasErrors('email');
+
+        // Percobaan login beruntun melebihi 6x/menit mengembalikan HTTP 429
+        $this->post(route('logout'));
+        $clientServer = ['REMOTE_ADDR' => '10.99.99.99'];
+        for ($attempt = 1; $attempt <= 6; $attempt++) {
+            $this->withServerVariables($clientServer)->post('/login', [
+                'email' => 'pemilik@boimlaundry.test',
+                'password' => 'salah-terus',
+            ])->assertStatus(302);
+        }
+
+        $this->withServerVariables($clientServer)->post('/login', [
+            'email' => 'pemilik@boimlaundry.test',
+            'password' => 'salah-terus',
+        ])->assertStatus(429);
+    }
 }

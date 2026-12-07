@@ -108,7 +108,7 @@ class DashboardController extends Controller
             ? 'weight_or_qty'
             : (Schema::hasColumn($table, 'laundry_weight') ? 'laundry_weight' : null);
 
-        $query = DB::table($table . ' as li')->select('li.*');
+        $query = DB::table($table.' as li')->select('li.*');
 
         if ($hasRacks && Schema::hasColumn('racks', 'rack_code')) {
             $query->leftJoin('racks as r', 'r.id', '=', 'li.rack_id')
@@ -116,38 +116,38 @@ class DashboardController extends Controller
         }
 
         if ($serviceTable !== null) {
-            $query->leftJoin($serviceTable['table'] . ' as s', 's.id', '=', 'li.' . $serviceTable['fk'])
-                ->addSelect('s.' . $serviceTable['name'] . ' as joined_service_name');
+            $query->leftJoin($serviceTable['table'].' as s', 's.id', '=', 'li.'.$serviceTable['fk'])
+                ->addSelect('s.'.$serviceTable['name'].' as joined_service_name');
             if (Schema::hasColumn($serviceTable['table'], $serviceTable['unit'])) {
-                $query->addSelect('s.' . $serviceTable['unit'] . ' as joined_service_unit');
+                $query->addSelect('s.'.$serviceTable['unit'].' as joined_service_unit');
             }
         }
 
         if ($search !== '') {
-            $like = '%' . $search . '%';
+            $like = '%'.$search.'%';
             $query->where(function ($sub) use ($table, $like, $notaCol, $trackingCol): void {
                 if (Schema::hasColumn($table, 'customer_name')) {
                     $sub->orWhere('li.customer_name', 'like', $like);
                 }
                 if ($notaCol !== null) {
-                    $sub->orWhere('li.' . $notaCol, 'like', $like);
+                    $sub->orWhere('li.'.$notaCol, 'like', $like);
                 }
                 if ($trackingCol !== null) {
-                    $sub->orWhere('li.' . $trackingCol, 'like', $like);
+                    $sub->orWhere('li.'.$trackingCol, 'like', $like);
                 }
             });
         } elseif ($statusCol !== null) {
-            $query->whereIn('li.' . $statusCol, $activeStatuses);
+            $query->whereIn('li.'.$statusCol, $activeStatuses);
         }
 
         $rows = $query->orderByDesc('li.id')->limit(6)->get();
 
         $items = $rows->map(function (object $row) use ($notaCol, $trackingCol, $weightCol, $statusCol): array {
-            $notaCode = $notaCol !== null ? (string) ($row->{$notaCol} ?? '-') : ('#' . ($row->id ?? '-'));
+            $notaCode = $notaCol !== null ? (string) ($row->{$notaCol} ?? '-') : ('#'.($row->id ?? '-'));
             $rawTracking = $trackingCol !== null ? (string) ($row->{$trackingCol} ?? '') : '';
             $trackingCode = $rawTracking !== ''
-                ? (str_starts_with(strtoupper($rawTracking), 'TRK-') ? $rawTracking : 'TRK-' . strtoupper($rawTracking))
-                : 'TRK-' . str_pad((string) ($row->id ?? 0), 4, '0', STR_PAD_LEFT);
+                ? (str_starts_with(strtoupper($rawTracking), 'TRK-') ? $rawTracking : 'TRK-'.strtoupper($rawTracking))
+                : 'TRK-'.str_pad((string) ($row->id ?? 0), 4, '0', STR_PAD_LEFT);
 
             $unit = strtoupper((string) ($row->joined_service_unit ?? 'Kg'));
             $unitLabel = $unit === 'PCS' ? 'Pcs' : 'Kg';
@@ -161,7 +161,7 @@ class DashboardController extends Controller
                 'customer_name' => (string) ($row->customer_name ?? 'Pelanggan'),
                 'tracking_code' => $trackingCode,
                 'service_name' => (string) ($row->joined_service_name ?? 'Layanan Laundry'),
-                'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2) . ' ' . $unitLabel,
+                'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel,
                 'rack_code' => (string) ($row->joined_rack_code ?? '-'),
                 'status_tone' => $isClaimed ? 'success' : 'warning',
                 'status_label' => match ($rawStatus) {
