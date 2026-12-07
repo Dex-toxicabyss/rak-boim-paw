@@ -112,6 +112,177 @@
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.50));
 }
 
+/* Collapsible Clear Frosted Light Glass Sidebar */
+.glass-sidebar-clear {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.50) 0%, rgba(255, 255, 255, 0.22) 100%);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+        0 20px 44px -12px rgba(15, 23, 42, 0.12),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.92);
+    color: #1D1D1F;
+}
+
+.sidebar-nav-item {
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease,
+        transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+    #app-sidebar.glass-sidebar-clear {
+        width: 72px;
+        border-radius: 36px;
+    }
+
+    html.sidebar-expanded #app-sidebar.glass-sidebar-clear {
+        width: 292px;
+        border-radius: 28px;
+    }
+
+    html.sidebar-ready #app-sidebar.glass-sidebar-clear,
+    html.sidebar-ready .sidebar-nav-pane,
+    html.sidebar-ready .sidebar-aksi-strip {
+        transition:
+            width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            padding 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 220ms ease,
+            transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sidebar-nav-pane {
+        width: 70px;
+        padding: 14px 13px;
+    }
+
+    html.sidebar-expanded .sidebar-nav-pane {
+        width: 218px;
+        padding: 14px 12px;
+    }
+
+    .sidebar-aksi-strip {
+        width: 0;
+        padding: 0;
+        opacity: 0;
+        border-left-width: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    html.sidebar-expanded .sidebar-aksi-strip {
+        width: 72px;
+        padding: 16px 10px;
+        opacity: 1;
+        border-left: 1px solid rgba(255, 255, 255, 0.75);
+        pointer-events: auto;
+    }
+
+    .sidebar-recessed {
+        max-height: 0;
+        opacity: 0;
+        margin-top: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+        border-width: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    html.sidebar-ready .sidebar-recessed {
+        transition:
+            max-height 280ms cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 200ms ease,
+            padding 240ms ease,
+            margin 240ms ease;
+    }
+
+    html.sidebar-expanded .sidebar-recessed {
+        max-height: 84px;
+        opacity: 1;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        border-width: 1px;
+        pointer-events: auto;
+    }
+
+    .sidebar-label {
+        max-width: 0;
+        opacity: 0;
+        transform: translateX(-6px);
+        overflow: hidden;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    html.sidebar-ready .sidebar-label {
+        transition:
+            opacity 220ms ease,
+            max-width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.sidebar-expanded .sidebar-label {
+        max-width: 160px;
+        opacity: 1;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+
+    .sidebar-pending-dot {
+        display: block;
+    }
+
+    html.sidebar-expanded .sidebar-pending-dot {
+        display: none;
+    }
+
+    .sidebar-pending-count {
+        display: none;
+    }
+
+    html.sidebar-expanded .sidebar-pending-count {
+        display: inline-flex;
+    }
+
+    .sidebar-chevron {
+        transform: rotate(0deg);
+    }
+
+    html.sidebar-ready .sidebar-chevron {
+        transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.sidebar-expanded .sidebar-chevron {
+        transform: rotate(180deg);
+    }
+}
+
+@media (max-width: 1023.98px) {
+    .sidebar-nav-pane {
+        width: 218px;
+        padding: 14px 12px;
+    }
+
+    .sidebar-aksi-strip {
+        width: 72px;
+        padding: 16px 10px;
+        border-left: 1px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .sidebar-pending-dot {
+        display: none;
+    }
+
+    .sidebar-pending-count {
+        display: inline-flex;
+    }
+}
+
 .glass-kpi-obsidian {
     background: rgba(20, 20, 22, 0.84);
     backdrop-filter: blur(22px) saturate(140%);
@@ -181,6 +352,12 @@
     background-color: #D70015;
     border-color: #D70015;
     color: #FFFFFF;
+}
+
+.btn-danger-soft:hover:not(:disabled) {
+    color: #D70015;
+    background-color: rgba(255, 59, 48, 0.10);
+    border-color: rgba(255, 59, 48, 0.25);
 }
 
 .glass-input {
@@ -302,7 +479,14 @@
     .glass-card-hover,
     .btn-obsidian,
     .btn-glass,
-    .glass-input {
+    .glass-input,
+    #app-sidebar.glass-sidebar-clear,
+    .sidebar-nav-pane,
+    .sidebar-aksi-strip,
+    .sidebar-recessed,
+    .sidebar-label,
+    .sidebar-chevron,
+    .sidebar-nav-item {
         transition: none !important;
     }
 

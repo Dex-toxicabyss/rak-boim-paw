@@ -1,5 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const SIDEBAR_STORAGE_KEY = 'rakboim_sidebar_expanded';
+    const root = document.documentElement;
 
     // 1. Numeric count-up animation (600ms ease-out cubic)
     document.querySelectorAll('[data-countup]').forEach((el) => {
@@ -77,4 +79,50 @@ document.addEventListener('DOMContentLoaded', () => {
             backdrop.classList.add('hidden');
         });
     }
+
+    // 4. Collapsible desktop Clear Glass sidebar persistence (rakboim_sidebar_expanded)
+    const collapseToggles = document.querySelectorAll('[data-sidebar-collapse-toggle]');
+    const syncCollapseAria = () => {
+        const isExpanded = root.classList.contains('sidebar-expanded');
+        collapseToggles.forEach((btn) => {
+            btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+        });
+    };
+
+    syncCollapseAria();
+
+    requestAnimationFrame(() => {
+        root.classList.add('sidebar-ready');
+    });
+
+    collapseToggles.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const isExpanded = root.classList.toggle('sidebar-expanded');
+            try {
+                window.localStorage.setItem(SIDEBAR_STORAGE_KEY, isExpanded ? 'true' : 'false');
+            } catch {
+                // Abaikan jika storage browser dibatasi
+            }
+            syncCollapseAria();
+        });
+    });
+
+    // 5. Focus Topbar Search via recessed sidebar button or Cmd/Ctrl+K
+    const topbarSearch = document.getElementById('topbar-search');
+    document.querySelectorAll('[data-focus-search]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (topbarSearch) {
+                topbarSearch.focus();
+                topbarSearch.select();
+            }
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && topbarSearch) {
+            event.preventDefault();
+            topbarSearch.focus();
+            topbarSearch.select();
+        }
+    });
 });
