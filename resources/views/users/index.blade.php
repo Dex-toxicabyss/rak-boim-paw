@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Akun & Peran — Rak Boim')
-@section('topbar_context', 'Kelola Akun & Peran · Pemilik')
+@section('title', 'Account & Role Management — Rak Boim')
+@section('topbar_context', 'Account & Role Management · Owner')
 
 @section('content')
-    {{-- Header & Ringkasan Akun --}}
+    {{-- Header & Account Summary --}}
     <section class="glass-surface animate-glass-in flex flex-wrap items-center justify-between gap-4 rounded-[24px] p-5">
         <div>
-            <span class="text-[11px] font-semibold tracking-wide text-[#6E6E73]">
-                Kontrol Akses · Eksklusif Pemilik
+            <span class="text-[11px] font-semibold tracking-wide text-[#52525B]">
+                Access Control · Owner Only
             </span>
             <h1 class="mt-0.5 text-xl font-bold tracking-tight text-[#1D1D1F]">
-                Manajemen Akun &amp; Peran
+                Account &amp; Role Management
             </h1>
-            <p class="mt-1 text-xs text-[#6E6E73]">
-                Kelola akun Pemilik, Manajemen Gudang, dan Kasir. Akun yang sedang login tidak dapat dinonaktifkan sendiri.
+            <p class="mt-1 text-xs text-[#52525B]">
+                Manage Owner, Warehouse Manager, and Cashier accounts. The currently signed-in account cannot deactivate itself.
             </p>
         </div>
 
@@ -24,29 +24,29 @@
             </span>
             <span class="status-pill font-mono text-[11px] font-semibold">
                 <span class="status-dot dot-success"></span>
-                Aktif: {{ $summary['active'] }}
+                Active: {{ $summary['active'] }}
             </span>
             <span class="status-pill font-mono text-[11px] font-semibold">
                 <span class="status-dot dot-danger"></span>
-                Nonaktif: {{ $summary['inactive'] }}
+                Inactive: {{ $summary['inactive'] }}
             </span>
 
             <a href="{{ route('users.create') }}" class="btn-obsidian px-4 py-2.5 text-xs">
-                + Tambah Staf
+                + Add Staff
             </a>
         </div>
     </section>
 
-    {{-- Filter Pencarian & Peran --}}
+    {{-- Search & Role Filter --}}
     <section class="glass-surface animate-glass-in delay-1 rounded-[24px] p-4 sm:p-5">
         <form action="{{ route('users.index') }}" method="GET" class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap items-center gap-2">
                 @php
                     $roleTabs = [
-                        '' => 'Semua Peran',
-                        'pemilik' => 'Pemilik',
-                        'manajemen_gudang' => 'Manajemen Gudang',
-                        'kasir' => 'Kasir',
+                        '' => 'All Roles',
+                        'pemilik' => 'Owner',
+                        'manajemen_gudang' => 'Warehouse Manager',
+                        'kasir' => 'Cashier',
                     ];
                 @endphp
                 @foreach ($roleTabs as $value => $label)
@@ -64,36 +64,36 @@
                     type="search"
                     name="q"
                     value="{{ $search }}"
-                    placeholder="Cari nama atau email..."
-                    class="glass-input w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-[#6E6E73]"
+                    placeholder="Search name or email..."
+                    class="glass-input w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-[#52525B]"
                 >
                 @if ($roleFilter !== '')
                     <input type="hidden" name="role" value="{{ $roleFilter }}">
                 @endif
                 <button type="submit" class="btn-glass px-3.5 py-1.5 text-xs font-semibold">
-                    Cari
+                    Search
                 </button>
             </div>
         </form>
     </section>
 
-    {{-- Tabel Daftar Akun --}}
-    <section class="glass-surface animate-glass-in delay-2 rounded-[24px] p-5" aria-label="Daftar Akun Pengguna">
+    {{-- User Accounts Table --}}
+    <section class="glass-surface animate-glass-in delay-2 rounded-[24px] p-5" aria-label="User Accounts List">
         @if ($users->isEmpty())
             <div class="rounded-2xl border border-white/60 bg-white/40 px-6 py-10 text-center">
-                <p class="text-sm font-semibold text-[#1D1D1F]">Tidak ada akun yang cocok dengan filter.</p>
+                <p class="text-sm font-semibold text-[#1D1D1F]">No accounts match the selected filter.</p>
                 <a href="{{ route('users.index') }}" class="btn-glass mt-3 px-4 py-2 text-xs">Reset Filter</a>
             </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] border-collapse text-left text-xs">
                     <thead>
-                        <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#6E6E73] uppercase">
-                            <th class="px-3 py-3">Nama &amp; Email Login</th>
-                            <th class="px-3 py-3">Peran</th>
-                            <th class="px-3 py-3">Pos Tugas</th>
+                        <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                            <th class="px-3 py-3">Name &amp; Login Email</th>
+                            <th class="px-3 py-3">Role</th>
+                            <th class="px-3 py-3">Assignment</th>
                             <th class="px-3 py-3">Status</th>
-                            <th class="px-3 py-3 text-right">Aksi</th>
+                            <th class="px-3 py-3 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#1D1D1F]/8">
@@ -101,9 +101,9 @@
                             @php
                                 $isSelf = $userItem->id === auth()->id();
                                 $posTugas = match ($userItem->role) {
-                                    \App\Models\User::ROLE_PEMILIK => 'Pemilik Outlet & Audit Master',
-                                    \App\Models\User::ROLE_MANAJEMEN_GUDANG => 'Manajemen Gudang & Approval',
-                                    default => 'Kasir Depan & Penerimaan Barang',
+                                    \App\Models\User::ROLE_PEMILIK => 'Outlet Owner & Master Audit',
+                                    \App\Models\User::ROLE_MANAJEMEN_GUDANG => 'Warehouse Operations & Approvals',
+                                    default => 'Front Counter & Intake',
                                 };
                             @endphp
                             <tr
@@ -138,7 +138,7 @@
                                 <td class="px-3 py-3.5">
                                     <span class="status-pill">
                                         <span class="status-dot {{ $userItem->is_active ? 'dot-success' : 'dot-danger' }}"></span>
-                                        <span>{{ $userItem->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                                        <span>{{ $userItem->is_active ? 'Active' : 'Inactive' }}</span>
                                     </span>
                                 </td>
 
@@ -153,10 +153,10 @@
                                                 type="button"
                                                 disabled
                                                 aria-disabled="true"
-                                                title="Pemilik tidak dapat menonaktifkan akun sendiri"
+                                                title="Owner cannot deactivate their own account"
                                                 class="btn-glass cursor-not-allowed px-3 py-1.5 text-xs font-semibold opacity-60"
                                             >
-                                                Akun Anda
+                                                Your Account
                                             </button>
                                         @else
                                             <form action="{{ route('users.toggle-status', $userItem) }}" method="POST">
@@ -166,7 +166,7 @@
                                                     type="submit"
                                                     class="btn-glass {{ $userItem->is_active ? 'btn-danger-soft' : '' }} px-3 py-1.5 text-xs font-semibold"
                                                 >
-                                                    {{ $userItem->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                    {{ $userItem->is_active ? 'Deactivate' : 'Activate' }}
                                                 </button>
                                             </form>
                                         @endif

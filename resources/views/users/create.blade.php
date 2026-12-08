@@ -1,24 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah Akun Staf — Rak Boim')
-@section('topbar_context', 'Manajemen Akun · Tambah Staf Baru')
+@section('title', 'Add Staff Account — Rak Boim')
+@section('topbar_context', 'Account Management · Add New Staff')
 
 @section('content')
     <div class="mx-auto max-w-2xl space-y-4">
         <div class="flex items-center justify-between gap-3">
             <a href="{{ route('users.index') }}" class="btn-glass px-4 py-2 text-xs font-semibold">
-                &larr; Kembali ke Daftar Akun
+                &larr; Back to Account List
             </a>
         </div>
 
         <section class="glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6">
-                <span class="font-mono text-[11px] font-semibold tracking-wider text-[#6E6E73] uppercase">
-                    AKUN BARU &middot; STAF GUDANG
+                <span class="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                    NEW ACCOUNT &middot; WAREHOUSE STAFF
                 </span>
-                <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">Tambah Akun Staf</h1>
-                <p class="mt-1 text-xs text-[#6E6E73]">
-                    Buat akun login baru untuk petugas Kasir atau Manajemen Gudang dengan kata sandi minimal 8 karakter.
+                <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">Add Staff Account</h1>
+                <p class="mt-1 text-xs text-[#52525B]">
+                    Create a new login account for Cashier or Warehouse Manager staff with a password of at least 8 characters.
                 </p>
             </div>
 
@@ -34,7 +34,7 @@
 
                 <div>
                     <label for="name" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Nama Lengkap
+                        Full Name
                     </label>
                     <input
                         id="name"
@@ -43,14 +43,14 @@
                         value="{{ old('name') }}"
                         required
                         maxlength="100"
-                        placeholder="Contoh: Adhwa Pratama"
-                        class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm font-medium placeholder:text-[#6E6E73]"
+                        placeholder="e.g. Adhwa Pratama"
+                        class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm font-medium placeholder:text-[#52525B]"
                     >
                 </div>
 
                 <div>
                     <label for="email" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Email Login (Unik)
+                        Login Email (Unique)
                     </label>
                     <input
                         id="email"
@@ -59,14 +59,14 @@
                         value="{{ old('email') }}"
                         required
                         maxlength="100"
-                        placeholder="staf@boimlaundry.test"
-                        class="glass-input w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-[#6E6E73]"
+                        placeholder="staff@boimlaundry.test"
+                        class="glass-input w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-[#52525B]"
                     >
                 </div>
 
                 <div>
                     <label for="role" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Peran Operasional
+                        Operational Role
                     </label>
                     <select
                         id="role"
@@ -84,7 +84,7 @@
 
                 <div>
                     <label for="create-password" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Kata Sandi (Minimal 8 Karakter)
+                        Password (Min. 8 Characters)
                     </label>
                     <div class="relative">
                         <input
@@ -93,15 +93,15 @@
                             type="password"
                             required
                             minlength="8"
-                            placeholder="Minimal 8 karakter"
-                            class="glass-input w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-[#6E6E73]"
+                            placeholder="At least 8 characters"
+                            class="glass-input w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
                         >
                         <button
                             type="button"
                             data-toggle-password="create-password"
-                            aria-label="Tampilkan kata sandi"
+                            aria-label="Show password"
                             aria-pressed="false"
-                            class="absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#6E6E73] transition hover:text-[#1D1D1F]"
+                            class="absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
                         >
                             <svg data-eye-open class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
@@ -119,10 +119,10 @@
 
                 <div class="mt-6 flex items-center justify-end gap-3 border-t border-[#1D1D1F]/10 pt-5">
                     <a href="{{ route('users.index') }}" class="btn-glass px-5 py-2.5 text-xs font-semibold">
-                        Batal
+                        Cancel
                     </a>
                     <button type="submit" class="btn-obsidian px-6 py-2.5 text-xs">
-                        Simpan Akun Staf
+                        Save Staff Account
                     </button>
                 </div>
             </form>

@@ -75,9 +75,9 @@ class User extends Authenticatable
     public function roleLabel(): string
     {
         return match ($this->role) {
-            self::ROLE_PEMILIK => 'Pemilik',
-            self::ROLE_MANAJEMEN_GUDANG => 'Manajemen Gudang',
-            default => 'Kasir',
+            self::ROLE_PEMILIK => 'Owner',
+            self::ROLE_MANAJEMEN_GUDANG => 'Warehouse Manager',
+            default => 'Cashier',
         };
     }
 }

@@ -1,7 +1,7 @@
 @props([
     'size' => 36,
     'showText' => true,
-    'subtitle' => 'SIM-Gudang',
+    'subtitle' => 'Warehouse OS',
 ])
 
 @php
@@ -17,7 +17,7 @@
         height="{{ $px }}"
         class="shrink-0"
         role="img"
-        aria-label="Logo Rak Boim"
+        aria-label="Rak Boim Logo"
     >
         @if ($isSmall)
             <path fill="#1D1D1F" fill-rule="evenodd" d="
@@ -42,7 +42,7 @@
         <div class="flex flex-col leading-tight">
             <span class="text-[15px] font-bold tracking-tight text-[#1D1D1F]">Rak Boim</span>
             @if ($subtitle)
-                <span class="text-[11px] font-medium text-[#6E6E73]">{{ $subtitle }}</span>
+                <span class="text-[11px] font-medium text-[#52525B]">{{ $subtitle }}</span>
             @endif
         </div>
     @endif

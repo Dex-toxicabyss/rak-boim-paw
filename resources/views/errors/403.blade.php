@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', '403 Akses Ditolak — Rak Boim')
+@section('title', '403 Access Denied — Rak Boim')
 
 @section('content')
     @php
@@ -27,14 +27,14 @@
                 </svg>
             </div>
 
-            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Akses Halaman Dibatasi</h1>
+            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Access Restricted</h1>
             <p class="mt-2 text-sm leading-relaxed text-[#4B4B50]">
-                {{ isset($exception) && $exception->getMessage() ? $exception->getMessage() : 'Peran akun Anda tidak memiliki kewenangan untuk membuka modul ini.' }}
+                {{ isset($exception) && $exception->getMessage() ? $exception->getMessage() : 'Your account role does not have permission to access this module.' }}
             </p>
 
             @if ($user)
-                <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
-                    <span>Masuk sebagai:</span>
+                <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
+                    <span>Signed in as:</span>
                     <span class="font-semibold text-[#1D1D1F]">{{ $user->name }}</span>
                     <span class="rounded-full bg-[#1D1D1F] px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">
                         {{ $user->roleLabel() }}
@@ -45,14 +45,14 @@
 
         <div class="flex flex-wrap items-center gap-3">
             <a href="{{ $backUrl }}" class="btn-obsidian flex-1 px-5 py-2.5 text-xs">
-                Kembali ke Dashboard
+                Back to Dashboard
             </a>
 
             @if ($user && \Illuminate\Support\Facades\Route::has('logout'))
                 <form action="{{ route('logout') }}" method="POST">
                     @csrf
                     <button type="submit" class="btn-glass btn-danger-glass px-4 py-2.5 text-xs">
-                        Ganti Akun
+                        Switch Account
                     </button>
                 </form>
             @endif

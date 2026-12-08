@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Rak Boim — SIM-Gudang Laundry')</title>
+    <title>@yield('title', 'Rak Boim — Laundry Warehouse OS')</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @fonts
@@ -28,8 +28,8 @@
             {{ $slot ?? '' }}
         </main>
 
-        <footer class="mt-6 text-center text-xs font-medium text-[#6E6E73]">
-            &copy; {{ date('Y') }} Rak Boim &middot; Sistem Manajemen Gudang Mr. Boim Laundry
+        <footer class="mt-6 text-center text-xs font-medium text-[#52525B]">
+            &copy; {{ date('Y') }} Rak Boim &middot; Mr. Boim Laundry Warehouse Management System
         </footer>
     </div>
 </body>

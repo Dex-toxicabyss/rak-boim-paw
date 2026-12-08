@@ -19,7 +19,7 @@ class RoleCheck
 
         if (! $user) {
             if ($request->expectsJson()) {
-                abort(403, 'Silakan login terlebih dahulu.');
+                abort(403, 'Please sign in first.');
             }
 
             return redirect()->to(Route::has('login') ? route('login') : '/');
@@ -34,10 +34,10 @@ class RoleCheck
             }
 
             if ($request->expectsJson()) {
-                abort(403, 'Akun Anda sedang nonaktif.');
+                abort(403, 'Your account is inactive.');
             }
 
-            $message = 'Akun Anda sedang nonaktif. Hubungi Pemilik untuk aktivasi kembali.';
+            $message = 'Your account is inactive. Contact the Owner to reactivate it.';
 
             return redirect()
                 ->to(Route::has('login') ? route('login') : '/')
@@ -46,7 +46,7 @@ class RoleCheck
         }
 
         if ($roles !== [] && ! in_array($user->role, $roles, true)) {
-            abort(403, 'Anda tidak memiliki izin untuk mengakses halaman ini.');
+            abort(403, 'You do not have permission to access this page.');
         }
 
         return $next($request);
