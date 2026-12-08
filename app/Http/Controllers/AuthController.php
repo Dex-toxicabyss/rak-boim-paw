@@ -35,9 +35,9 @@ class AuthController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
         ], [
-            'email.required' => 'Email is required.',
-            'email.email' => 'Please enter a valid email address.',
-            'password.required' => 'Password is required.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
         $email = mb_strtolower(trim($credentials['email']));
@@ -47,7 +47,7 @@ class AuthController extends Controller
             return back()
                 ->withInput($request->only('email', 'remember'))
                 ->withErrors([
-                    'email' => 'Invalid email or password.',
+                    'email' => 'Email atau kata sandi tidak sesuai.',
                 ]);
         }
 
@@ -55,7 +55,7 @@ class AuthController extends Controller
             return back()
                 ->withInput($request->only('email'))
                 ->withErrors([
-                    'email' => 'Your account is inactive. Please contact the Owner to reactivate it.',
+                    'email' => 'Akun Anda sedang nonaktif. Silakan hubungi Pemilik untuk aktivasi kembali.',
                 ]);
         }
 
@@ -79,6 +79,6 @@ class AuthController extends Controller
 
         return redirect()
             ->route('login')
-            ->with('status', 'You have been signed out.');
+            ->with('status', 'Anda berhasil keluar dari aplikasi.');
     }
 }

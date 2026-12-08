@@ -24,15 +24,15 @@ class AuthAndUserManagementTest extends TestCase
         $this->assertDatabaseCount('users', 3);
 
         $accounts = [
-            ['email' => 'pemilik@boimlaundry.test', 'headline' => 'Rak Boim Dashboard'],
-            ['email' => 'gudang@boimlaundry.test', 'headline' => 'Warehouse Operations Control'],
-            ['email' => 'kasir@boimlaundry.test', 'headline' => 'Cashier Operations Desk'],
+            ['email' => 'pemilik@boimlaundry.test', 'headline' => 'Dashboard Rak Boim'],
+            ['email' => 'gudang@boimlaundry.test', 'headline' => 'Kontrol Operasional Gudang'],
+            ['email' => 'kasir@boimlaundry.test', 'headline' => 'Meja Operasional Kasir'],
         ];
 
         foreach ($accounts as $account) {
             $loginPage = $this->get('/login');
             $loginPage->assertOk();
-            $loginPage->assertSee('Sign in to Rak Boim');
+            $loginPage->assertSee('Masuk ke Rak Boim');
 
             $response = $this->post('/login', [
                 'email' => $account['email'],
@@ -45,9 +45,9 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard = $this->get(route('dashboard'));
             $dashboard->assertOk();
             $dashboard->assertSee($account['headline']);
-            $dashboard->assertSee('Rack Load Monitor');
-            $dashboard->assertSee('Active Laundry in Warehouse');
-            $dashboard->assertDontSee('Masuk ke Rak Boim');
+            $dashboard->assertSee('Monitor Beban Rak');
+            $dashboard->assertSee('Daftar Cucian Aktif di Gudang');
+            $dashboard->assertDontSee('Sign in to Rak Boim');
             $dashboard->assertDontSee('4 digit HP');
 
             $this->post(route('logout'))->assertRedirect(route('login'));
@@ -145,7 +145,7 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
             $dashboard->assertOk();
             $dashboard->assertSee('lg:grid-cols-4');
-            $dashboard->assertSee('Customer &amp; Tracking Code', false);
+            $dashboard->assertSee('Pelanggan &amp; Kode Lacak', false);
             $dashboard->assertSee('RB-001');
             $dashboard->assertSee('Budi Santoso');
             $dashboard->assertSee('TRK-8821A');
@@ -155,11 +155,11 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertDontSee('width: 0%', false);
             $dashboard->assertSee('data-segmented-switcher');
             $dashboard->assertSee('data-hover-tooltip');
-            $dashboard->assertSee('In Progress');
-            $dashboard->assertSee('Ready for Pickup');
-            $dashboard->assertSee('Picked Up');
-            $dashboard->assertDontSee('Siap Diambil');
-            $dashboard->assertDontSee('Sudah Diambil');
+            $dashboard->assertSee('Diproses');
+            $dashboard->assertSee('Siap Diambil');
+            $dashboard->assertSee('Sudah Diambil');
+            $dashboard->assertDontSee('Ready for Pickup');
+            $dashboard->assertDontSee('Picked Up');
             $dashboard->assertDontSee('Timeline');
             $dashboard->assertDontSee('glass-kpi-obsidian');
             $dashboard->assertDontSee('4 digit HP');
@@ -286,11 +286,11 @@ class AuthAndUserManagementTest extends TestCase
             'name' => 'Raffata Pemilik',
         ]);
 
-        // UI shows disabled "Your Account" badge
+        // UI menampilkan label "Akun Anda" disabled
         $indexResp = $this->actingAs($pemilik)->get(route('users.index'));
         $indexResp->assertOk();
-        $indexResp->assertSee('Your Account');
-        $indexResp->assertDontSee('Akun Anda');
+        $indexResp->assertSee('Akun Anda');
+        $indexResp->assertDontSee('Your Account');
         $indexResp->assertSee('disabled', false);
 
         // Guard backend tolak toggle-status akun sendiri
@@ -357,13 +357,19 @@ class AuthAndUserManagementTest extends TestCase
         $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
         $kasir = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
 
-        // Simplified single-panel sidebar (tanpa strip AKSI & tanpa duplikasi profil), White Semi-Glass, Laporan Pemilik
+        // Simplified single-panel sidebar (tanpa strip AKSI & tanpa duplikasi profil), True Apple Monochrome Liquid Glass, Laporan Pemilik
         $dashResp = $this->actingAs($pemilik)->get(route('dashboard'));
         $dashResp->assertOk();
-        $dashResp->assertSee('orb-platinum');
-        $dashResp->assertSee('orb-ice-mist');
-        $dashResp->assertSee('orb-studio-white');
-        $dashResp->assertSee('orb-silver-ribbon');
+        $dashResp->assertSee('liquid-dot-grid');
+        $dashResp->assertSee('liquid-ribbon-1');
+        $dashResp->assertSee('liquid-ribbon-2');
+        $dashResp->assertSee('liquid-ribbon-3');
+        $dashResp->assertSee('liquid-shell');
+        $dashResp->assertSee('liquid-chrome');
+        $dashResp->assertSee('liquid-card');
+        $dashResp->assertSee('liquid-pill');
+        $dashResp->assertSee('obsidian-pill');
+        $dashResp->assertDontSee('orb-platinum');
         $dashResp->assertDontSee('orb-graphite');
         $dashResp->assertDontSee('orb-soft-charcoal');
         $dashResp->assertSee('glass-sidebar-clear');
@@ -378,48 +384,47 @@ class AuthAndUserManagementTest extends TestCase
         $dashResp->assertDontSee('id="topbar-search"', false);
         $dashResp->assertDontSee('sidebar-aksi-strip');
         $dashResp->assertSee('rakboim_sidebar_expanded');
-        $dashResp->assertSee('MONITORING');
-        $dashResp->assertSee('Warehouse Capacity');
-        $dashResp->assertSee('Sign Out');
-        $dashResp->assertSee('title="Reports"', false);
-        $dashResp->assertDontSee('PANTAUAN');
-        $dashResp->assertDontSee('Kapasitas Gudang');
-        $dashResp->assertDontSee('Keluar');
+        $dashResp->assertSee('PANTAUAN');
+        $dashResp->assertSee('Kapasitas Gudang');
+        $dashResp->assertSee('Keluar');
+        $dashResp->assertSee('title="Laporan"', false);
+        $dashResp->assertDontSee('MONITORING');
+        $dashResp->assertDontSee('Warehouse Capacity');
+        $dashResp->assertDontSee('Sign Out');
         $dashResp->assertDontSee('Go Pro');
         $dashResp->assertDontSee('WIDGETS');
         $dashResp->assertDontSee('PROJECTS');
 
         $html = $dashResp->getContent();
-        $this->assertSame(1, substr_count($html, 'aria-label="Rak Boim Logo"'));
-        // User profile (besides Top Bar) is not duplicated inside sidebar
+        $this->assertSame(1, substr_count($html, 'aria-label="Logo Rak Boim"'));
+        // Profil user (selain Top Bar) tidak diduplikasi di dalam sidebar
         $asideHtml = Str::between($html, 'id="app-sidebar"', '</aside>');
         $this->assertStringNotContainsString($pemilik->name, $asideHtml);
         $this->assertStringContainsString($pemilik->name, $html);
 
-        // Cashier does not have Owner-exclusive Reports link in sidebar
+        // Kasir tidak memiliki link Laporan khusus Pemilik di sidebar
         $kasirDash = $this->actingAs($kasir)->get(route('dashboard'));
         $kasirDash->assertOk();
-        $kasirDash->assertDontSee('title="Reports"', false);
+        $kasirDash->assertDontSee('title="Laporan"', false);
 
-        // Full English /users page (UC-20)
+        // Halaman /users selaras UC-20 & Bahasa Indonesia PAW
         $usersResp = $this->actingAs($pemilik)->get(route('users.index'));
         $usersResp->assertOk();
-        $usersResp->assertSee('Account &amp; Role Management', false);
-        $usersResp->assertSee('Manage Owner, Warehouse Manager, and Cashier accounts. The currently signed-in account cannot deactivate itself.');
-        $usersResp->assertSee('Assignment');
-        $usersResp->assertSee('Outlet Owner &amp; Master Audit', false);
-        $usersResp->assertSee('Warehouse Operations &amp; Approvals', false);
-        $usersResp->assertSee('Front Counter &amp; Intake', false);
+        $usersResp->assertSee('Manajemen Akun &amp; Peran', false);
+        $usersResp->assertSee('Kelola akun Pemilik, Manajemen Gudang, dan Kasir. Akun yang sedang login tidak dapat dinonaktifkan sendiri.');
+        $usersResp->assertSee('Pos Tugas');
+        $usersResp->assertSee('Pemilik Outlet &amp; Audit Master', false);
+        $usersResp->assertSee('Manajemen Gudang &amp; Approval', false);
+        $usersResp->assertSee('Kasir Depan &amp; Penerimaan Barang', false);
         $usersResp->assertSee('pemilik@boimlaundry.test');
         $usersResp->assertSee('gudang@boimlaundry.test');
         $usersResp->assertSee('kasir@boimlaundry.test');
-        $usersResp->assertSee('Your Account');
-        $usersResp->assertSee('Deactivate');
+        $usersResp->assertSee('Akun Anda');
+        $usersResp->assertSee('Nonaktifkan');
         $usersResp->assertSee('btn-danger-soft');
-        $usersResp->assertDontSee('Manajemen Akun');
-        $usersResp->assertDontSee('Pos Tugas');
-        $usersResp->assertDontSee('Akun Anda');
-        $usersResp->assertDontSee('Nonaktifkan');
+        $usersResp->assertDontSee('Account &amp; Role Management', false);
+        $usersResp->assertDontSee('Your Account');
+        $usersResp->assertDontSee('Deactivate');
         $usersResp->assertDontSee('@mrboim.test');
         $usersResp->assertDontSee('Pemilik Only');
     }

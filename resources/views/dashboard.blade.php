@@ -16,12 +16,12 @@
         $boardCols = $boardColumns ?? [];
     @endphp
 
-    {{-- Row 1: 4 Kartu KPI White Crystal Terpisah (Bright Satin Frost — Tanpa Dark Glass) --}}
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Primary Operational Metrics">
-        <article class="glass-surface glass-kpi-primary glass-card-hover animate-glass-in flex flex-col justify-between rounded-[22px] p-5">
+    {{-- Row 1: 4 Kartu KPI Liquid Glass Terpisah --}}
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Statistik Operasional Utama">
+        <article class="liquid-card glass-surface glass-kpi-primary glass-card-hover animate-glass-in flex flex-col justify-between rounded-[22px] p-5">
             <span class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <span class="status-dot dot-obsidian"></span>
-                Active Laundry
+                Total Cucian Aktif
             </span>
             <p
                 class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
@@ -29,13 +29,13 @@
             >
                 {{ $kpis['total_active'] }}
             </p>
-            <span class="mt-2 text-xs text-[#52525B]">Stored on warehouse racks</span>
+            <span class="mt-2 text-xs text-[#52525B]">Berada di rak gudang</span>
         </article>
 
-        <article class="glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[22px] p-5">
+        <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[22px] p-5">
             <span class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <span class="status-dot dot-warning"></span>
-                Unclaimed
+                Belum Diambil
             </span>
             <p
                 class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
@@ -43,13 +43,13 @@
             >
                 {{ $kpis['unclaimed'] }}
             </p>
-            <span class="mt-2 text-xs text-[#52525B]">Awaiting pickup</span>
+            <span class="mt-2 text-xs text-[#52525B]">Menunggu diambil</span>
         </article>
 
-        <article class="glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[22px] p-5">
+        <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[22px] p-5">
             <span class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <span class="status-dot dot-success"></span>
-                Picked Up
+                Sudah Diambil
             </span>
             <p
                 class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
@@ -57,13 +57,13 @@
             >
                 {{ $kpis['claimed'] }}
             </p>
-            <span class="mt-2 text-xs text-[#52525B]">Handed to customer</span>
+            <span class="mt-2 text-xs text-[#52525B]">Telah diserahkan</span>
         </article>
 
-        <article class="glass-surface glass-card-hover animate-glass-in delay-3 flex flex-col justify-between rounded-[22px] p-5">
+        <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-3 flex flex-col justify-between rounded-[22px] p-5">
             <span class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
                 <span class="status-dot dot-danger"></span>
-                Pending Deletes
+                Pending Hapus
             </span>
             <p
                 class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
@@ -73,17 +73,17 @@
             </p>
             @if ($deleteReqUrl && $user->hasRole('pemilik', 'manajemen_gudang'))
                 <a href="{{ $deleteReqUrl }}" class="mt-2 text-xs font-semibold text-[#1D1D1F] hover:underline">
-                    Cashier requests &rarr;
+                    Ajuan dari Kasir &rarr;
                 </a>
             @else
-                <span class="mt-2 text-xs text-[#52525B]">Cashier requests</span>
+                <span class="mt-2 text-xs text-[#52525B]">Ajuan dari Kasir</span>
             @endif
         </article>
     </section>
 
-    {{-- Row 2: Warehouse Overview + Horizontal Rack Load Monitor (scaleX) --}}
-    <section class="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="Warehouse Overview and Rack Load">
-        <div class="glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-5 xl:col-span-6">
+    {{-- Row 2: Ringkasan Gudang + Monitor Beban Rak Horizontal (scaleX) --}}
+    <section class="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="Ringkasan Gudang dan Beban Rak">
+        <div class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-5 xl:col-span-6">
             <div>
                 <span class="text-[11px] font-semibold tracking-wide text-[#52525B]">
                     {{ $roleHeadline['eyebrow'] }}
@@ -99,8 +99,8 @@
                     @foreach ($quickActions as $action)
                         <a
                             href="{{ $action['url'] }}"
-                            class="{{ $action['variant'] === 'primary' ? 'btn-obsidian' : 'btn-glass' }} {{ $action['enabled'] ? '' : 'opacity-60' }} px-4 py-2 text-xs"
-                            @if (! $action['enabled']) title="Awaiting module integration" @endif
+                            class="{{ $action['variant'] === 'primary' ? 'btn-obsidian' : 'btn-glass liquid-pill' }} {{ $action['enabled'] ? '' : 'opacity-60' }} px-4 py-2 text-xs"
+                            @if (! $action['enabled']) title="Menunggu integrasi modul tim terkait" @endif
                         >
                             {{ $action['label'] }}
                         </a>
@@ -110,7 +110,7 @@
 
             <div class="mt-5 border-t border-[#1D1D1F]/10 pt-4">
                 <div class="mb-2 flex items-center justify-between text-xs">
-                    <span class="font-medium text-[#52525B]">Warehouse Capacity</span>
+                    <span class="font-medium text-[#52525B]">Kapasitas Gudang</span>
                     <span class="font-mono font-semibold text-[#1D1D1F]">
                         {{ number_format((float) $warehouseCapacity['current_load_kg'], 1) }}
                         /
@@ -125,7 +125,7 @@
                     aria-valuenow="{{ $capPct }}"
                     aria-valuemin="0"
                     aria-valuemax="100"
-                    aria-label="Warehouse capacity percentage"
+                    aria-label="Persentase kapasitas gudang"
                 >
                     @if ($capPct > 0)
                         <div
@@ -137,17 +137,17 @@
             </div>
         </div>
 
-        {{-- Horizontal Rack Load Monitor scaleX Staggered (0% Empty With Zero Leftover Pill) --}}
-        <div class="glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[24px] p-5 xl:col-span-6">
+        {{-- Monitor Beban Rak Horizontal scaleX Staggered (0% Wajib Kosong Tanpa Titik Sisa) --}}
+        <div class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[24px] p-5 xl:col-span-6">
             <div class="flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-bold text-[#1D1D1F]">Rack Load Monitor</h2>
+                    <h2 class="text-sm font-bold text-[#1D1D1F]">Monitor Beban Rak</h2>
                     <p class="mt-0.5 text-[11px] text-[#52525B]">
-                        {{ $hasRacksTable ? 'Horizontal utilization across 6 rack slots' : 'Standby mode (racks table not yet available)' }}
+                        {{ $hasRacksTable ? 'Utilisasi beban horizontal 6 slot rak' : 'Mode siaga (tabel rak belum tersedia)' }}
                     </p>
                 </div>
-                <span class="glass-pill rounded-full px-3 py-1 font-mono text-[11px] font-semibold text-[#1D1D1F]">
-                    {{ $hasRacksTable ? $racks->count() . ' Active Slots' : '6 Standby Slots' }}
+                <span class="liquid-pill glass-pill rounded-full px-3 py-1 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                    {{ $hasRacksTable ? $racks->count() . ' Slot Aktif' : '6 Slot Siaga' }}
                 </span>
             </div>
 
@@ -194,39 +194,39 @@
     </section>
 
     {{-- Row 3: Fluid Workspace — Segmented View Switcher (List | Board) + Cascade + Dark Hover Tooltip --}}
-    <section class="glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Active Laundry in Warehouse">
+    <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Daftar Cucian Aktif di Gudang">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-bold tracking-tight text-[#1D1D1F]">
-                    Active Laundry in Warehouse
+                    Daftar Cucian Aktif di Gudang
                 </h2>
                 <p class="mt-0.5 text-xs text-[#52525B]">
                     @if ($search !== '')
-                        Search results for "<span class="font-mono font-semibold text-[#1D1D1F]">{{ $search }}</span>"
+                        Hasil pencarian untuk kata kunci "<span class="font-mono font-semibold text-[#1D1D1F]">{{ $search }}</span>"
                     @else
-                        Displaying active laundry with tracking codes and warehouse rack locations.
+                        Menampilkan cucian aktif beserta kode lacak dan posisi rak gudang.
                     @endif
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
                 @if ($search !== '')
-                    <a href="{{ route('dashboard') }}" class="btn-glass px-3.5 py-1.5 text-xs">
+                    <a href="{{ route('dashboard') }}" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs">
                         Reset Filter
                     </a>
                 @endif
 
-                <span class="glass-pill rounded-full px-3 py-1 font-mono text-[11px] font-medium text-[#52525B]">
-                    {{ $activeItems->count() }} items shown
+                <span class="liquid-pill glass-pill rounded-full px-3 py-1 font-mono text-[11px] font-medium text-[#52525B]">
+                    {{ $activeItems->count() }} data ditampilkan
                 </span>
 
-                {{-- Segmented View Switcher (List | Board) --}}
+                {{-- Segmented View Switcher (List | Board — Dilarang Timeline) --}}
                 <div
-                    class="segmented-track"
+                    class="segmented-track liquid-pill"
                     data-segmented-switcher
                     data-storage-key="rakboim_workspace_view"
                     role="group"
-                    aria-label="Switch between List and Board views"
+                    aria-label="Beralih mode tampilan List atau Board"
                 >
                     <span class="segmented-indicator" aria-hidden="true"></span>
                     <button type="button" data-view-target="list" aria-pressed="true" class="segmented-btn cursor-pointer">
@@ -251,15 +251,15 @@
             </div>
         </div>
 
-        {{-- List View --}}
+        {{-- Mode List --}}
         <div data-view-panel="list">
             @if ($activeItems->isEmpty())
-                <div class="rounded-2xl border border-white/80 bg-white/55 px-6 py-10 text-center">
+                <div class="liquid-pill rounded-2xl px-6 py-10 text-center">
                     <p class="text-sm font-semibold text-[#1D1D1F]">
-                        {{ $hasLaundryTable ? 'No matching active laundry records.' : 'Laundry transaction data is not yet available.' }}
+                        {{ $hasLaundryTable ? 'Belum ada data cucian aktif yang cocok.' : 'Data transaksi cucian belum tersedia.' }}
                     </p>
                     <p class="mt-1 text-xs text-[#52525B]">
-                        {{ $hasLaundryTable ? 'Add a new transaction or adjust your search keywords.' : 'Dashboard is running in defensive mode awaiting transaction table migration.' }}
+                        {{ $hasLaundryTable ? 'Tambahkan transaksi baru atau sesuaikan kata kunci pencarian Anda.' : 'Dashboard beroperasi dalam mode defensif menunggu migrasi tabel transaksi gudang.' }}
                     </p>
                 </div>
             @else
@@ -267,11 +267,11 @@
                     <table class="w-full min-w-[720px] border-collapse text-left text-xs">
                         <thead>
                             <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                                <th class="px-3 py-3">Receipt No.</th>
-                                <th class="px-3 py-3">Customer &amp; Tracking Code</th>
-                                <th class="px-3 py-3">Service</th>
-                                <th class="px-3 py-3">Weight / Qty</th>
-                                <th class="px-3 py-3">Rack Code</th>
+                                <th class="px-3 py-3">No. Nota</th>
+                                <th class="px-3 py-3">Pelanggan &amp; Kode Lacak</th>
+                                <th class="px-3 py-3">Layanan</th>
+                                <th class="px-3 py-3">Berat / Qty</th>
+                                <th class="px-3 py-3">Kode Rak</th>
                                 <th class="px-3 py-3">Status</th>
                             </tr>
                         </thead>
@@ -304,12 +304,12 @@
                                         {{ $item['weight_label'] }}
                                     </td>
                                     <td class="px-3 py-3.5">
-                                        <span class="glass-pill inline-flex rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#1D1D1F]">
+                                        <span class="liquid-pill glass-pill inline-flex rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#1D1D1F]">
                                             {{ $item['rack_code'] }}
                                         </span>
                                     </td>
                                     <td class="px-3 py-3.5">
-                                        <span class="status-pill">
+                                        <span class="status-pill liquid-pill">
                                             <span class="status-dot {{ $item['status_tone'] === 'success' ? 'dot-success' : 'dot-warning' }}"></span>
                                             <span>{{ $item['status_label'] }}</span>
                                         </span>
@@ -322,29 +322,29 @@
             @endif
         </div>
 
-        {{-- Board View: 3 Operational Status Columns (In Progress, Ready for Pickup, Picked Up) --}}
+        {{-- Mode Board: 3 Kolom Status Operasional (Diproses, Siap Diambil, Sudah Diambil) --}}
         <div data-view-panel="board" class="hidden">
             @php
                 $totalBoardCount = collect($boardCols)->sum(fn (array $col): int => $col['items']->count());
             @endphp
             @if (! $hasLaundryTable && $totalBoardCount === 0)
-                <div class="rounded-2xl border border-white/80 bg-white/55 px-6 py-10 text-center">
-                    <p class="text-sm font-semibold text-[#1D1D1F]">Laundry transaction data is not yet available.</p>
+                <div class="liquid-pill rounded-2xl px-6 py-10 text-center">
+                    <p class="text-sm font-semibold text-[#1D1D1F]">Data transaksi cucian belum tersedia.</p>
                     <p class="mt-1 text-xs text-[#52525B]">
-                        Board mode is ready to group receipts into In Progress, Ready for Pickup, and Picked Up once transaction tables are active.
+                        Mode Board siap mengelompokkan nota ke kolom Diproses, Siap Diambil, dan Sudah Diambil setelah tabel transaksi aktif.
                     </p>
                 </div>
             @endif
 
             <div class="{{ ! $hasLaundryTable && $totalBoardCount === 0 ? 'mt-4' : '' }} grid grid-cols-1 gap-4 lg:grid-cols-3">
                 @foreach ($boardCols as $col)
-                    <div class="rounded-2xl border border-white/90 bg-white/45 p-3.5">
+                    <div class="liquid-card glass-surface rounded-2xl p-3.5">
                         <div class="mb-3 flex items-center justify-between gap-2 px-1">
                             <span class="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
                                 <span class="status-dot {{ $col['dot'] }}"></span>
                                 <span>{{ $col['label'] }}</span>
                             </span>
-                            <span class="glass-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#1D1D1F]">
+                            <span class="liquid-pill glass-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#1D1D1F]">
                                 {{ $col['items']->count() }}
                             </span>
                         </div>
@@ -360,7 +360,7 @@
                                     data-tip-nota="{{ $card['nota_code'] }}"
                                     @if (! empty($card['detail_url'])) data-tip-url="{{ $card['detail_url'] }}" @endif
                                     style="--stagger-index: {{ $loop->index }}"
-                                    class="glass-surface glass-card-hover cascade-item cursor-pointer rounded-2xl p-3.5 focus:outline-none"
+                                    class="liquid-card glass-surface glass-card-hover cascade-item cursor-pointer rounded-2xl p-3.5 focus:outline-none"
                                 >
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="font-mono text-[11px] font-bold text-[#1D1D1F]">
@@ -378,11 +378,11 @@
                                         {{ $card['tracking_code'] }} &middot; {{ $card['service_name'] }}
                                     </p>
 
-                                    <div class="mt-2.5 flex items-center justify-between gap-2 pt-1.5 border-t border-[#1D1D1F]/6">
+                                    <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-[#1D1D1F]/6 pt-1.5">
                                         <span class="font-mono text-[10px] font-bold text-[#1D1D1F]">
                                             {{ $card['weight_label'] }}
                                         </span>
-                                        <span class="status-pill py-0.5 text-[10px]">
+                                        <span class="status-pill liquid-pill py-0.5 text-[10px]">
                                             <span class="status-dot {{ $card['status_tone'] === 'success' ? 'dot-success' : 'dot-warning' }}"></span>
                                             <span>{{ $card['status_label'] }}</span>
                                         </span>
@@ -390,7 +390,7 @@
                                 </article>
                             @empty
                                 <div class="rounded-xl border border-dashed border-[#1D1D1F]/12 bg-white/35 px-3 py-6 text-center text-[11px] text-[#52525B]">
-                                    No receipts in {{ $col['label'] }}.
+                                    Tidak ada nota pada status {{ $col['label'] }}.
                                 </div>
                             @endforelse
                         </div>

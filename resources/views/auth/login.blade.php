@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Sign In — Rak Boim')
+@section('title', 'Masuk — Rak Boim')
 @section('container_width', 'max-w-[440px]')
 
 @section('content')
@@ -10,19 +10,19 @@
             : (\Illuminate\Support\Facades\Route::has('cek-cucian') ? route('cek-cucian') : '#');
     @endphp
 
-    <div class="glass-surface animate-glass-in rounded-[28px] p-7 sm:p-8">
+    <div class="liquid-card glass-surface animate-glass-in rounded-[28px] p-7 sm:p-8">
         <div class="mb-6 flex items-center justify-between gap-3">
             <x-brand-logo :size="44" />
-            <span class="status-pill font-mono text-[10px] font-semibold tracking-wider uppercase">
+            <span class="status-pill liquid-pill font-mono text-[10px] font-semibold tracking-wider uppercase">
                 <span class="status-dot dot-obsidian"></span>
-                Internal Session
+                Sesi Internal
             </span>
         </div>
 
         <div class="mb-6">
-            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Sign in to Rak Boim</h1>
+            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Masuk ke Rak Boim</h1>
             <p class="mt-1 text-xs leading-relaxed text-[#52525B]">
-                Use an active Owner, Warehouse Manager, or Cashier account to access warehouse operations.
+                Gunakan akun Pemilik, Manajemen Gudang, atau Kasir yang aktif untuk mengakses operasional gudang.
             </p>
         </div>
 
@@ -48,7 +48,7 @@
 
             <div>
                 <label for="email" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                    Staff Email
+                    Email Petugas
                 </label>
                 <input
                     id="email"
@@ -58,14 +58,14 @@
                     required
                     autofocus
                     autocomplete="email"
-                    placeholder="name@boimlaundry.test"
+                    placeholder="nama@boimlaundry.test"
                     class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-medium placeholder:text-[#52525B]"
                 >
             </div>
 
             <div>
                 <label for="password" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                    Password
+                    Kata Sandi
                 </label>
                 <div class="relative">
                     <input
@@ -74,13 +74,13 @@
                         type="password"
                         required
                         autocomplete="current-password"
-                        placeholder="Enter your password"
+                        placeholder="Masukkan kata sandi"
                         class="glass-input w-full rounded-2xl py-3 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
                     >
                     <button
                         type="button"
                         data-toggle-password="password"
-                        aria-label="Show or hide password"
+                        aria-label="Tampilkan atau sembunyikan kata sandi"
                         aria-pressed="false"
                         class="absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
                     >
@@ -108,37 +108,37 @@
                         {{ old('remember') ? 'checked' : '' }}
                         class="h-4 w-4 rounded border-[#1D1D1F]/25 accent-[#1D1D1F]"
                     >
-                    <span>Keep me signed in</span>
+                    <span>Ingat sesi saya</span>
                 </label>
 
                 <a
                     href="{{ $publicTrackingUrl }}"
                     class="{{ $publicTrackingUrl === '#' ? 'pointer-events-none opacity-50' : 'hover:underline' }} text-xs font-semibold text-[#1D1D1F]"
                 >
-                    Public Tracking Check &rarr;
+                    Cek Kode Lacak Publik &rarr;
                 </a>
             </div>
 
             <button type="submit" class="btn-obsidian mt-2 w-full py-3 text-sm">
-                Sign In to Dashboard
+                Masuk ke Dashboard
             </button>
         </form>
 
-        <div class="mt-6 rounded-2xl border border-white/60 bg-white/40 p-4">
+        <div class="liquid-pill mt-6 rounded-2xl p-4">
             <p class="mb-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                Demo Seeder Accounts (Password: <span class="font-mono normal-case text-[#1D1D1F]">password123</span>)
+                Akun Demo Seeder (Sandi: <span class="font-mono normal-case text-[#1D1D1F]">password123</span>)
             </p>
             <div class="space-y-1.5 font-mono text-[11px] text-[#1D1D1F]">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Owner</span>
+                    <span class="text-[#52525B]">Pemilik</span>
                     <span>pemilik@boimlaundry.test</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Manager</span>
+                    <span class="text-[#52525B]">Manajemen</span>
                     <span>gudang@boimlaundry.test</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Cashier</span>
+                    <span class="text-[#52525B]">Kasir</span>
                     <span>kasir@boimlaundry.test</span>
                 </div>
             </div>

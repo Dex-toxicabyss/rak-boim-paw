@@ -1,7 +1,7 @@
 @props([
     'size' => 36,
     'showText' => true,
-    'subtitle' => 'Warehouse OS',
+    'subtitle' => 'SIM-Gudang',
 ])
 
 @php
@@ -17,7 +17,7 @@
         height="{{ $px }}"
         class="shrink-0"
         role="img"
-        aria-label="Rak Boim Logo"
+        aria-label="Logo Rak Boim"
     >
         @if ($isSmall)
             <path fill="#1D1D1F" fill-rule="evenodd" d="

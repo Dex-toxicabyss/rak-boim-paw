@@ -77,13 +77,13 @@ class UserController extends Controller
             'role' => ['required', Rule::in([User::ROLE_MANAJEMEN_GUDANG, User::ROLE_KASIR])],
             'password' => ['required', 'string', 'min:8'],
         ], [
-            'name.required' => 'Full name is required.',
-            'email.required' => 'Email is required.',
-            'email.email' => 'Please enter a valid email address.',
-            'email.unique' => 'This email is already in use by another account.',
-            'role.in' => 'New staff role must be Warehouse Manager or Cashier.',
-            'password.required' => 'Password is required.',
-            'password.min' => 'Password must be at least 8 characters.',
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'role.in' => 'Peran akun baru harus Manajemen Gudang atau Kasir.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
         ]);
 
         $user = User::create([
@@ -97,7 +97,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('success', "Account {$user->name} ({$user->roleLabel()}) was added successfully.");
+            ->with('success', "Akun {$user->name} ({$user->roleLabel()}) berhasil ditambahkan.");
     }
 
     /**
@@ -129,16 +129,16 @@ class UserController extends Controller
             'role' => ['required', Rule::in([User::ROLE_PEMILIK, User::ROLE_MANAJEMEN_GUDANG, User::ROLE_KASIR])],
             'password' => ['nullable', 'string', 'min:8'],
         ], [
-            'name.required' => 'Full name is required.',
-            'email.required' => 'Email is required.',
-            'email.email' => 'Please enter a valid email address.',
-            'email.unique' => 'This email is already in use by another account.',
-            'role.in' => 'Invalid role selected.',
-            'password.min' => 'New password must be at least 8 characters.',
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'role.in' => 'Peran tidak valid.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
         ]);
 
         if ($isSelf && $validated['role'] !== User::ROLE_PEMILIK) {
-            $message = 'Owners cannot downgrade their own account role.';
+            $message = 'Pemilik tidak dapat menurunkan peran akun Anda sendiri.';
 
             return back()
                 ->withInput()
@@ -147,7 +147,7 @@ class UserController extends Controller
         }
 
         if (! $isSelf && $validated['role'] === User::ROLE_PEMILIK && ! $user->isPemilik()) {
-            $message = 'Staff roles can only be set to Warehouse Manager or Cashier.';
+            $message = 'Peran staf hanya dapat diatur ke Manajemen Gudang atau Kasir.';
 
             return back()
                 ->withInput()
@@ -169,7 +169,7 @@ class UserController extends Controller
 
         return redirect()
             ->route('users.index')
-            ->with('success', "Account details for {$user->name} were updated successfully.");
+            ->with('success', "Data akun {$user->name} berhasil diperbarui.");
     }
 
     /**
@@ -180,17 +180,17 @@ class UserController extends Controller
         if ($user->id === $request->user()->id) {
             return redirect()
                 ->route('users.index')
-                ->with('error', 'You cannot deactivate your own account.');
+                ->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
         }
 
         $user->is_active = ! $user->is_active;
         $user->save();
 
-        $actionLabel = $user->is_active ? 'reactivated' : 'deactivated';
+        $actionLabel = $user->is_active ? 'diaktifkan kembali' : 'dinonaktifkan';
 
         return redirect()
             ->route('users.index')
-            ->with('success', "Account {$user->name} was successfully {$actionLabel}.");
+            ->with('success', "Akun {$user->name} berhasil {$actionLabel}.");
     }
 
     /**
@@ -201,8 +201,8 @@ class UserController extends Controller
     private function staffRoleOptions(): array
     {
         return [
-            User::ROLE_KASIR => 'Cashier',
-            User::ROLE_MANAJEMEN_GUDANG => 'Warehouse Manager',
+            User::ROLE_KASIR => 'Kasir',
+            User::ROLE_MANAJEMEN_GUDANG => 'Manajemen Gudang',
         ];
     }
 }

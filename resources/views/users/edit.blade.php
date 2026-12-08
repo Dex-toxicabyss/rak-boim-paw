@@ -1,30 +1,30 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Account — Rak Boim')
-@section('topbar_context', 'Account Management · Update Staff Details')
+@section('title', 'Edit Akun — Rak Boim')
+@section('topbar_context', 'Manajemen Akun · Ubah Data Petugas')
 
 @section('content')
     <div class="mx-auto max-w-2xl space-y-4">
         <div class="flex items-center justify-between gap-3">
-            <a href="{{ route('users.index') }}" class="btn-glass px-4 py-2 text-xs font-semibold">
-                &larr; Back to Account List
+            <a href="{{ route('users.index') }}" class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">
+                &larr; Kembali ke Daftar Akun
             </a>
         </div>
 
-        <section class="glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
+        <section class="liquid-card glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <span class="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                        UPDATE ACCOUNT &middot; ID #{{ $userItem->id }}
+                        PERBARUI AKUN &middot; ID #{{ $userItem->id }}
                     </span>
                     <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">
                         Edit {{ $userItem->name }}
                     </h1>
                 </div>
 
-                <span class="status-pill">
+                <span class="status-pill liquid-pill">
                     <span class="status-dot {{ $userItem->is_active ? 'dot-success' : 'dot-danger' }}"></span>
-                    <span>{{ $userItem->is_active ? 'Active' : 'Inactive' }}</span>
+                    <span>{{ $userItem->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                 </span>
             </div>
 
@@ -41,7 +41,7 @@
 
                 <div>
                     <label for="name" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Full Name
+                        Nama Lengkap
                     </label>
                     <input
                         id="name"
@@ -56,7 +56,7 @@
 
                 <div>
                     <label for="email" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Login Email
+                        Email Login
                     </label>
                     <input
                         id="email"
@@ -71,14 +71,14 @@
 
                 <div>
                     <label for="role" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        Operational Role
+                        Peran Operasional
                     </label>
                     @if ($isSelf)
                         <input type="hidden" name="role" value="{{ $userItem->role }}">
-                        <div class="flex items-center justify-between rounded-2xl border border-[#1D1D1F]/10 bg-white/55 px-4 py-2.5 text-xs">
-                            <span class="font-semibold text-[#1D1D1F]">Owner</span>
+                        <div class="liquid-pill flex items-center justify-between rounded-2xl px-4 py-2.5 text-xs">
+                            <span class="font-semibold text-[#1D1D1F]">Pemilik</span>
                             <span class="font-mono text-[11px] text-[#52525B]">
-                                Locked to your own account
+                                Terkunci pada akun Anda sendiri
                             </span>
                         </div>
                     @else
@@ -99,7 +99,7 @@
 
                 <div>
                     <label for="edit-password" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                        New Password (Optional)
+                        Kata Sandi Baru (Opsional)
                     </label>
                     <div class="relative">
                         <input
@@ -107,13 +107,13 @@
                             name="password"
                             type="password"
                             minlength="8"
-                            placeholder="Leave blank to keep current password"
+                            placeholder="Kosongkan jika tidak ingin mengganti sandi"
                             class="glass-input w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
                         >
                         <button
                             type="button"
                             data-toggle-password="edit-password"
-                            aria-label="Show password"
+                            aria-label="Tampilkan kata sandi"
                             aria-pressed="false"
                             class="absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
                         >
@@ -132,11 +132,11 @@
                 </div>
 
                 <div class="mt-6 flex items-center justify-end gap-3 border-t border-[#1D1D1F]/10 pt-5">
-                    <a href="{{ route('users.index') }}" class="btn-glass px-5 py-2.5 text-xs font-semibold">
-                        Cancel
+                    <a href="{{ route('users.index') }}" class="btn-glass liquid-pill px-5 py-2.5 text-xs font-semibold">
+                        Batal
                     </a>
                     <button type="submit" class="btn-obsidian px-6 py-2.5 text-xs">
-                        Save Changes
+                        Simpan Perubahan
                     </button>
                 </div>
             </form>

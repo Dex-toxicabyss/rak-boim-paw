@@ -194,17 +194,17 @@ class DashboardController extends Controller
 
             return [
                 'nota_code' => $notaCode,
-                'customer_name' => (string) ($row->customer_name ?? 'Customer'),
+                'customer_name' => (string) ($row->customer_name ?? 'Pelanggan'),
                 'tracking_code' => $trackingCode,
-                'service_name' => (string) ($row->joined_service_name ?? 'Laundry Service'),
+                'service_name' => (string) ($row->joined_service_name ?? 'Layanan Laundry'),
                 'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel,
                 'rack_code' => (string) ($row->joined_rack_code ?? '-'),
                 'status_group' => $statusGroup,
                 'status_tone' => $statusGroup === 'diproses' ? 'warning' : 'success',
                 'status_label' => match ($statusGroup) {
-                    'sudah_diambil' => 'Picked Up',
-                    'siap_diambil' => 'Ready for Pickup',
-                    default => 'In Progress',
+                    'sudah_diambil' => 'Sudah Diambil',
+                    'siap_diambil' => 'Siap Diambil',
+                    default => 'Diproses',
                 },
                 'detail_url' => $detailUrl,
             ];
@@ -248,19 +248,19 @@ class DashboardController extends Controller
         return [
             [
                 'key' => 'diproses',
-                'label' => 'In Progress',
+                'label' => 'Diproses',
                 'dot' => 'dot-warning',
                 'items' => collect(),
             ],
             [
                 'key' => 'siap_diambil',
-                'label' => 'Ready for Pickup',
+                'label' => 'Siap Diambil',
                 'dot' => 'dot-success',
                 'items' => collect(),
             ],
             [
                 'key' => 'sudah_diambil',
-                'label' => 'Picked Up',
+                'label' => 'Sudah Diambil',
                 'dot' => 'dot-success',
                 'items' => collect(),
             ],
@@ -336,7 +336,7 @@ class DashboardController extends Controller
 
             return [
                 'rack_code' => (string) ($rack->rack_code ?? 'RAK'),
-                'name' => (string) ($rack->name ?? ($rack->rack_code ?? 'Warehouse Rack')),
+                'name' => (string) ($rack->name ?? ($rack->rack_code ?? 'Rak Gudang')),
                 'current_load_kg' => $load,
                 'max_capacity_kg' => $max,
                 'percentage' => $pct,
@@ -378,7 +378,7 @@ class DashboardController extends Controller
 
         $inputUrl = $firstUrl(['laundry-storages.create', 'laundry-items.create', 'laundry-storages.index', 'laundry-items.index']);
         $actions[] = [
-            'label' => '+ Add Laundry',
+            'label' => '+ Input Cucian',
             'url' => $inputUrl,
             'variant' => 'primary',
             'enabled' => $inputUrl !== '#',
@@ -386,7 +386,7 @@ class DashboardController extends Controller
 
         $publicUrl = $firstUrl(['public.tracking', 'cek-cucian']);
         $actions[] = [
-            'label' => 'Check Tracking Code',
+            'label' => 'Cek Kode Lacak',
             'url' => $publicUrl,
             'variant' => 'secondary',
             'enabled' => $publicUrl !== '#',
@@ -395,7 +395,7 @@ class DashboardController extends Controller
         if ($user->hasRole(User::ROLE_PEMILIK, User::ROLE_MANAJEMEN_GUDANG)) {
             $approvalUrl = $firstUrl(['delete-requests.index']);
             $actions[] = [
-                'label' => 'Delete Approvals',
+                'label' => 'Persetujuan Hapus',
                 'url' => $approvalUrl,
                 'variant' => 'secondary',
                 'enabled' => $approvalUrl !== '#',
@@ -405,7 +405,7 @@ class DashboardController extends Controller
         if ($user->isPemilik()) {
             $usersUrl = $firstUrl(['users.index']);
             $actions[] = [
-                'label' => 'Manage Staff Accounts',
+                'label' => 'Kelola Akun Staf',
                 'url' => $usersUrl,
                 'variant' => 'secondary',
                 'enabled' => $usersUrl !== '#',
@@ -422,19 +422,19 @@ class DashboardController extends Controller
     {
         return match ($user->role) {
             User::ROLE_PEMILIK => [
-                'eyebrow' => 'Warehouse Overview · Owner',
-                'title' => 'Rak Boim Dashboard',
-                'description' => 'Monitor 6 rack loads, unclaimed laundry, delete approval queue, and staff account management.',
+                'eyebrow' => 'Ringkasan Gudang · Pemilik',
+                'title' => 'Dashboard Rak Boim',
+                'description' => 'Pantau beban 6 rak, cucian belum diambil, antrean persetujuan hapus, dan manajemen akun staf.',
             ],
             User::ROLE_MANAJEMEN_GUDANG => [
-                'eyebrow' => 'Warehouse Overview · Manager',
-                'title' => 'Warehouse Operations Control',
-                'description' => 'Manage rack slot capacity, transfer items between racks, and review delete requests from Cashiers.',
+                'eyebrow' => 'Ringkasan Gudang · Manajemen',
+                'title' => 'Kontrol Operasional Gudang',
+                'description' => 'Kelola kapasitas slot rak, perpindahan barang antar rak, dan verifikasi pengajuan hapus dari Kasir.',
             ],
             default => [
-                'eyebrow' => 'Warehouse Overview · Cashier',
-                'title' => 'Cashier Operations Desk',
-                'description' => 'Log incoming laundry onto available racks, update pickup statuses, and track receipt codes.',
+                'eyebrow' => 'Ringkasan Gudang · Kasir',
+                'title' => 'Meja Operasional Kasir',
+                'description' => 'Catat cucian masuk ke rak yang tersedia, perbarui status pengambilan, dan pantau kode lacak nota.',
             ],
         };
     }
