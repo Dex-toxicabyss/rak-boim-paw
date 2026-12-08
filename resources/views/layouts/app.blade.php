@@ -9,7 +9,8 @@
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <script>
         try {
-            if (window.localStorage.getItem('rakboim_sidebar_expanded') === 'true') {
+            var storedSidebar = window.localStorage.getItem('rakboim_sidebar_expanded');
+            if (storedSidebar === 'true' || storedSidebar === '1') {
                 document.documentElement.classList.add('sidebar-expanded');
             }
         } catch (e) {}
@@ -28,14 +29,6 @@
         'manajemen_gudang', 'manajemen' => 'MANAJEMEN',
         default => 'KASIR',
     };
-    $roleDisplay = $user?->roleLabel() ?? 'Kasir';
-
-    $nameParts = preg_split('/\s+/', trim((string) ($user?->name ?? 'Petugas')));
-    $userInitials = collect($nameParts)
-        ->filter()
-        ->take(2)
-        ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
-        ->implode('') ?: 'RB';
 
     $firstRoute = function (array $candidates): string {
         foreach ($candidates as $name) {
@@ -48,54 +41,96 @@
 
     $dashboardUrl = $firstRoute(['dashboard']);
     $gudangUrl = $firstRoute(['laundry-storages.index', 'laundry-items.index', 'laundry.index']);
-    $gudangCreateUrl = $firstRoute(['laundry-storages.create', 'laundry-items.create', 'laundry-storages.index', 'laundry-items.index']);
     $racksUrl = $firstRoute(['racks.index']);
     $historyUrl = $firstRoute(['storage-logs.index', 'storage-history.index']);
     $deleteReqUrl = $firstRoute(['delete-requests.index']);
     $servicesUrl = $firstRoute(['service-categories.index', 'services.index']);
     $usersUrl = $firstRoute(['users.index']);
-    $usersCreateUrl = $firstRoute(['users.create', 'users.index']);
     $reportsUrl = $firstRoute(['reports.index', 'storage-logs.index']);
-    $publicUrl = $firstRoute(['public.tracking', 'cek-cucian']);
     $logoutUrl = $firstRoute(['logout']);
 
-    $pendingDeleteCount = isset($kpis['pending_delete'])
-        ? (int) $kpis['pending_delete']
+    $pendingDeleteCount = isset($sidebarPantauan['pending_delete'])
+        ? (int) $sidebarPantauan['pending_delete']
         : (
-            \Illuminate\Support\Facades\Schema::hasTable('delete_requests')
-            ? (
-                \Illuminate\Support\Facades\Schema::hasColumn('delete_requests', 'status')
-                ? (int) \Illuminate\Support\Facades\DB::table('delete_requests')->where('status', 'pending')->count()
-                : (int) \Illuminate\Support\Facades\DB::table('delete_requests')->count()
+            isset($kpis['pending_delete'])
+            ? (int) $kpis['pending_delete']
+            : (
+                \Illuminate\Support\Facades\Schema::hasTable('delete_requests')
+                ? (
+                    \Illuminate\Support\Facades\Schema::hasColumn('delete_requests', 'status')
+                    ? (int) \Illuminate\Support\Facades\DB::table('delete_requests')->where('status', 'pending')->count()
+                    : (int) \Illuminate\Support\Facades\DB::table('delete_requests')->count()
+                )
+                : 0
             )
+        );
+
+    $readyPickupCount = isset($sidebarPantauan['ready_pickup'])
+        ? (int) $sidebarPantauan['ready_pickup']
+        : (function (): int {
+            $tbl = match (true) {
+                \Illuminate\Support\Facades\Schema::hasTable('laundry_items') => 'laundry_items',
+                \Illuminate\Support\Facades\Schema::hasTable('laundry_storages') => 'laundry_storages',
+                default => null,
+            };
+            if ($tbl === null) {
+                return 0;
+            }
+            $col = \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status')
+                ? 'status'
+                : (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'storage_status') ? 'storage_status' : null);
+
+            return $col !== null
+                ? (int) \Illuminate\Support\Facades\DB::table($tbl)->where($col, 'siap_diambil')->count()
+                : 0;
+        })();
+
+    $sidebarCapacity = isset($warehouseCapacity) && is_array($warehouseCapacity)
+        ? $warehouseCapacity
+        : (
+            \Illuminate\Support\Facades\Schema::hasTable('racks')
+            ? (function (): array {
+                $totalLoad = (float) \Illuminate\Support\Facades\DB::table('racks')->sum('current_load_kg');
+                $totalMax = (float) \Illuminate\Support\Facades\DB::table('racks')->sum('max_capacity_kg');
+                $pct = $totalMax > 0 ? (int) min(100, round(($totalLoad / $totalMax) * 100)) : 0;
+
+                return [
+                    'current_load_kg' => round($totalLoad, 2),
+                    'max_capacity_kg' => round($totalMax, 2),
+                    'percentage' => $pct,
+                ];
+            })()
+            : ['current_load_kg' => 0.0, 'max_capacity_kg' => 0.0, 'percentage' => 0]
+        );
+
+    $highLoadRacksCount = isset($sidebarPantauan['high_load_racks'])
+        ? (int) $sidebarPantauan['high_load_racks']
+        : (
+            \Illuminate\Support\Facades\Schema::hasTable('racks')
+            ? \Illuminate\Support\Facades\DB::table('racks')->get()->filter(function (object $rack): bool {
+                $load = (float) ($rack->current_load_kg ?? 0);
+                $max = (float) ($rack->max_capacity_kg ?? 0);
+                $pct = $max > 0 ? ($load / $max) * 100 : 0;
+
+                return $pct > 80 || ($rack->status ?? '') === 'penuh';
+            })->count()
             : 0
         );
 
-    $sidebarLoadPct = isset($warehouseCapacity['percentage'])
-        ? (int) $warehouseCapacity['percentage']
-        : (
-            \Illuminate\Support\Facades\Schema::hasTable('racks')
-            ? (function (): int {
-                $totalLoad = (float) \Illuminate\Support\Facades\DB::table('racks')->sum('current_load_kg');
-                $totalMax = (float) \Illuminate\Support\Facades\DB::table('racks')->sum('max_capacity_kg');
-                return $totalMax > 0 ? (int) min(100, round(($totalLoad / $totalMax) * 100)) : 0;
-            })()
-            : 0
-        );
+    $sidebarLoadPct = (int) ($sidebarCapacity['percentage'] ?? 0);
 @endphp
 <body class="titanium-backdrop text-[#1D1D1F] antialiased">
-    {{-- Studio Monochrome Mesh Orbs --}}
+    {{-- Refractive White Semi-Glass Light Bias --}}
     <div class="titanium-mesh" aria-hidden="true">
-        <div class="titanium-orb orb-graphite"></div>
+        <div class="titanium-orb orb-platinum"></div>
+        <div class="titanium-orb orb-ice-mist"></div>
         <div class="titanium-orb orb-studio-white"></div>
-        <div class="titanium-orb orb-cool-silver"></div>
-        <div class="titanium-orb orb-soft-charcoal"></div>
     </div>
 
     <div class="relative z-10 mx-auto max-w-[1440px] p-3 sm:p-5 lg:p-6">
         <div class="glass-outer-frame rounded-[28px] p-4 sm:p-5 lg:p-6">
-            {{-- Top Floating Pill Bar (Logo hanya di sini — tidak diduplikasi di sidebar) --}}
-            <header class="glass-surface mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
+            {{-- Top Floating Pill Bar (Profil & Logo hanya di sini — tidak diduplikasi di sidebar) --}}
+            <header class="glass-topbar mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
                 <div class="flex items-center gap-3 sm:gap-4">
                     <button
                         type="button"
@@ -112,32 +147,13 @@
                         <x-brand-logo :size="36" />
                     </a>
 
-                    <span class="hidden text-xs font-medium text-[#6E6E73] xl:inline-block">
+                    <span class="hidden text-xs font-medium text-[#52525B] md:inline-block">
                         @yield('topbar_context', 'Selamat bertugas, ' . ($user?->name ?? 'Petugas'))
                     </span>
                 </div>
 
-                {{-- Search Bar Top Pill --}}
-                <form action="{{ $dashboardUrl }}" method="GET" class="order-3 w-full md:order-2 md:max-w-md md:flex-1">
-                    <label for="topbar-search" class="sr-only">Cari nomor nota, kode lacak, atau nama pelanggan</label>
-                    <div class="relative flex items-center">
-                        <svg class="pointer-events-none absolute left-3.5 h-4 w-4 text-[#6E6E73]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="7" />
-                            <path d="m20 20-3.5-3.5" />
-                        </svg>
-                        <input
-                            id="topbar-search"
-                            type="search"
-                            name="q"
-                            value="{{ request('q') }}"
-                            placeholder="Cari nomor nota, kode lacak, atau nama pelanggan..."
-                            class="glass-input w-full rounded-full py-2 pl-10 pr-4 text-xs font-medium text-[#1D1D1F] placeholder:text-[#6E6E73]"
-                        >
-                    </div>
-                </form>
-
-                {{-- Role & Identity Pill --}}
-                <div class="order-2 flex items-center gap-2.5 md:order-3">
+                {{-- Role & Identity Pill (Satu-satunya blok identitas pengguna) --}}
+                <div class="flex items-center gap-2.5">
                     <span class="inline-flex items-center rounded-full bg-[#1D1D1F] px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white">
                         {{ $roleBadge }}
                     </span>
@@ -151,303 +167,335 @@
                 {{-- Mobile Drawer Backdrop --}}
                 <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-[#1D1D1F]/25 backdrop-blur-xs lg:hidden"></div>
 
-                {{-- Collapsible Clear Frosted Light Glass Sidebar (72px Collapsed ↔ 292px Expanded V10) --}}
+                {{-- Single-Panel Collapsible Semi-Glass Sidebar (72px <-> 252px, rounded-[28px], p-3) --}}
                 <aside
                     id="app-sidebar"
                     aria-label="Navigasi Utama"
-                    class="glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex -translate-x-full items-stretch overflow-hidden transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:shrink-0 lg:translate-x-0"
+                    class="glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex -translate-x-full flex-col justify-between overflow-hidden transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:shrink-0 lg:translate-x-0"
                 >
-                    {{-- Left Pane: Toggle Header, Search ⌘K, Nav Menu, Beban Gudang, & Footer --}}
-                    <div class="sidebar-nav-pane flex flex-col justify-between">
-                        <div class="space-y-2.5">
-                            {{-- Top Toggle Bar (No Duplicate Logo) --}}
-                            <div class="flex h-10 items-center justify-between">
-                                <span class="sidebar-label pl-1 text-xs font-bold tracking-tight text-[#1D1D1F]">
-                                    Menu Utama
-                                </span>
-                                <button
-                                    type="button"
-                                    data-sidebar-collapse-toggle
-                                    aria-expanded="false"
-                                    aria-label="Perluas atau kecilkan sidebar"
-                                    title="Perluas / Kecilkan sidebar"
-                                    class="sidebar-nav-item mx-auto flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/80 bg-white/65 text-[#1D1D1F] shadow-xs hover:bg-white lg:mx-0 lg:ml-auto lg:mr-[4px]"
-                                >
-                                    <svg class="sidebar-chevron h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="m9 18 6-6-6-6" />
-                                    </svg>
-                                </button>
-                            </div>
-
-                            {{-- Recessed Search ⌘K Trigger (Hanya tampil saat Expanded) --}}
+                    <div>
+                        {{-- Collapsed Header: 1 Expand Toggle + 1 Search Trigger --}}
+                        <div class="sidebar-collapsed-only mb-2 flex flex-col items-center gap-1.5">
                             <button
                                 type="button"
-                                data-focus-search
-                                class="sidebar-recessed flex w-full cursor-pointer items-center justify-between rounded-xl border border-white/65 bg-black/[0.04] px-2.5 text-left transition hover:bg-black/[0.07]"
+                                data-sidebar-collapse-toggle
+                                data-dock-item
+                                data-dock-label="Perluas Sidebar (Ctrl+B)"
+                                aria-expanded="false"
+                                aria-label="Perluas sidebar"
+                                class="sidebar-nav-item flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-white/90 bg-white/75 text-[#1D1D1F] shadow-xs hover:bg-white"
                             >
-                                <span class="inline-flex items-center gap-2 text-[11px] font-medium text-[#52525B]">
-                                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                        <circle cx="11" cy="11" r="7" />
-                                        <path d="m20 20-3.5-3.5" />
-                                    </svg>
-                                    <span>Cari cepat...</span>
-                                </span>
-                                <kbd class="rounded-md bg-white/75 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1D1D1F]">
-                                    ⌘K
-                                </kbd>
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m9 18 6-6-6-6" />
+                                </svg>
                             </button>
 
-                            {{-- Menu Navigasi Sesuai Peran --}}
-                            <nav class="space-y-1">
-                                {{-- Dashboard --}}
-                                <a
-                                    href="{{ $dashboardUrl }}"
-                                    title="Dashboard"
-                                    class="sidebar-nav-item {{ request()->routeIs('dashboard') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} flex h-11 items-center rounded-xl"
-                                >
-                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                                            <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                                        </svg>
-                                    </span>
-                                    <span class="sidebar-label pr-2.5 text-xs">Dashboard</span>
-                                </a>
-
-                                {{-- Gudang Cucian (Zona Dyandra — guarded) --}}
-                                <a
-                                    href="{{ $gudangUrl }}"
-                                    title="Gudang Cucian"
-                                    class="sidebar-nav-item {{ request()->routeIs('laundry-storages.*', 'laundry-items.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} flex h-11 items-center rounded-xl"
-                                >
-                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-                                            <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
-                                        </svg>
-                                    </span>
-                                    <span class="sidebar-label pr-2.5 text-xs">Gudang Cucian</span>
-                                </a>
-
-                                @if (in_array($role, ['pemilik', 'manajemen_gudang', 'manajemen'], true))
-                                    {{-- Master Rak (Zona Syahdan — guarded) --}}
-                                    <a
-                                        href="{{ $racksUrl }}"
-                                        title="Master Rak"
-                                        class="sidebar-nav-item {{ request()->routeIs('racks.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} {{ $racksUrl === '#' ? 'opacity-70' : '' }} flex h-11 items-center rounded-xl"
-                                    >
-                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <rect x="3" y="4" width="18" height="16" rx="2" />
-                                                <path d="M3 10h18M9 4v16M15 4v16" />
-                                            </svg>
-                                        </span>
-                                        <span class="sidebar-label pr-2.5 text-xs">Master Rak</span>
-                                    </a>
-
-                                    {{-- Histori Penyimpanan (Zona Jefri — guarded) --}}
-                                    <a
-                                        href="{{ $historyUrl }}"
-                                        title="Histori Penyimpanan"
-                                        class="sidebar-nav-item {{ request()->routeIs('storage-logs.*', 'storage-history.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} flex h-11 items-center rounded-xl"
-                                    >
-                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                                                <path d="M3 3v5h5M12 7v5l3 2" />
-                                            </svg>
-                                        </span>
-                                        <span class="sidebar-label pr-2.5 text-xs">Histori Penyimpanan</span>
-                                    </a>
-
-                                    {{-- Persetujuan Hapus (Zona Adhwa — guarded) --}}
-                                    <a
-                                        href="{{ $deleteReqUrl }}"
-                                        title="Persetujuan Hapus"
-                                        class="sidebar-nav-item {{ request()->routeIs('delete-requests.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} flex h-11 items-center rounded-xl"
-                                    >
-                                        <span class="relative flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                                                <path d="M12 8v4M12 16h.01" />
-                                            </svg>
-                                            @if ($pendingDeleteCount > 0)
-                                                <span
-                                                    class="sidebar-pending-dot absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
-                                                    aria-hidden="true"
-                                                ></span>
-                                            @endif
-                                        </span>
-                                        <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-2.5 text-xs">
-                                            <span class="truncate">Persetujuan Hapus</span>
-                                            @if ($pendingDeleteCount > 0)
-                                                <span class="sidebar-pending-count items-center justify-center rounded-full bg-[#D70015] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
-                                                    {{ $pendingDeleteCount }}
-                                                </span>
-                                            @endif
-                                        </span>
-                                    </a>
-                                @endif
-
-                                @if ($role === 'pemilik')
-                                    {{-- Layanan & Tarif (Zona Adhwa — guarded) --}}
-                                    <a
-                                        href="{{ $servicesUrl }}"
-                                        title="Layanan &amp; Tarif"
-                                        class="sidebar-nav-item {{ request()->routeIs('service-categories.*', 'services.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} {{ $servicesUrl === '#' ? 'opacity-70' : '' }} flex h-11 items-center rounded-xl"
-                                    >
-                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
-                                                <path d="M7 7h.01" />
-                                            </svg>
-                                        </span>
-                                        <span class="sidebar-label pr-2.5 text-xs">Layanan &amp; Tarif</span>
-                                    </a>
-
-                                    {{-- Manajemen User (Zona Raffata — Eksklusif Pemilik) --}}
-                                    <a
-                                        href="{{ $usersUrl }}"
-                                        title="Manajemen User"
-                                        class="sidebar-nav-item {{ request()->routeIs('users.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} flex h-11 items-center rounded-xl"
-                                    >
-                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                                <circle cx="9" cy="7" r="4" />
-                                                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                                            </svg>
-                                        </span>
-                                        <span class="sidebar-label pr-2.5 text-xs">Manajemen User</span>
-                                    </a>
-
-                                    {{-- Laporan (Khusus Pemilik — guarded dengan Route::has) --}}
-                                    <a
-                                        href="{{ $reportsUrl }}"
-                                        title="Laporan"
-                                        class="sidebar-nav-item {{ request()->routeIs('reports.*') ? 'bg-[#1D1D1F] text-white shadow-sm font-semibold' : 'text-[#52525B] hover:bg-white/50 hover:text-[#1D1D1F] font-medium' }} {{ $reportsUrl === '#' ? 'opacity-70' : '' }} flex h-11 items-center rounded-xl"
-                                    >
-                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M3 3v18h18" />
-                                                <path d="M18 17V9" />
-                                                <path d="M13 17V5" />
-                                                <path d="M8 17v-3" />
-                                            </svg>
-                                        </span>
-                                        <span class="sidebar-label pr-2.5 text-xs">Laporan</span>
-                                    </a>
-                                @endif
-                            </nav>
+                            <button
+                                type="button"
+                                data-sidebar-search-trigger
+                                data-dock-item
+                                data-dock-label="Cari Nota / Kode Lacak (Ctrl+K)"
+                                aria-label="Cari nota atau kode lacak"
+                                class="sidebar-nav-item flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-[#1D1D1F]/[0.05] text-[#52525B] hover:bg-white/70 hover:text-[#1D1D1F]"
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <path d="m20 20-3.5-3.5" />
+                                </svg>
+                            </button>
                         </div>
 
-                        {{-- Bottom Cluster: Recessed Beban Gudang Card + Profil User + Logout --}}
-                        <div class="mt-4 space-y-2.5">
-                            <div class="sidebar-recessed rounded-2xl border border-white/65 bg-black/[0.04] px-3">
-                                <div class="mb-1.5 flex items-center justify-between text-[11px]">
-                                    <span class="font-semibold text-[#52525B]">Beban Gudang</span>
-                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $sidebarLoadPct }}%</span>
-                                </div>
-                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#1D1D1F]/10">
-                                    @if ($sidebarLoadPct > 0)
-                                        <div class="h-full rounded-full bg-[#1D1D1F]" style="width: {{ $sidebarLoadPct }}%"></div>
-                                    @endif
-                                </div>
-                            </div>
+                        {{-- Expanded Header Row: Search Input [Ctrl+K] + Compact Collapse Toggle (<) --}}
+                        <div class="sidebar-recessed mb-2.5 flex items-center gap-1.5">
+                            <form
+                                action="{{ $dashboardUrl }}"
+                                method="GET"
+                                class="flex min-w-0 flex-1 items-center gap-1.5 rounded-xl border border-white/85 bg-[#1D1D1F]/[0.045] px-2.5 py-1.5"
+                            >
+                                <label for="sidebar-search" class="sr-only">Cari nota atau kode lacak</label>
+                                <svg class="h-3.5 w-3.5 shrink-0 text-[#52525B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <path d="m20 20-3.5-3.5" />
+                                </svg>
+                                <input
+                                    id="sidebar-search"
+                                    type="search"
+                                    name="q"
+                                    value="{{ request('q') }}"
+                                    placeholder="Cari nota / kode lacak..."
+                                    class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
+                                >
+                                <kbd class="shrink-0 rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#1D1D1F]">
+                                    Ctrl+K
+                                </kbd>
+                            </form>
 
-                            <div class="space-y-1.5 border-t border-[#1D1D1F]/10 pt-2.5">
-                                <div class="flex h-11 items-center" title="{{ ($user?->name ?? 'Petugas') . ' · ' . $roleDisplay }}">
-                                    <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                        <span class="flex h-9 w-9 items-center justify-center rounded-full border border-white/85 bg-[#1D1D1F]/8 font-mono text-[11px] font-bold text-[#1D1D1F]">
-                                            {{ $userInitials }}
-                                        </span>
+                            <button
+                                type="button"
+                                data-sidebar-collapse-toggle
+                                aria-expanded="false"
+                                aria-label="Kecilkan sidebar"
+                                title="Kecilkan sidebar (Ctrl+B)"
+                                class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/90 bg-white/80 text-[#1D1D1F] shadow-xs transition hover:bg-white"
+                            >
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="m15 18-6-6 6-6" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        {{-- Menu Navigasi dengan Floating Sliding Active Pill --}}
+                        <nav data-sliding-nav class="relative space-y-1">
+                            <span id="sidebar-active-pill" class="sidebar-sliding-pill" aria-hidden="true"></span>
+
+                            {{-- Dashboard --}}
+                            <a
+                                href="{{ $dashboardUrl }}"
+                                data-nav-link
+                                data-dock-item
+                                data-dock-label="Dashboard"
+                                @if (request()->routeIs('dashboard')) data-nav-active="true" @endif
+                                class="sidebar-nav-item {{ request()->routeIs('dashboard') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
+                            >
+                                <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                                        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                                        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                                        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                                    </svg>
+                                </span>
+                                <span class="sidebar-label pr-3 text-xs">Dashboard</span>
+                            </a>
+
+                            {{-- Gudang Cucian (Zona Dyandra — guarded) --}}
+                            <a
+                                href="{{ $gudangUrl }}"
+                                data-nav-link
+                                data-dock-item
+                                data-dock-label="Gudang Cucian"
+                                @if (request()->routeIs('laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
+                                class="sidebar-nav-item {{ request()->routeIs('laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                            >
+                                <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                                        <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+                                    </svg>
+                                </span>
+                                <span class="sidebar-label pr-3 text-xs">Gudang Cucian</span>
+                            </a>
+
+                            @if (in_array($role, ['pemilik', 'manajemen_gudang', 'manajemen'], true))
+                                {{-- Master Rak (Zona Syahdan — guarded) --}}
+                                <a
+                                    href="{{ $racksUrl }}"
+                                    data-nav-link
+                                    data-dock-item
+                                    data-dock-label="Master Rak"
+                                    @if (request()->routeIs('racks.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('racks.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $racksUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                >
+                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="3" y="4" width="18" height="16" rx="2" />
+                                            <path d="M3 10h18M9 4v16M15 4v16" />
+                                        </svg>
                                     </span>
-                                    <div class="sidebar-label min-w-0 pr-2 leading-tight">
-                                        <p class="truncate text-xs font-semibold text-[#1D1D1F]">
-                                            {{ $user?->name ?? 'Petugas' }}
-                                        </p>
-                                        <p class="truncate text-[10px] font-medium text-[#52525B]">
-                                            {{ $roleDisplay }}
-                                        </p>
-                                    </div>
-                                </div>
+                                    <span class="sidebar-label pr-3 text-xs">Master Rak</span>
+                                </a>
 
-                                <form action="{{ $logoutUrl }}" method="POST">
-                                    @csrf
-                                    <button
-                                        type="submit"
-                                        title="Logout"
-                                        class="sidebar-nav-item btn-danger-soft flex h-11 w-full cursor-pointer items-center rounded-xl border border-transparent text-[#52525B]"
-                                    >
-                                        <span class="flex h-11 w-11 shrink-0 items-center justify-center">
-                                            <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                                                <polyline points="16 17 21 12 16 7" />
-                                                <line x1="21" y1="12" x2="9" y2="12" />
-                                            </svg>
-                                        </span>
-                                        <span class="sidebar-label pr-2.5 text-xs font-semibold">Logout</span>
-                                    </button>
-                                </form>
+                                {{-- Histori Penyimpanan (Zona Jefri — guarded) --}}
+                                <a
+                                    href="{{ $historyUrl }}"
+                                    data-nav-link
+                                    data-dock-item
+                                    data-dock-label="Histori Penyimpanan"
+                                    @if (request()->routeIs('storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                >
+                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                                            <path d="M3 3v5h5M12 7v5l3 2" />
+                                        </svg>
+                                    </span>
+                                    <span class="sidebar-label pr-3 text-xs">Histori Penyimpanan</span>
+                                </a>
+
+                                {{-- Persetujuan Hapus (Zona Adhwa — guarded) --}}
+                                <a
+                                    href="{{ $deleteReqUrl }}"
+                                    data-nav-link
+                                    data-dock-item
+                                    data-dock-label="Persetujuan Hapus{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
+                                    @if (request()->routeIs('delete-requests.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                >
+                                    <span class="relative flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                            <path d="M12 8v4M12 16h.01" />
+                                        </svg>
+                                        @if ($pendingDeleteCount > 0)
+                                            <span
+                                                class="sidebar-pending-dot absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
+                                                aria-hidden="true"
+                                            ></span>
+                                        @endif
+                                    </span>
+                                    <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-3 text-xs">
+                                        <span class="truncate">Persetujuan Hapus</span>
+                                        @if ($pendingDeleteCount > 0)
+                                            <span class="sidebar-pending-count items-center justify-center rounded-full bg-[#D70015] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                                                {{ $pendingDeleteCount }}
+                                            </span>
+                                        @endif
+                                    </span>
+                                </a>
+                            @endif
+
+                            @if ($role === 'pemilik')
+                                {{-- Layanan & Tarif (Zona Adhwa — guarded) --}}
+                                <a
+                                    href="{{ $servicesUrl }}"
+                                    data-nav-link
+                                    data-dock-item
+                                    data-dock-label="Layanan & Tarif"
+                                    @if (request()->routeIs('service-categories.*', 'services.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('service-categories.*', 'services.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $servicesUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                >
+                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
+                                            <path d="M7 7h.01" />
+                                        </svg>
+                                    </span>
+                                    <span class="sidebar-label pr-3 text-xs">Layanan &amp; Tarif</span>
+                                </a>
+
+                                {{-- Manajemen User (Zona Raffata — Eksklusif Pemilik) --}}
+                                <a
+                                    href="{{ $usersUrl }}"
+                                    data-nav-link
+                                    data-dock-item
+                                    data-dock-label="Manajemen User"
+                                    @if (request()->routeIs('users.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('users.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
+                                >
+                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                            <circle cx="9" cy="7" r="4" />
+                                            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                                        </svg>
+                                    </span>
+                                    <span class="sidebar-label pr-3 text-xs">Manajemen User</span>
+                                </a>
+
+                                {{-- Laporan (Khusus Pemilik — guarded dengan Route::has) --}}
+                                <a
+                                    href="{{ $reportsUrl }}"
+                                    data-nav-link
+                                    data-dock-item
+                                    data-dock-label="Laporan"
+                                    title="Laporan"
+                                    @if (request()->routeIs('reports.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('reports.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $reportsUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                >
+                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 3v18h18" />
+                                            <path d="M18 17V9" />
+                                            <path d="M13 17V5" />
+                                            <path d="M8 17v-3" />
+                                        </svg>
+                                    </span>
+                                    <span class="sidebar-label pr-3 text-xs">Laporan</span>
+                                </a>
+                            @endif
+                        </nav>
+
+                        {{-- Collapsed-only 3-Dot PANTAUAN Pill --}}
+                        <div class="sidebar-collapsed-only mt-2.5 flex justify-center">
+                            <div
+                                data-dock-item
+                                data-dock-label="Pantauan: {{ $readyPickupCount }} Siap Diambil · {{ $highLoadRacksCount }} Rak &gt;80% · {{ $pendingDeleteCount }} Pending Hapus"
+                                class="inline-flex items-center gap-1.5 rounded-full border border-white/85 bg-[#1D1D1F]/[0.05] px-2 py-1.5"
+                            >
+                                <span class="status-dot dot-success"></span>
+                                <span class="status-dot dot-warning"></span>
+                                <span class="status-dot dot-danger"></span>
+                            </div>
+                        </div>
+
+                        {{-- Expanded-only PANTAUAN 3 Baris Live Count --}}
+                        <div class="sidebar-recessed mt-3 border-t border-[#1D1D1F]/8 pt-2.5">
+                            <p class="px-1 font-mono text-[9px] font-bold tracking-widest text-[#52525B] uppercase">
+                                PANTAUAN
+                            </p>
+                            <div class="mt-1.5 space-y-1.5 px-1 text-[11px]">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
+                                        <span class="status-dot dot-success"></span>
+                                        <span class="whitespace-nowrap">Siap Diambil</span>
+                                    </span>
+                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $readyPickupCount }}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
+                                        <span class="status-dot dot-warning"></span>
+                                        <span class="whitespace-nowrap">Rak &gt;80%/Penuh</span>
+                                    </span>
+                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $highLoadRacksCount }}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
+                                        <span class="status-dot dot-danger"></span>
+                                        <span class="whitespace-nowrap">Pending Hapus</span>
+                                    </span>
+                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $pendingDeleteCount }}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {{-- Right AKSI Strip (V10 — Tampil di Mode Expanded / Mobile Drawer) --}}
-                    <div class="sidebar-aksi-strip flex flex-col items-center gap-3 bg-white/70 backdrop-blur-xl">
-                        <span class="font-mono text-[9px] font-bold tracking-wider text-[#52525B] uppercase">
-                            AKSI
-                        </span>
+                    {{-- Bottom Cluster: Recessed Kapasitas Gudang + Single Tombol Keluar (Tanpa Duplikasi Profil) --}}
+                    <div class="mt-3 space-y-2.5">
+                        <div class="sidebar-recessed sidebar-recessed-bordered rounded-2xl border-white/85 bg-[#1D1D1F]/[0.045] px-3">
+                            <div class="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                                <span class="whitespace-nowrap font-semibold text-[#52525B]">Kapasitas Gudang</span>
+                                <span class="whitespace-nowrap font-mono text-[10px] font-bold text-[#1D1D1F]">
+                                    {{ number_format((float) $sidebarCapacity['current_load_kg'], 1) }} / {{ number_format((float) $sidebarCapacity['max_capacity_kg'], 0) }} Kg
+                                </span>
+                            </div>
+                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#1D1D1F]/10">
+                                @if ($sidebarLoadPct > 0)
+                                    <div class="animate-bar-x h-full rounded-full bg-[#1D1D1F]" style="width: {{ $sidebarLoadPct }}%"></div>
+                                @endif
+                            </div>
+                        </div>
 
-                        <a
-                            href="{{ $gudangCreateUrl }}"
-                            title="Input Cucian"
-                            class="{{ $gudangCreateUrl === '#' ? 'opacity-65' : '' }} flex h-10 w-10 items-center justify-center rounded-xl border border-[#1D1D1F]/8 bg-white/85 text-[#1D1D1F] shadow-xs transition hover:bg-white"
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                                <path d="M12 5v14M5 12h14" />
-                            </svg>
-                        </a>
-
-                        <a
-                            href="{{ $publicUrl }}"
-                            title="Cek Kode Lacak Publik"
-                            class="{{ $publicUrl === '#' ? 'opacity-65' : '' }} flex h-10 w-10 items-center justify-center rounded-xl border border-[#1D1D1F]/8 bg-white/85 text-[#1D1D1F] shadow-xs transition hover:bg-white"
-                        >
-                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="11" cy="11" r="7" />
-                                <path d="m20 20-3.5-3.5" />
-                            </svg>
-                        </a>
-
-                        @if ($role === 'pemilik')
-                            <a
-                                href="{{ $usersCreateUrl }}"
-                                title="Tambah Staf"
-                                class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1D1D1F]/8 bg-white/85 text-[#1D1D1F] shadow-xs transition hover:bg-white"
-                            >
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                                    <circle cx="8.5" cy="7" r="4" />
-                                    <path d="M20 8v6M17 11h6" />
-                                </svg>
-                            </a>
-
-                            <a
-                                href="{{ $reportsUrl }}"
-                                title="Laporan"
-                                class="{{ $reportsUrl === '#' ? 'opacity-65' : '' }} flex h-10 w-10 items-center justify-center rounded-xl border border-[#1D1D1F]/8 bg-white/85 text-[#1D1D1F] shadow-xs transition hover:bg-white"
-                            >
-                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M3 3v18h18" />
-                                    <path d="M18 17V9" />
-                                    <path d="M13 17V5" />
-                                    <path d="M8 17v-3" />
-                                </svg>
-                            </a>
-                        @endif
+                        <div class="border-t border-[#1D1D1F]/10 pt-2.5">
+                            <form action="{{ $logoutUrl }}" method="POST">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    data-dock-item
+                                    data-dock-label="Keluar"
+                                    class="sidebar-nav-item sidebar-logout-btn btn-danger-soft flex h-10 cursor-pointer items-center rounded-xl border border-transparent text-[#52525B]"
+                                >
+                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                        <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                            <polyline points="16 17 21 12 16 7" />
+                                            <line x1="21" y1="12" x2="9" y2="12" />
+                                        </svg>
+                                    </span>
+                                    <span class="sidebar-label pr-3 text-xs font-semibold">Keluar</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </aside>
 
@@ -472,5 +520,9 @@
             </div>
         </div>
     </div>
+
+    {{-- Floating Dark Tooltips (di root body agar tidak terpotong overflow container) --}}
+    <div id="dock-tooltip" role="tooltip" class="floating-dark-tooltip hidden font-medium" aria-hidden="true"></div>
+    <div id="workspace-hover-tooltip" role="tooltip" class="floating-dark-tooltip hidden font-mono" aria-hidden="true"></div>
 </body>
 </html>

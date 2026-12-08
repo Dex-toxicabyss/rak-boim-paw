@@ -1,7 +1,19 @@
 document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const SIDEBAR_STORAGE_KEY = 'rakboim_sidebar_expanded';
+    const PILL_STORAGE_KEY = 'rakboim_nav_pill_top';
     const root = document.documentElement;
+
+    const replayStagger = (container) => {
+        if (prefersReducedMotion || !container) {
+            return;
+        }
+        container.querySelectorAll('.cascade-item').forEach((item) => {
+            item.classList.remove('cascade-item');
+            void item.offsetWidth;
+            item.classList.add('cascade-item');
+        });
+    };
 
     // 1. Numeric count-up animation (600ms ease-out cubic)
     document.querySelectorAll('[data-countup]').forEach((el) => {
@@ -80,13 +92,89 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 4. Collapsible desktop Clear Glass sidebar persistence (rakboim_sidebar_expanded)
+    // 4. Sliding Active Pill across Blade pages via sessionStorage
+    const slidingNav = document.querySelector('[data-sliding-nav]');
+    const slidingPill = document.getElementById('sidebar-active-pill');
+
+    if (slidingNav) {
+        const activeLink = slidingNav.querySelector('[data-nav-active="true"]');
+
+        slidingNav.querySelectorAll('[data-nav-link]').forEach((link) => {
+            link.addEventListener('click', () => {
+                if (!activeLink) {
+                    return;
+                }
+                try {
+                    window.sessionStorage.setItem(PILL_STORAGE_KEY, String(activeLink.offsetTop));
+                } catch {
+                    // Abaikan jika sessionStorage tidak tersedia
+                }
+            });
+        });
+
+        if (slidingPill && activeLink && !prefersReducedMotion) {
+            try {
+                const prevTopRaw = window.sessionStorage.getItem(PILL_STORAGE_KEY);
+                window.sessionStorage.removeItem(PILL_STORAGE_KEY);
+                const prevTop = prevTopRaw !== null ? parseFloat(prevTopRaw) : NaN;
+                const targetTop = activeLink.offsetTop;
+
+                if (!Number.isNaN(prevTop) && Math.abs(prevTop - targetTop) > 1) {
+                    slidingPill.style.transition = 'none';
+                    slidingPill.style.height = `${activeLink.offsetHeight}px`;
+                    slidingPill.style.transform = `translateY(${prevTop}px)`;
+                    slidingNav.classList.add('is-sliding');
+                    void slidingPill.offsetHeight;
+
+                    slidingPill.style.transition = '';
+                    requestAnimationFrame(() => {
+                        slidingPill.style.transform = `translateY(${targetTop}px)`;
+                    });
+
+                    window.setTimeout(() => {
+                        slidingNav.classList.remove('is-sliding');
+                    }, 340);
+                }
+            } catch {
+                slidingNav.classList.remove('is-sliding');
+            }
+        }
+    }
+
+    // 5. Collapsible Simplified Semi-Glass Sidebar (72px <-> 252px, rounded-[28px])
     const collapseToggles = document.querySelectorAll('[data-sidebar-collapse-toggle]');
+    const dockTooltip = document.getElementById('dock-tooltip');
+
+    const resetDockMagnification = () => {
+        if (sidebar) {
+            sidebar.querySelectorAll('[data-dock-item]').forEach((item) => {
+                item.style.transform = '';
+            });
+        }
+        if (dockTooltip) {
+            dockTooltip.classList.remove('is-visible');
+            dockTooltip.classList.add('hidden');
+        }
+    };
+
     const syncCollapseAria = () => {
         const isExpanded = root.classList.contains('sidebar-expanded');
         collapseToggles.forEach((btn) => {
             btn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
         });
+        if (isExpanded) {
+            resetDockMagnification();
+        }
+    };
+
+    const setSidebarExpanded = (expand) => {
+        root.classList.toggle('sidebar-expanded', expand);
+        try {
+            window.localStorage.setItem(SIDEBAR_STORAGE_KEY, expand ? 'true' : 'false');
+        } catch {
+            // Abaikan jika storage browser dibatasi
+        }
+        syncCollapseAria();
     };
 
     syncCollapseAria();
@@ -97,32 +185,267 @@ document.addEventListener('DOMContentLoaded', () => {
 
     collapseToggles.forEach((btn) => {
         btn.addEventListener('click', () => {
-            const isExpanded = root.classList.toggle('sidebar-expanded');
-            try {
-                window.localStorage.setItem(SIDEBAR_STORAGE_KEY, isExpanded ? 'true' : 'false');
-            } catch {
-                // Abaikan jika storage browser dibatasi
-            }
-            syncCollapseAria();
+            setSidebarExpanded(!root.classList.contains('sidebar-expanded'));
         });
     });
 
-    // 5. Focus Topbar Search via recessed sidebar button or Cmd/Ctrl+K
-    const topbarSearch = document.getElementById('topbar-search');
-    document.querySelectorAll('[data-focus-search]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            if (topbarSearch) {
-                topbarSearch.focus();
-                topbarSearch.select();
+    // 6. Sidebar Search Trigger (Expand + Fokus #sidebar-search) & Shortcuts Ctrl+K / Ctrl+B
+    const sidebarSearch = document.getElementById('sidebar-search');
+    const focusSidebarSearch = () => {
+        if (!sidebarSearch) {
+            return;
+        }
+        if (window.innerWidth >= 1024) {
+            if (!root.classList.contains('sidebar-expanded')) {
+                setSidebarExpanded(true);
             }
-        });
+        } else if (sidebar && backdrop) {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+        }
+        window.setTimeout(() => {
+            sidebarSearch.focus();
+            sidebarSearch.select();
+        }, 80);
+    };
+
+    document.querySelectorAll('[data-sidebar-search-trigger]').forEach((btn) => {
+        btn.addEventListener('click', focusSidebarSearch);
     });
 
     document.addEventListener('keydown', (event) => {
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && topbarSearch) {
+        const tag = event.target instanceof HTMLElement ? event.target.tagName : '';
+        const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && sidebarSearch) {
             event.preventDefault();
-            topbarSearch.focus();
-            topbarSearch.select();
+            focusSidebarSearch();
+            return;
+        }
+
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b' && !isInput) {
+            event.preventDefault();
+            setSidebarExpanded(!root.classList.contains('sidebar-expanded'));
+        }
+    });
+
+    // 7. macOS Dock Magnification Wave + Floating Tooltip saat Sidebar Collapsed
+    if (sidebar) {
+        const dockItems = Array.from(sidebar.querySelectorAll('[data-dock-item]'));
+
+        sidebar.addEventListener('pointermove', (event) => {
+            if (window.innerWidth < 1024 || root.classList.contains('sidebar-expanded')) {
+                return;
+            }
+
+            let closestItem = null;
+            let minDist = Infinity;
+
+            dockItems.forEach((item) => {
+                const rect = item.getBoundingClientRect();
+                const centerY = rect.top + rect.height / 2;
+                const dist = Math.abs(event.clientY - centerY);
+
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestItem = { item, rect };
+                }
+
+                if (!prefersReducedMotion) {
+                    const gaussian = Math.exp(-(dist * dist) / (2 * 44 * 44));
+                    const scale = 1 + 0.18 * gaussian;
+                    const shiftX = (scale - 1) * 14;
+                    item.style.transform = `translateX(${shiftX.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+                }
+            });
+
+            if (dockTooltip && closestItem && minDist < 28) {
+                const label = closestItem.item.getAttribute('data-dock-label') || '';
+                if (label !== '') {
+                    const sbRect = sidebar.getBoundingClientRect();
+                    dockTooltip.textContent = label;
+                    dockTooltip.classList.remove('hidden');
+                    const tipRect = dockTooltip.getBoundingClientRect();
+                    const topPos = Math.min(
+                        window.innerHeight - tipRect.height - 12,
+                        Math.max(12, closestItem.rect.top + (closestItem.rect.height - tipRect.height) / 2),
+                    );
+                    dockTooltip.style.left = `${Math.round(sbRect.right + 10)}px`;
+                    dockTooltip.style.top = `${Math.round(topPos)}px`;
+                    dockTooltip.classList.add('is-visible');
+                }
+            } else if (dockTooltip) {
+                dockTooltip.classList.remove('is-visible');
+                dockTooltip.classList.add('hidden');
+            }
+        });
+
+        sidebar.addEventListener('pointerleave', resetDockMagnification);
+    }
+
+    // 8. Fluid Workspace: Segmented View Switcher (List | Board) + Stagger Cascade Replay
+    document.querySelectorAll('[data-segmented-switcher]').forEach((switcher) => {
+        const indicator = switcher.querySelector('.segmented-indicator');
+        const buttons = Array.from(switcher.querySelectorAll('[data-view-target]'));
+        const storageKey = switcher.getAttribute('data-storage-key') || 'rakboim_workspace_view';
+        const panels = new Map();
+
+        document.querySelectorAll('[data-view-panel]').forEach((panel) => {
+            panels.set(panel.getAttribute('data-view-panel'), panel);
+        });
+
+        const moveIndicator = (targetBtn) => {
+            if (!indicator || !targetBtn) {
+                return;
+            }
+            const x = Math.max(0, targetBtn.offsetLeft - 3);
+            indicator.style.width = `${targetBtn.offsetWidth}px`;
+            indicator.style.transform = `translateX(${x}px)`;
+        };
+
+        const activateView = (targetName, replay = false) => {
+            const activeBtn = buttons.find((b) => b.getAttribute('data-view-target') === targetName) || buttons[0];
+            if (!activeBtn) {
+                return;
+            }
+            const resolved = activeBtn.getAttribute('data-view-target');
+
+            buttons.forEach((btn) => {
+                btn.setAttribute('aria-pressed', btn === activeBtn ? 'true' : 'false');
+            });
+
+            panels.forEach((panel, name) => {
+                const isSelected = name === resolved;
+                panel.classList.toggle('hidden', !isSelected);
+                if (isSelected && replay) {
+                    replayStagger(panel);
+                }
+            });
+
+            requestAnimationFrame(() => moveIndicator(activeBtn));
+
+            try {
+                window.localStorage.setItem(storageKey, resolved);
+            } catch {
+                // Abaikan jika storage browser dibatasi
+            }
+        };
+
+        let initialView = 'list';
+        try {
+            const saved = window.localStorage.getItem(storageKey);
+            if (saved && panels.has(saved)) {
+                initialView = saved;
+            }
+        } catch {
+            initialView = 'list';
+        }
+
+        activateView(initialView, false);
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-view-target') || 'list';
+                activateView(target, true);
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            const currentBtn = buttons.find((b) => b.getAttribute('aria-pressed') === 'true');
+            moveIndicator(currentBtn);
+        });
+    });
+
+    // 9. Floating Dark Hover Tooltip (#1D1D1F) untuk Baris List & Kartu Board
+    const hoverTooltip = document.getElementById('workspace-hover-tooltip');
+    let activeHoverEl = null;
+
+    const showWorkspaceTooltip = (targetEl) => {
+        if (!hoverTooltip || !targetEl) {
+            return;
+        }
+        const tracking = targetEl.getAttribute('data-tip-tracking') || '';
+        const rack = targetEl.getAttribute('data-tip-rack') || '-';
+        const status = targetEl.getAttribute('data-tip-status') || '';
+        const parts = [tracking, rack, status, 'Klik untuk detail'].filter(Boolean);
+
+        hoverTooltip.textContent = parts.join(' · ');
+        hoverTooltip.classList.remove('hidden');
+
+        const elRect = targetEl.getBoundingClientRect();
+        const tipRect = hoverTooltip.getBoundingClientRect();
+        const clampedLeft = Math.min(
+            window.innerWidth - tipRect.width - 12,
+            Math.max(12, elRect.left + 16),
+        );
+        const topAbove = elRect.top - tipRect.height - 8;
+        const resolvedTop = topAbove >= 12 ? topAbove : Math.min(window.innerHeight - tipRect.height - 12, elRect.bottom + 8);
+
+        hoverTooltip.style.left = `${Math.round(clampedLeft)}px`;
+        hoverTooltip.style.top = `${Math.round(resolvedTop)}px`;
+        hoverTooltip.classList.add('is-visible');
+    };
+
+    const hideWorkspaceTooltip = () => {
+        if (!hoverTooltip) {
+            return;
+        }
+        hoverTooltip.classList.remove('is-visible');
+        hoverTooltip.classList.add('hidden');
+        activeHoverEl = null;
+    };
+
+    if (hoverTooltip) {
+        document.addEventListener('pointerover', (event) => {
+            const targetEl = event.target instanceof Element ? event.target.closest('[data-hover-tooltip]') : null;
+            if (!targetEl) {
+                return;
+            }
+            if (activeHoverEl !== targetEl) {
+                activeHoverEl = targetEl;
+                showWorkspaceTooltip(targetEl);
+            }
+        });
+
+        document.addEventListener('pointerout', (event) => {
+            if (!activeHoverEl) {
+                return;
+            }
+            const nextEl = event.relatedTarget instanceof Element ? event.relatedTarget.closest('[data-hover-tooltip]') : null;
+            if (nextEl !== activeHoverEl) {
+                hideWorkspaceTooltip();
+            }
+        });
+
+        document.addEventListener('focusin', (event) => {
+            const targetEl = event.target instanceof Element ? event.target.closest('[data-hover-tooltip]') : null;
+            if (targetEl) {
+                activeHoverEl = targetEl;
+                showWorkspaceTooltip(targetEl);
+            }
+        });
+
+        document.addEventListener('focusout', (event) => {
+            const nextEl = event.relatedTarget instanceof Element ? event.relatedTarget.closest('[data-hover-tooltip]') : null;
+            if (!nextEl) {
+                hideWorkspaceTooltip();
+            }
+        });
+
+        document.addEventListener('scroll', hideWorkspaceTooltip, true);
+    }
+
+    document.addEventListener('click', (event) => {
+        const targetEl = event.target instanceof Element ? event.target.closest('[data-hover-tooltip][data-tip-url]') : null;
+        if (!targetEl) {
+            return;
+        }
+        if (event.target instanceof Element && event.target.closest('a, button')) {
+            return;
+        }
+        const url = targetEl.getAttribute('data-tip-url');
+        if (url) {
+            window.location.href = url;
         }
     });
 });
