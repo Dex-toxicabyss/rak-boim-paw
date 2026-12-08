@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', 'Masuk — Rak Boim')
+@section('title', 'Sign In — Rak Boim')
 @section('container_width', 'max-w-[440px]')
 
 @section('content')
@@ -15,29 +15,29 @@
             <x-brand-logo :size="44" />
             <span class="status-pill liquid-pill font-mono text-[10px] font-semibold tracking-wider uppercase">
                 <span class="status-dot dot-obsidian"></span>
-                Sesi Internal
+                Internal Session
             </span>
         </div>
 
         <div class="mb-6">
-            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Masuk ke Rak Boim</h1>
+            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Sign in to Rak Boim</h1>
             <p class="mt-1 text-xs leading-relaxed text-[#52525B]">
-                Gunakan akun Pemilik, Manajemen Gudang, atau Kasir yang aktif untuk mengakses operasional gudang.
+                Use an active Owner, Warehouse Manager, or Cashier account to manage laundry storage operations.
             </p>
         </div>
 
         @if ($errors->any())
-            <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#1D1D1F]/10 bg-white/75 px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+            <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
                 <span class="status-dot dot-danger mt-1"></span>
                 <span>{{ $errors->first() }}</span>
             </div>
         @elseif (session('error'))
-            <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#1D1D1F]/10 bg-white/75 px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+            <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
                 <span class="status-dot dot-danger mt-1"></span>
                 <span>{{ session('error') }}</span>
             </div>
         @elseif (session('status'))
-            <div role="status" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#1D1D1F]/10 bg-white/75 px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+            <div role="status" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#15803D]/25 bg-emerald-50/85 px-4 py-3 text-xs font-medium text-[#166534]">
                 <span class="status-dot dot-success mt-1"></span>
                 <span>{{ session('status') }}</span>
             </div>
@@ -48,7 +48,7 @@
 
             <div>
                 <label for="email" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                    Email Petugas
+                    Staff Email
                 </label>
                 <input
                     id="email"
@@ -58,14 +58,14 @@
                     required
                     autofocus
                     autocomplete="email"
-                    placeholder="nama@boimlaundry.test"
+                    placeholder="name@boimlaundry.test"
                     class="glass-input w-full rounded-2xl px-4 py-3 text-sm font-medium placeholder:text-[#52525B]"
                 >
             </div>
 
             <div>
                 <label for="password" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
-                    Kata Sandi
+                    Password
                 </label>
                 <div class="relative">
                     <input
@@ -74,13 +74,13 @@
                         type="password"
                         required
                         autocomplete="current-password"
-                        placeholder="Masukkan kata sandi"
+                        placeholder="Enter your password"
                         class="glass-input w-full rounded-2xl py-3 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
                     >
                     <button
                         type="button"
                         data-toggle-password="password"
-                        aria-label="Tampilkan atau sembunyikan kata sandi"
+                        aria-label="Show or hide password"
                         aria-pressed="false"
                         class="absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
                     >
@@ -108,37 +108,37 @@
                         {{ old('remember') ? 'checked' : '' }}
                         class="h-4 w-4 rounded border-[#1D1D1F]/25 accent-[#1D1D1F]"
                     >
-                    <span>Ingat sesi saya</span>
+                    <span>Remember me</span>
                 </label>
 
                 <a
                     href="{{ $publicTrackingUrl }}"
                     class="{{ $publicTrackingUrl === '#' ? 'pointer-events-none opacity-50' : 'hover:underline' }} text-xs font-semibold text-[#1D1D1F]"
                 >
-                    Cek Kode Lacak Publik &rarr;
+                    Public Laundry Tracking &rarr;
                 </a>
             </div>
 
             <button type="submit" class="btn-obsidian mt-2 w-full py-3 text-sm">
-                Masuk ke Dashboard
+                Sign in to Dashboard
             </button>
         </form>
 
-        <div class="liquid-pill mt-6 rounded-2xl p-4">
+        <div class="liquid-inset mt-6 rounded-2xl p-4">
             <p class="mb-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                Akun Demo Seeder (Sandi: <span class="font-mono normal-case text-[#1D1D1F]">password123</span>)
+                Demo Seeder Accounts (Password: <span class="font-mono normal-case text-[#1D1D1F]">password123</span>)
             </p>
             <div class="space-y-1.5 font-mono text-[11px] text-[#1D1D1F]">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Pemilik</span>
+                    <span class="text-[#52525B]">Owner</span>
                     <span>pemilik@boimlaundry.test</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Manajemen</span>
+                    <span class="text-[#52525B]">Warehouse</span>
                     <span>gudang@boimlaundry.test</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Kasir</span>
+                    <span class="text-[#52525B]">Cashier</span>
                     <span>kasir@boimlaundry.test</span>
                 </div>
             </div>

@@ -384,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tracking = targetEl.getAttribute('data-tip-tracking') || '';
         const rack = targetEl.getAttribute('data-tip-rack') || '-';
         const status = targetEl.getAttribute('data-tip-status') || '';
-        const parts = [tracking, rack, status, 'Klik untuk detail'].filter(Boolean);
+        const parts = [tracking, rack, status, 'Click for details'].filter(Boolean);
 
         hoverTooltip.textContent = parts.join(' · ');
 

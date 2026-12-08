@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -25,9 +25,9 @@
     $user = auth()->user();
     $role = $user?->role ?? 'kasir';
     $roleBadge = match ($role) {
-        'pemilik' => 'PEMILIK',
-        'manajemen_gudang', 'manajemen' => 'MANAJEMEN',
-        default => 'KASIR',
+        'pemilik' => 'OWNER',
+        'manajemen_gudang', 'manajemen' => 'WAREHOUSE',
+        default => 'CASHIER',
     };
 
     $firstRoute = function (array $candidates): string {
@@ -120,23 +120,26 @@
     $sidebarLoadPct = (int) ($sidebarCapacity['percentage'] ?? 0);
 @endphp
 <body class="titanium-backdrop text-[#1D1D1F] antialiased">
-    {{-- High-Contrast Monochrome Light-Sculpture Backdrop --}}
+    {{-- Sculpted Monochrome Chrome Wave Backdrop --}}
     <div class="titanium-mesh fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
         <div class="liquid-dot-grid"></div>
         <div class="liquid-ribbon liquid-ribbon-1"></div>
+        <div class="liquid-ribbon liquid-sheen-1"></div>
         <div class="liquid-ribbon liquid-ribbon-2"></div>
+        <div class="liquid-ribbon liquid-sheen-2"></div>
         <div class="liquid-ribbon liquid-ribbon-3"></div>
+        <div class="liquid-ribbon liquid-sheen-3"></div>
     </div>
 
     <div class="relative z-10 mx-auto max-w-[1440px] p-3 sm:p-5 lg:p-6">
         <div class="liquid-shell glass-outer-frame rounded-[28px] p-4 sm:p-5 lg:p-6">
-            {{-- Top Floating Pill Bar (Profil & Logo hanya di sini — tidak diduplikasi di sidebar) --}}
+            {{-- Top Floating Pill Bar (Single Brand & Identity Location) --}}
             <header class="liquid-chrome glass-topbar mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
-                <div class="flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 sm:gap-3.5">
                     <button
                         type="button"
                         data-sidebar-toggle
-                        aria-label="Buka menu navigasi"
+                        aria-label="Open navigation menu"
                         class="btn-glass liquid-pill inline-flex h-9 w-9 items-center justify-center rounded-full lg:hidden"
                     >
                         <svg class="h-4 w-4 text-[#1D1D1F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -148,18 +151,20 @@
                         <x-brand-logo :size="36" />
                     </a>
 
+                    <span class="hidden h-5 w-px bg-[#1D1D1F]/12 md:inline-block" aria-hidden="true"></span>
+
                     <span class="hidden text-xs font-medium text-[#52525B] md:inline-block">
-                        @yield('topbar_context', 'Selamat bertugas, ' . ($user?->name ?? 'Petugas'))
+                        @yield('topbar_context', 'Welcome back, ' . ($user?->name ?? 'Staff'))
                     </span>
                 </div>
 
-                {{-- Role & Identity Pill (Satu-satunya blok identitas pengguna) --}}
+                {{-- Role & Identity Pill (Single User Identity Block) --}}
                 <div class="flex items-center gap-2.5">
                     <span class="obsidian-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white">
                         {{ $roleBadge }}
                     </span>
                     <span class="hidden text-xs font-semibold text-[#1D1D1F] sm:inline-block">
-                        {{ $user?->name ?? 'Tamu' }}
+                        {{ $user?->name ?? 'Guest' }}
                     </span>
                 </div>
             </header>
@@ -171,19 +176,19 @@
                 {{-- Single-Panel Collapsible True Liquid Glass Sidebar (72px <-> 252px, rounded-[28px], p-3) --}}
                 <aside
                     id="app-sidebar"
-                    aria-label="Navigasi Utama"
+                    aria-label="Primary Navigation"
                     class="liquid-chrome glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex -translate-x-full flex-col justify-between overflow-hidden transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:shrink-0 lg:translate-x-0"
                 >
                     <div>
-                        {{-- Collapsed Header: 1 Expand Toggle + 1 Search Trigger --}}
+                        {{-- Collapsed Header: Uniform 40x40px Expand Toggle + Search Trigger --}}
                         <div class="sidebar-collapsed-only mb-2 flex flex-col items-center gap-1.5">
                             <button
                                 type="button"
                                 data-sidebar-collapse-toggle
                                 data-dock-item
-                                data-dock-label="Perluas Sidebar (Ctrl+B)"
+                                data-dock-label="Expand Sidebar (Ctrl+B)"
                                 aria-expanded="false"
-                                aria-label="Perluas sidebar"
+                                aria-label="Expand sidebar"
                                 class="sidebar-nav-item liquid-pill flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-[#1D1D1F]"
                             >
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -195,8 +200,8 @@
                                 type="button"
                                 data-sidebar-search-trigger
                                 data-dock-item
-                                data-dock-label="Cari Nota / Kode Lacak (Ctrl+K)"
-                                aria-label="Cari nota atau kode lacak"
+                                data-dock-label="Search Receipt / Tracking Code (Ctrl+K)"
+                                aria-label="Search receipt or tracking code"
                                 class="sidebar-nav-item flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-[#1D1D1F]/[0.05] text-[#52525B] hover:bg-white/70 hover:text-[#1D1D1F]"
                             >
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -206,14 +211,14 @@
                             </button>
                         </div>
 
-                        {{-- Expanded Header Row: Search Input [Ctrl+K] + Compact Collapse Toggle (<) --}}
+                        {{-- Expanded Header Row: Concentric Search Input [Ctrl+K] + Compact Collapse Toggle (<) --}}
                         <div class="sidebar-recessed mb-2.5 flex items-center gap-1.5">
                             <form
                                 action="{{ $dashboardUrl }}"
                                 method="GET"
-                                class="liquid-pill flex min-w-0 flex-1 items-center gap-1.5 rounded-xl px-2.5 py-1.5"
+                                class="liquid-pill flex h-9 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3"
                             >
-                                <label for="sidebar-search" class="sr-only">Cari nota atau kode lacak</label>
+                                <label for="sidebar-search" class="sr-only">Search receipt or tracking code</label>
                                 <svg class="h-3.5 w-3.5 shrink-0 text-[#52525B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="11" cy="11" r="7" />
                                     <path d="m20 20-3.5-3.5" />
@@ -223,7 +228,7 @@
                                     type="search"
                                     name="q"
                                     value="{{ request('q') }}"
-                                    placeholder="Cari nota..."
+                                    placeholder="Search..."
                                     class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
                                 >
                                 <kbd class="shrink-0 rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#1D1D1F]">
@@ -235,9 +240,9 @@
                                 type="button"
                                 data-sidebar-collapse-toggle
                                 aria-expanded="false"
-                                aria-label="Kecilkan sidebar"
-                                title="Kecilkan sidebar (Ctrl+B)"
-                                class="liquid-pill flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#1D1D1F]"
+                                aria-label="Collapse sidebar"
+                                title="Collapse sidebar (Ctrl+B)"
+                                class="liquid-pill flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-2xl text-[#1D1D1F]"
                             >
                                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="m15 18-6-6 6-6" />
@@ -245,7 +250,7 @@
                             </button>
                         </div>
 
-                        {{-- Menu Navigasi dengan Floating Sliding Active Pill --}}
+                        {{-- Navigation Menu with Floating Sliding Active Pill (Single Vertical Axis) --}}
                         <nav data-sliding-nav class="relative space-y-1">
                             <span id="sidebar-active-pill" class="sidebar-sliding-pill" aria-hidden="true"></span>
 
@@ -258,7 +263,7 @@
                                 @if (request()->routeIs('dashboard')) data-nav-active="true" @endif
                                 class="sidebar-nav-item {{ request()->routeIs('dashboard') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
                             >
-                                <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                     <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                         <rect x="3" y="3" width="7" height="7" rx="1.5" />
                                         <rect x="14" y="3" width="7" height="7" rx="1.5" />
@@ -266,87 +271,87 @@
                                         <rect x="14" y="14" width="7" height="7" rx="1.5" />
                                     </svg>
                                 </span>
-                                <span class="sidebar-label pr-3 text-xs">Dashboard</span>
+                                <span class="sidebar-label flex-1 pr-1 text-xs">Dashboard</span>
                             </a>
 
-                            {{-- Gudang Cucian (Zona Dyandra — guarded) --}}
+                            {{-- Laundry Storage (Zona Dyandra — guarded) --}}
                             <a
                                 href="{{ $gudangUrl }}"
                                 data-nav-link
                                 data-dock-item
-                                data-dock-label="Gudang Cucian"
+                                data-dock-label="Laundry Storage"
                                 @if (request()->routeIs('laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
                                 class="sidebar-nav-item {{ request()->routeIs('laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                             >
-                                <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                     <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
                                         <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
                                     </svg>
                                 </span>
-                                <span class="sidebar-label pr-3 text-xs">Gudang Cucian</span>
+                                <span class="sidebar-label flex-1 pr-1 text-xs">Laundry Storage</span>
                             </a>
 
                             @if (in_array($role, ['pemilik', 'manajemen_gudang', 'manajemen'], true))
-                                {{-- Master Rak (Zona Syahdan — guarded) --}}
+                                {{-- Rack Inventory (Zona Syahdan — guarded) --}}
                                 <a
                                     href="{{ $racksUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Master Rak"
+                                    data-dock-label="Rack Inventory"
                                     @if (request()->routeIs('racks.*')) data-nav-active="true" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('racks.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $racksUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
-                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <rect x="3" y="4" width="18" height="16" rx="2" />
                                             <path d="M3 10h18M9 4v16M15 4v16" />
                                         </svg>
                                     </span>
-                                    <span class="sidebar-label pr-3 text-xs">Master Rak</span>
+                                    <span class="sidebar-label flex-1 pr-1 text-xs">Rack Inventory</span>
                                 </a>
 
-                                {{-- Histori Penyimpanan (Zona Jefri — guarded) --}}
+                                {{-- Storage History (Zona Jefri — guarded) --}}
                                 <a
                                     href="{{ $historyUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Histori Penyimpanan"
+                                    data-dock-label="Storage History"
                                     @if (request()->routeIs('storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
-                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
                                             <path d="M3 3v5h5M12 7v5l3 2" />
                                         </svg>
                                     </span>
-                                    <span class="sidebar-label pr-3 text-xs">Histori Penyimpanan</span>
+                                    <span class="sidebar-label flex-1 pr-1 text-xs">Storage History</span>
                                 </a>
 
-                                {{-- Persetujuan Hapus (Zona Adhwa — guarded) --}}
+                                {{-- Delete Approvals (Zona Adhwa — guarded) --}}
                                 <a
                                     href="{{ $deleteReqUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Persetujuan Hapus{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
+                                    data-dock-label="Delete Approvals{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
                                     @if (request()->routeIs('delete-requests.*')) data-nav-active="true" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
-                                    <span class="relative flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="relative flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                                             <path d="M12 8v4M12 16h.01" />
                                         </svg>
                                         @if ($pendingDeleteCount > 0)
                                             <span
-                                                class="sidebar-pending-dot absolute top-2 right-2.5 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
+                                                class="sidebar-pending-dot absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
                                                 aria-hidden="true"
                                             ></span>
                                         @endif
                                     </span>
-                                    <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-3 text-xs">
-                                        <span class="truncate">Persetujuan Hapus</span>
+                                    <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-1 text-xs">
+                                        <span class="truncate">Delete Approvals</span>
                                         @if ($pendingDeleteCount > 0)
                                             <span class="sidebar-pending-count items-center justify-center rounded-full bg-[#D70015] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
                                                 {{ $pendingDeleteCount }}
@@ -357,54 +362,54 @@
                             @endif
 
                             @if ($role === 'pemilik')
-                                {{-- Layanan & Tarif (Zona Adhwa — guarded) --}}
+                                {{-- Services & Pricing (Zona Adhwa — guarded) --}}
                                 <a
                                     href="{{ $servicesUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Layanan & Tarif"
+                                    data-dock-label="Services & Pricing"
                                     @if (request()->routeIs('service-categories.*', 'services.*')) data-nav-active="true" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('service-categories.*', 'services.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $servicesUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
-                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" />
                                             <path d="M7 7h.01" />
                                         </svg>
                                     </span>
-                                    <span class="sidebar-label pr-3 text-xs">Layanan &amp; Tarif</span>
+                                    <span class="sidebar-label flex-1 pr-1 text-xs">Services &amp; Pricing</span>
                                 </a>
 
-                                {{-- Manajemen User (Zona Raffata — Eksklusif Pemilik) --}}
+                                {{-- User Management (Zona Raffata — Owner Exclusive) --}}
                                 <a
                                     href="{{ $usersUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Manajemen User"
+                                    data-dock-label="User Management"
                                     @if (request()->routeIs('users.*')) data-nav-active="true" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('users.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
                                 >
-                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                                             <circle cx="9" cy="7" r="4" />
                                             <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
                                         </svg>
                                     </span>
-                                    <span class="sidebar-label pr-3 text-xs">Manajemen User</span>
+                                    <span class="sidebar-label flex-1 pr-1 text-xs">User Management</span>
                                 </a>
 
-                                {{-- Laporan (Khusus Pemilik — guarded dengan Route::has) --}}
+                                {{-- Reports (Owner Exclusive — guarded with Route::has) --}}
                                 <a
                                     href="{{ $reportsUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Laporan"
-                                    title="Laporan"
+                                    data-dock-label="Reports"
+                                    title="Reports"
                                     @if (request()->routeIs('reports.*')) data-nav-active="true" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('reports.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $reportsUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
-                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M3 3v18h18" />
                                             <path d="M18 17V9" />
@@ -412,16 +417,16 @@
                                             <path d="M8 17v-3" />
                                         </svg>
                                     </span>
-                                    <span class="sidebar-label pr-3 text-xs">Laporan</span>
+                                    <span class="sidebar-label flex-1 pr-1 text-xs">Reports</span>
                                 </a>
                             @endif
                         </nav>
 
-                        {{-- Collapsed-only 3-Dot PANTAUAN Pill --}}
+                        {{-- Collapsed-only 3-Dot MONITORING Pill --}}
                         <div class="sidebar-collapsed-only mt-2.5 flex justify-center">
                             <div
                                 data-dock-item
-                                data-dock-label="Pantauan: {{ $readyPickupCount }} Siap Diambil · {{ $highLoadRacksCount }} Rak &gt;80% · {{ $pendingDeleteCount }} Pending Hapus"
+                                data-dock-label="Monitoring: {{ $readyPickupCount }} Ready · {{ $highLoadRacksCount }} Racks &gt;80% · {{ $pendingDeleteCount }} Pending Deletes"
                                 class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2 py-1.5"
                             >
                                 <span class="status-dot dot-success"></span>
@@ -430,30 +435,30 @@
                             </div>
                         </div>
 
-                        {{-- Expanded-only PANTAUAN 3 Baris Live Count --}}
-                        <div class="sidebar-recessed mt-3 border-t border-[#1D1D1F]/8 pt-2.5">
-                            <p class="px-1 font-mono text-[9px] font-bold tracking-widest text-[#52525B] uppercase">
-                                PANTAUAN
+                        {{-- Expanded-only MONITORING 3 Live Rows (Aligned on same 12px left axis) --}}
+                        <div class="sidebar-recessed mt-3 border-t border-[#1D1D1F]/8 px-3 pt-3">
+                            <p class="font-mono text-[9px] font-bold tracking-widest text-[#52525B] uppercase">
+                                MONITORING
                             </p>
-                            <div class="mt-1.5 space-y-1.5 px-1 text-[11px]">
+                            <div class="mt-2 space-y-1.5 text-[11px]">
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
                                         <span class="status-dot dot-success"></span>
-                                        <span class="whitespace-nowrap">Siap Diambil</span>
+                                        <span class="whitespace-nowrap">Ready for Pickup</span>
                                     </span>
                                     <span class="font-mono font-bold text-[#1D1D1F]">{{ $readyPickupCount }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
                                         <span class="status-dot dot-warning"></span>
-                                        <span class="whitespace-nowrap">Rak &gt;80%/Penuh</span>
+                                        <span class="whitespace-nowrap">Racks &gt;80%/Full</span>
                                     </span>
                                     <span class="font-mono font-bold text-[#1D1D1F]">{{ $highLoadRacksCount }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
                                         <span class="status-dot dot-danger"></span>
-                                        <span class="whitespace-nowrap">Pending Hapus</span>
+                                        <span class="whitespace-nowrap">Pending Deletes</span>
                                     </span>
                                     <span class="font-mono font-bold text-[#1D1D1F]">{{ $pendingDeleteCount }}</span>
                                 </div>
@@ -461,11 +466,11 @@
                         </div>
                     </div>
 
-                    {{-- Bottom Cluster: Recessed Kapasitas Gudang + Single Tombol Keluar (Tanpa Duplikasi Profil) --}}
+                    {{-- Bottom Cluster: Recessed Warehouse Capacity Pill + Sign Out --}}
                     <div class="mt-3 space-y-2.5">
-                        <div class="sidebar-recessed sidebar-recessed-bordered liquid-pill rounded-2xl px-3">
+                        <div class="sidebar-recessed sidebar-recessed-bordered liquid-pill rounded-2xl px-3 py-2.5">
                             <div class="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
-                                <span class="whitespace-nowrap font-semibold text-[#52525B]">Kapasitas Gudang</span>
+                                <span class="whitespace-nowrap font-semibold text-[#52525B]">Warehouse Capacity</span>
                                 <span class="whitespace-nowrap font-mono text-[10px] font-bold text-[#1D1D1F]">
                                     {{ number_format((float) $sidebarCapacity['current_load_kg'], 1) }} / {{ number_format((float) $sidebarCapacity['max_capacity_kg'], 0) }} Kg
                                 </span>
@@ -483,17 +488,17 @@
                                 <button
                                     type="submit"
                                     data-dock-item
-                                    data-dock-label="Keluar"
+                                    data-dock-label="Sign Out"
                                     class="sidebar-nav-item sidebar-logout-btn btn-danger-soft flex h-10 cursor-pointer items-center rounded-xl border border-transparent text-[#52525B]"
                                 >
-                                    <span class="flex h-10 w-12 shrink-0 items-center justify-center">
+                                    <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                                             <polyline points="16 17 21 12 16 7" />
                                             <line x1="21" y1="12" x2="9" y2="12" />
                                         </svg>
                                     </span>
-                                    <span class="sidebar-label pr-3 text-xs font-semibold">Keluar</span>
+                                    <span class="sidebar-label flex-1 pr-1 text-left text-xs font-semibold">Sign Out</span>
                                 </button>
                             </form>
                         </div>
@@ -522,7 +527,7 @@
         </div>
     </div>
 
-    {{-- Floating Dark Tooltips (di root body agar tidak terpotong overflow container) --}}
+    {{-- Floating Dark Tooltips (outside container overflow) --}}
     <div id="dock-tooltip" role="tooltip" class="floating-dark-tooltip hidden font-medium" aria-hidden="true"></div>
     <div id="workspace-hover-tooltip" role="tooltip" class="floating-dark-tooltip hidden font-mono" aria-hidden="true"></div>
 </body>
