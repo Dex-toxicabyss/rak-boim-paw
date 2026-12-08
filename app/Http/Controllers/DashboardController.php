@@ -41,18 +41,34 @@ class DashboardController extends Controller
             'hasRacksTable' => $rackSummary['has_table'],
             'hasLaundryTable' => $laundryStats['has_table'],
             'activeItems' => $laundryStats['items'],
+            'boardColumns' => $laundryStats['board_columns'],
+            'sidebarPantauan' => [
+                'ready_pickup' => $laundryStats['ready_pickup'],
+                'high_load_racks' => $rackSummary['high_load_racks'],
+                'pending_delete' => $pendingDeletes,
+            ],
             'quickActions' => $this->buildQuickActions($user),
             'roleHeadline' => $this->resolveRoleHeadline($user),
         ]);
     }
 
     /**
-     * Ambil ringkasan KPI & daftar cucian aktif secara defensif tanpa memaksa tabel tim lain.
+     * Ambil ringkasan KPI, daftar List aktif, dan 3 kolom Board secara defensif tanpa memaksa tabel tim lain.
      *
-     * @return array{has_table: bool, total_active: int, unclaimed: int, claimed: int, items: Collection<int, array<string, mixed>>}
+     * @return array{
+     *     has_table: bool,
+     *     total_active: int,
+     *     unclaimed: int,
+     *     claimed: int,
+     *     ready_pickup: int,
+     *     items: Collection<int, array<string, mixed>>,
+     *     board_columns: array<int, array<string, mixed>>
+     * }
      */
     private function resolveLaundryStats(string $search): array
     {
+        $emptyBoardColumns = $this->emptyBoardColumns();
+
         $table = match (true) {
             Schema::hasTable('laundry_items') => 'laundry_items',
             Schema::hasTable('laundry_storages') => 'laundry_storages',
@@ -65,7 +81,9 @@ class DashboardController extends Controller
                 'total_active' => 0,
                 'unclaimed' => 0,
                 'claimed' => 0,
+                'ready_pickup' => 0,
                 'items' => collect(),
+                'board_columns' => $emptyBoardColumns,
             ];
         }
 
@@ -73,15 +91,20 @@ class DashboardController extends Controller
             ? 'status'
             : (Schema::hasColumn($table, 'storage_status') ? 'storage_status' : null);
 
-        $activeStatuses = ['di_gudang', 'tersimpan', 'siap_diambil'];
+        $inProgressStatuses = ['di_gudang', 'tersimpan', 'diproses', 'belum_diambil'];
+        $readyStatuses = ['siap_diambil'];
+        $activeStatuses = array_merge($inProgressStatuses, $readyStatuses);
         $claimedStatuses = ['diambil', 'selesai'];
 
         if ($statusCol !== null) {
-            $unclaimed = (int) DB::table($table)->whereIn($statusCol, $activeStatuses)->count();
+            $inProgressCount = (int) DB::table($table)->whereIn($statusCol, $inProgressStatuses)->count();
+            $readyPickup = (int) DB::table($table)->whereIn($statusCol, $readyStatuses)->count();
             $claimed = (int) DB::table($table)->whereIn($statusCol, $claimedStatuses)->count();
+            $unclaimed = $inProgressCount + $readyPickup;
             $totalActive = $unclaimed;
         } else {
             $unclaimed = (int) DB::table($table)->count();
+            $readyPickup = 0;
             $claimed = 0;
             $totalActive = $unclaimed;
         }
@@ -108,41 +131,41 @@ class DashboardController extends Controller
             ? 'weight_or_qty'
             : (Schema::hasColumn($table, 'laundry_weight') ? 'laundry_weight' : null);
 
-        $query = DB::table($table.' as li')->select('li.*');
+        $buildBaseQuery = function () use ($table, $hasRacks, $serviceTable, $search, $notaCol, $trackingCol) {
+            $query = DB::table($table.' as li')->select('li.*');
 
-        if ($hasRacks && Schema::hasColumn('racks', 'rack_code')) {
-            $query->leftJoin('racks as r', 'r.id', '=', 'li.rack_id')
-                ->addSelect('r.rack_code as joined_rack_code');
-        }
-
-        if ($serviceTable !== null) {
-            $query->leftJoin($serviceTable['table'].' as s', 's.id', '=', 'li.'.$serviceTable['fk'])
-                ->addSelect('s.'.$serviceTable['name'].' as joined_service_name');
-            if (Schema::hasColumn($serviceTable['table'], $serviceTable['unit'])) {
-                $query->addSelect('s.'.$serviceTable['unit'].' as joined_service_unit');
+            if ($hasRacks && Schema::hasColumn('racks', 'rack_code')) {
+                $query->leftJoin('racks as r', 'r.id', '=', 'li.rack_id')
+                    ->addSelect('r.rack_code as joined_rack_code');
             }
-        }
 
-        if ($search !== '') {
-            $like = '%'.$search.'%';
-            $query->where(function ($sub) use ($table, $like, $notaCol, $trackingCol): void {
-                if (Schema::hasColumn($table, 'customer_name')) {
-                    $sub->orWhere('li.customer_name', 'like', $like);
+            if ($serviceTable !== null) {
+                $query->leftJoin($serviceTable['table'].' as s', 's.id', '=', 'li.'.$serviceTable['fk'])
+                    ->addSelect('s.'.$serviceTable['name'].' as joined_service_name');
+                if (Schema::hasColumn($serviceTable['table'], $serviceTable['unit'])) {
+                    $query->addSelect('s.'.$serviceTable['unit'].' as joined_service_unit');
                 }
-                if ($notaCol !== null) {
-                    $sub->orWhere('li.'.$notaCol, 'like', $like);
-                }
-                if ($trackingCol !== null) {
-                    $sub->orWhere('li.'.$trackingCol, 'like', $like);
-                }
-            });
-        } elseif ($statusCol !== null) {
-            $query->whereIn('li.'.$statusCol, $activeStatuses);
-        }
+            }
 
-        $rows = $query->orderByDesc('li.id')->limit(6)->get();
+            if ($search !== '') {
+                $like = '%'.$search.'%';
+                $query->where(function ($sub) use ($table, $like, $notaCol, $trackingCol): void {
+                    if (Schema::hasColumn($table, 'customer_name')) {
+                        $sub->orWhere('li.customer_name', 'like', $like);
+                    }
+                    if ($notaCol !== null) {
+                        $sub->orWhere('li.'.$notaCol, 'like', $like);
+                    }
+                    if ($trackingCol !== null) {
+                        $sub->orWhere('li.'.$trackingCol, 'like', $like);
+                    }
+                });
+            }
 
-        $items = $rows->map(function (object $row) use ($notaCol, $trackingCol, $weightCol, $statusCol): array {
+            return $query;
+        };
+
+        $mapRow = function (object $row) use ($notaCol, $trackingCol, $weightCol, $statusCol, $claimedStatuses): array {
             $notaCode = $notaCol !== null ? (string) ($row->{$notaCol} ?? '-') : ('#'.($row->id ?? '-'));
             $rawTracking = $trackingCol !== null ? (string) ($row->{$trackingCol} ?? '') : '';
             $trackingCode = $rawTracking !== ''
@@ -154,7 +177,20 @@ class DashboardController extends Controller
             $weightVal = $weightCol !== null ? (float) ($row->{$weightCol} ?? 0) : 0.0;
 
             $rawStatus = $statusCol !== null ? (string) ($row->{$statusCol} ?? 'di_gudang') : 'di_gudang';
-            $isClaimed = in_array($rawStatus, ['diambil', 'selesai'], true);
+            $statusGroup = match (true) {
+                in_array($rawStatus, $claimedStatuses, true) => 'sudah_diambil',
+                $rawStatus === 'siap_diambil' => 'siap_diambil',
+                default => 'diproses',
+            };
+
+            $detailUrl = null;
+            if (isset($row->id)) {
+                if (Route::has('laundry-storages.show')) {
+                    $detailUrl = route('laundry-storages.show', $row->id);
+                } elseif (Route::has('laundry-items.show')) {
+                    $detailUrl = route('laundry-items.show', $row->id);
+                }
+            }
 
             return [
                 'nota_code' => $notaCode,
@@ -163,21 +199,71 @@ class DashboardController extends Controller
                 'service_name' => (string) ($row->joined_service_name ?? 'Layanan Laundry'),
                 'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel,
                 'rack_code' => (string) ($row->joined_rack_code ?? '-'),
-                'status_tone' => $isClaimed ? 'success' : 'warning',
-                'status_label' => match ($rawStatus) {
-                    'diambil', 'selesai' => 'Sudah Diambil',
+                'status_group' => $statusGroup,
+                'status_tone' => $statusGroup === 'diproses' ? 'warning' : 'success',
+                'status_label' => match ($statusGroup) {
+                    'sudah_diambil' => 'Sudah Diambil',
                     'siap_diambil' => 'Siap Diambil',
-                    default => 'Belum Diambil',
+                    default => 'Diproses',
                 },
+                'detail_url' => $detailUrl,
             ];
-        });
+        };
+
+        $listQuery = $buildBaseQuery();
+        if ($search === '' && $statusCol !== null) {
+            $listQuery->whereIn('li.'.$statusCol, $activeStatuses);
+        }
+        $items = $listQuery->orderByDesc('li.id')->limit($search !== '' ? 8 : 6)->get()->map($mapRow);
+
+        $boardItems = $buildBaseQuery()->orderByDesc('li.id')->limit(18)->get()->map($mapRow);
+        $grouped = $boardItems->groupBy('status_group');
+
+        $boardColumns = collect($emptyBoardColumns)
+            ->map(function (array $col) use ($grouped): array {
+                $col['items'] = $grouped->get($col['key'], collect())->values();
+
+                return $col;
+            })
+            ->all();
 
         return [
             'has_table' => true,
             'total_active' => $totalActive,
             'unclaimed' => $unclaimed,
             'claimed' => $claimed,
+            'ready_pickup' => $readyPickup,
             'items' => $items,
+            'board_columns' => $boardColumns,
+        ];
+    }
+
+    /**
+     * Definisi 3 kolom status operasional untuk Workspace Board.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function emptyBoardColumns(): array
+    {
+        return [
+            [
+                'key' => 'diproses',
+                'label' => 'Diproses',
+                'dot' => 'dot-warning',
+                'items' => collect(),
+            ],
+            [
+                'key' => 'siap_diambil',
+                'label' => 'Siap Diambil',
+                'dot' => 'dot-success',
+                'items' => collect(),
+            ],
+            [
+                'key' => 'sudah_diambil',
+                'label' => 'Sudah Diambil',
+                'dot' => 'dot-success',
+                'items' => collect(),
+            ],
         ];
     }
 
@@ -198,9 +284,9 @@ class DashboardController extends Controller
     }
 
     /**
-     * Ambil daftar rak dan agregasi kapasitas gudang secara defensif.
+     * Ambil daftar rak, agregasi kapasitas gudang, dan jumlah rak berbeban tinggi secara defensif.
      *
-     * @return array{has_table: bool, capacity: array<string, int|float>, racks: Collection<int, array<string, mixed>>}
+     * @return array{has_table: bool, high_load_racks: int, capacity: array<string, int|float>, racks: Collection<int, array<string, mixed>>}
      */
     private function resolveRacksAndCapacity(): array
     {
@@ -217,6 +303,7 @@ class DashboardController extends Controller
 
             return [
                 'has_table' => false,
+                'high_load_racks' => 0,
                 'capacity' => [
                     'current_load_kg' => 0.0,
                     'max_capacity_kg' => 0.0,
@@ -233,6 +320,14 @@ class DashboardController extends Controller
         $totalPercentage = $totalMax > 0
             ? (int) min(100, round(($totalLoad / $totalMax) * 100))
             : 0;
+
+        $highLoadRacks = $allRacks->filter(function (object $rack): bool {
+            $load = (float) ($rack->current_load_kg ?? 0);
+            $max = (float) ($rack->max_capacity_kg ?? 0);
+            $pct = $max > 0 ? ($load / $max) * 100 : 0;
+
+            return $pct > 80 || ($rack->status ?? '') === 'penuh';
+        })->count();
 
         $mappedRacks = $allRacks->take(6)->map(function (object $rack): array {
             $load = (float) ($rack->current_load_kg ?? 0);
@@ -251,6 +346,7 @@ class DashboardController extends Controller
 
         return [
             'has_table' => true,
+            'high_load_racks' => $highLoadRacks,
             'capacity' => [
                 'current_load_kg' => round($totalLoad, 2),
                 'max_capacity_kg' => round($totalMax, 2),

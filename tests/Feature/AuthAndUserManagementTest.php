@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthAndUserManagementTest extends TestCase
@@ -111,23 +112,53 @@ class AuthAndUserManagementTest extends TestCase
             ]);
 
             DB::table('laundry_items')->insert([
-                'nota_code' => 'RB-001',
-                'customer_name' => 'Budi Santoso',
-                'tracking_code' => 'TRK-8821A',
-                'service_id' => $serviceId,
-                'rack_id' => $rack1Id,
-                'weight_or_qty' => 4.5,
-                'status' => 'di_gudang',
+                [
+                    'nota_code' => 'RB-001',
+                    'customer_name' => 'Budi Santoso',
+                    'tracking_code' => 'TRK-8821A',
+                    'service_id' => $serviceId,
+                    'rack_id' => $rack1Id,
+                    'weight_or_qty' => 4.5,
+                    'status' => 'di_gudang',
+                ],
+                [
+                    'nota_code' => 'RB-002',
+                    'customer_name' => 'Rina Marlina',
+                    'tracking_code' => 'TRK-8822B',
+                    'service_id' => $serviceId,
+                    'rack_id' => $rack1Id,
+                    'weight_or_qty' => 3.0,
+                    'status' => 'siap_diambil',
+                ],
+                [
+                    'nota_code' => 'RB-003',
+                    'customer_name' => 'Doni Kurniawan',
+                    'tracking_code' => 'TRK-8823C',
+                    'service_id' => $serviceId,
+                    'rack_id' => $rack1Id,
+                    'weight_or_qty' => 2.5,
+                    'status' => 'diambil',
+                ],
             ]);
 
             $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
             $dashboard->assertOk();
+            $dashboard->assertSee('lg:grid-cols-4');
             $dashboard->assertSee('Pelanggan &amp; Kode Lacak', false);
             $dashboard->assertSee('RB-001');
             $dashboard->assertSee('Budi Santoso');
             $dashboard->assertSee('TRK-8821A');
-            $dashboard->assertSee('style="height: 60%"', false);
-            $dashboard->assertDontSee('style="height: 0%"', false);
+            $dashboard->assertSee('animate-bar-x');
+            $dashboard->assertSee('width: 60%', false);
+            $dashboard->assertDontSee('height: 0%', false);
+            $dashboard->assertDontSee('width: 0%', false);
+            $dashboard->assertSee('data-segmented-switcher');
+            $dashboard->assertSee('data-hover-tooltip');
+            $dashboard->assertSee('Diproses');
+            $dashboard->assertSee('Siap Diambil');
+            $dashboard->assertSee('Sudah Diambil');
+            $dashboard->assertDontSee('Timeline');
+            $dashboard->assertDontSee('glass-kpi-obsidian');
             $dashboard->assertDontSee('4 digit HP');
         } finally {
             Schema::dropIfExists('laundry_items');
@@ -322,14 +353,29 @@ class AuthAndUserManagementTest extends TestCase
         $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
         $kasir = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
 
-        // Sidebar Clear Frosted Glass, Laporan khusus Pemilik, tanpa duplikat logo & tanpa elemen terlarang
+        // Simplified single-panel sidebar (tanpa strip AKSI & tanpa duplikasi profil), White Semi-Glass, Laporan Pemilik
         $dashResp = $this->actingAs($pemilik)->get(route('dashboard'));
         $dashResp->assertOk();
+        $dashResp->assertSee('orb-platinum');
+        $dashResp->assertSee('orb-ice-mist');
+        $dashResp->assertSee('orb-studio-white');
+        $dashResp->assertDontSee('orb-graphite');
+        $dashResp->assertDontSee('orb-soft-charcoal');
         $dashResp->assertSee('glass-sidebar-clear');
+        $dashResp->assertSee('data-sliding-nav');
+        $dashResp->assertSee('sidebar-sliding-pill');
+        $dashResp->assertSee('sidebar-nav-active');
+        $dashResp->assertSee('sidebar-logout-btn');
         $dashResp->assertSee('data-sidebar-collapse-toggle');
+        $dashResp->assertSee('data-sidebar-search-trigger');
+        $dashResp->assertSee('id="sidebar-search"', false);
+        $dashResp->assertSee('Ctrl+K');
+        $dashResp->assertDontSee('id="topbar-search"', false);
+        $dashResp->assertDontSee('sidebar-aksi-strip');
         $dashResp->assertSee('rakboim_sidebar_expanded');
-        $dashResp->assertSee('sidebar-aksi-strip');
-        $dashResp->assertSee('Beban Gudang');
+        $dashResp->assertSee('PANTAUAN');
+        $dashResp->assertSee('Kapasitas Gudang');
+        $dashResp->assertSee('Keluar');
         $dashResp->assertSee('title="Laporan"', false);
         $dashResp->assertDontSee('Go Pro');
         $dashResp->assertDontSee('WIDGETS');
@@ -337,6 +383,10 @@ class AuthAndUserManagementTest extends TestCase
 
         $html = $dashResp->getContent();
         $this->assertSame(1, substr_count($html, 'aria-label="Logo Rak Boim"'));
+        // Profil user (selain Top Bar) tidak diduplikasi di dalam sidebar
+        $asideHtml = Str::between($html, 'id="app-sidebar"', '</aside>');
+        $this->assertStringNotContainsString($pemilik->name, $asideHtml);
+        $this->assertStringContainsString($pemilik->name, $html);
 
         // Kasir tidak memiliki link Laporan khusus Pemilik di sidebar
         $kasirDash = $this->actingAs($kasir)->get(route('dashboard'));

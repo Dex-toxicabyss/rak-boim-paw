@@ -106,7 +106,10 @@
                                     default => 'Kasir Depan & Penerimaan Barang',
                                 };
                             @endphp
-                            <tr class="transition hover:bg-white/45">
+                            <tr
+                                style="--stagger-index: {{ $loop->index }}"
+                                class="cascade-item transition hover:bg-white/60"
+                            >
                                 <td class="px-3 py-3.5">
                                     <div class="flex items-center gap-2.5">
                                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1D1D1F]/10 font-mono text-[11px] font-bold text-[#1D1D1F]">
