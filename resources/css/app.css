@@ -29,10 +29,10 @@
     }
 }
 
-/* Refractive White Semi-Glass Backdrop (#EEF2F6 -> #F7F9FB -> #E6ECF2 + 3 Cool Silver blur-[65px] Orbs) */
+/* High-Contrast White Semi-Glass Backdrop (#E8EEF4 -> #F7F9FC -> #E3E9F1 + 4 blur-[48..56px] Orbs) */
 @layer components {
     .titanium-backdrop {
-        background: linear-gradient(135deg, #EEF2F6 0%, #F7F9FB 50%, #E6ECF2 100%);
+        background: linear-gradient(135deg, #E8EEF4 0%, #F7F9FC 48%, #E3E9F1 100%);
         min-height: 100vh;
         position: relative;
     }
@@ -48,77 +48,98 @@
     .titanium-orb {
         position: absolute;
         border-radius: 9999px;
-        filter: blur(65px);
+        filter: blur(52px);
         will-change: transform;
     }
 
-    /* Orb 1 (melintang di belakang sidebar kiri & header) */
+    /* Orb 1 (crossing behind left sidebar & top-left corner) */
     .orb-platinum {
-        background: radial-gradient(circle, rgba(148, 163, 184, 0.42) 0%, transparent 70%);
-        width: 34rem;
-        height: 34rem;
-        top: -5rem;
-        left: -3rem;
+        background: radial-gradient(ellipse at center, rgba(71, 85, 105, 0.42) 0%, rgba(148, 163, 184, 0.18) 52%, transparent 72%);
+        width: 420px;
+        height: 320px;
+        top: -36px;
+        left: -24px;
+        filter: blur(48px);
     }
 
-    /* Orb 2 (melintang di belakang Monitor Beban Rak & kartu KPI/tabel kanan) */
-    .orb-ice-mist {
-        background: radial-gradient(circle, rgba(100, 116, 139, 0.30) 0%, transparent 70%);
-        width: 38rem;
-        height: 32rem;
-        top: 3rem;
-        right: -4rem;
-    }
-
-    /* Orb 3 (highlight putih kristal di tengah) */
+    /* Orb 2 (Crystal White highlight beside Orb 1 for sharp refraction contrast) */
     .orb-studio-white {
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, transparent 65%);
-        width: 42rem;
-        height: 30rem;
-        top: 28%;
-        left: 26%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.6) 45%, transparent 70%);
+        width: 460px;
+        height: 360px;
+        top: 32px;
+        left: 210px;
+        filter: blur(50px);
+    }
+
+    /* Orb 3 (behind KPI cards & Rack Load Monitor top-right) */
+    .orb-ice-mist {
+        background: radial-gradient(ellipse at center, rgba(51, 65, 85, 0.34) 0%, rgba(148, 163, 184, 0.14) 55%, transparent 75%);
+        width: 480px;
+        height: 340px;
+        top: 48px;
+        right: 24px;
+        filter: blur(54px);
+    }
+
+    /* Orb 4 (sleek silver ribbon crossing behind the bottom of the Workspace Table) */
+    .orb-silver-ribbon {
+        background: radial-gradient(ellipse at center, rgba(100, 116, 139, 0.36) 0%, transparent 70%);
+        width: 680px;
+        height: 240px;
+        bottom: -28px;
+        left: 22%;
+        filter: blur(56px);
     }
 
     /* Tier 1: Outer App Shell */
     .glass-outer-frame {
-        background: rgba(255, 255, 255, 0.32);
-        backdrop-filter: blur(28px) saturate(160%);
-        -webkit-backdrop-filter: blur(28px) saturate(160%);
+        background: rgba(255, 255, 255, 0.26);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
         border: 1.5px solid rgba(255, 255, 255, 0.85);
         box-shadow:
-            0 28px 60px -16px rgba(15, 23, 42, 0.12),
-            inset 0 1.5px 0 rgba(255, 255, 255, 1);
+            0 28px 64px -16px rgba(15, 23, 42, 0.14),
+            0 0 0 1px rgba(15, 23, 42, 0.05),
+            inset 0 1.5px 0 rgba(255, 255, 255, 1),
+            inset 1px 0 0 rgba(255, 255, 255, 0.7);
     }
 
     /* Tier 2: Sidebar & Top Bar (Refractive White Semi-Glass + Liquid Bevel) */
     .glass-topbar,
     .glass-sidebar-clear {
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 100%);
-        backdrop-filter: blur(24px) saturate(160%);
-        -webkit-backdrop-filter: blur(24px) saturate(160%);
-        border: 1px solid rgba(255, 255, 255, 0.92);
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.28) 100%);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid rgba(255, 255, 255, 0.90);
         box-shadow:
-            0 12px 30px -10px rgba(15, 23, 42, 0.08),
-            inset 1px 1.5px 0 rgba(255, 255, 255, 1);
+            0 14px 34px -10px rgba(15, 23, 42, 0.10),
+            0 0 0 1px rgba(15, 23, 42, 0.045),
+            inset 0 1.5px 0 rgba(255, 255, 255, 1),
+            inset 1px 0 0 rgba(255, 255, 255, 0.75);
         color: #1D1D1F;
     }
 
-    /* Tier 3: Kartu KPI, Ringkasan, Form & Tabel (Semi-Glass + Diagonal Bevel) */
+    /* Tier 3: Cards, Overview, Rack Monitor & Tables (Crisp White Semi-Glass) */
     .glass-surface {
-        background: linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.48) 100%);
-        backdrop-filter: blur(18px) saturate(145%);
-        -webkit-backdrop-filter: blur(18px) saturate(145%);
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.52) 100%);
+        backdrop-filter: blur(18px) saturate(160%);
+        -webkit-backdrop-filter: blur(18px) saturate(160%);
         border: 1px solid rgba(255, 255, 255, 0.92);
         box-shadow:
-            0 10px 28px -8px rgba(15, 23, 42, 0.07),
-            inset 1px 1.5px 0 rgba(255, 255, 255, 1);
+            0 12px 30px -10px rgba(15, 23, 42, 0.08),
+            0 0 0 1px rgba(15, 23, 42, 0.04),
+            inset 0 1.5px 0 rgba(255, 255, 255, 1),
+            inset 1px 0 0 rgba(255, 255, 255, 0.65);
     }
 
     .glass-kpi-primary {
         border-color: #FFFFFF;
         box-shadow:
-            0 14px 32px -10px rgba(15, 23, 42, 0.09),
-            inset 1px 1.5px 0 #FFFFFF;
+            0 14px 34px -10px rgba(15, 23, 42, 0.10),
+            0 0 0 1px rgba(15, 23, 42, 0.04),
+            inset 0 1.5px 0 #FFFFFF,
+            inset 1px 0 0 rgba(255, 255, 255, 0.78);
     }
 
     .glass-pill {
@@ -575,8 +596,10 @@
         transform: translateY(-3px);
         border-color: #FFFFFF;
         box-shadow:
-            0 16px 36px -10px rgba(15, 23, 42, 0.11),
-            inset 1px 1.5px 0 #FFFFFF;
+            0 18px 38px -10px rgba(15, 23, 42, 0.12),
+            0 0 0 1px rgba(255, 255, 255, 0.95),
+            inset 0 1.5px 0 #FFFFFF,
+            inset 1px 0 0 rgba(255, 255, 255, 0.85);
     }
 
     .animate-bar-x {

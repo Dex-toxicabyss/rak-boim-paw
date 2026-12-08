@@ -29,7 +29,7 @@
             >
                 {{ $kpis['total_active'] }}
             </p>
-            <span class="mt-2 text-xs text-[#6E6E73]">Berada di rak gudang</span>
+            <span class="mt-2 text-xs text-[#52525B]">Berada di rak gudang</span>
         </article>
 
         <article class="glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[22px] p-5">
@@ -43,7 +43,7 @@
             >
                 {{ $kpis['unclaimed'] }}
             </p>
-            <span class="mt-2 text-xs text-[#6E6E73]">Menunggu diambil</span>
+            <span class="mt-2 text-xs text-[#52525B]">Menunggu diambil</span>
         </article>
 
         <article class="glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[22px] p-5">
@@ -57,7 +57,7 @@
             >
                 {{ $kpis['claimed'] }}
             </p>
-            <span class="mt-2 text-xs text-[#6E6E73]">Telah diserahkan</span>
+            <span class="mt-2 text-xs text-[#52525B]">Telah diserahkan</span>
         </article>
 
         <article class="glass-surface glass-card-hover animate-glass-in delay-3 flex flex-col justify-between rounded-[22px] p-5">
@@ -76,7 +76,7 @@
                     Ajuan dari Kasir &rarr;
                 </a>
             @else
-                <span class="mt-2 text-xs text-[#6E6E73]">Ajuan dari Kasir</span>
+                <span class="mt-2 text-xs text-[#52525B]">Ajuan dari Kasir</span>
             @endif
         </article>
     </section>
@@ -91,7 +91,7 @@
                 <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">
                     {{ $roleHeadline['title'] }}
                 </h1>
-                <p class="mt-1.5 text-xs leading-relaxed text-[#6E6E73]">
+                <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">
                     {{ $roleHeadline['description'] }}
                 </p>
 
@@ -142,7 +142,7 @@
             <div class="flex items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-bold text-[#1D1D1F]">Monitor Beban Rak</h2>
-                    <p class="mt-0.5 text-[11px] text-[#6E6E73]">
+                    <p class="mt-0.5 text-[11px] text-[#52525B]">
                         {{ $hasRacksTable ? 'Utilisasi beban horizontal 6 slot rak' : 'Mode siaga (tabel rak belum tersedia)' }}
                     </p>
                 </div>
@@ -158,7 +158,7 @@
                         $pctClass = match (true) {
                             $pct >= 100 => 'text-[#D70015]',
                             $pct > 80 => 'text-[#D97706]',
-                            $pct === 0 => 'text-[#6E6E73]',
+                            $pct === 0 => 'text-[#52525B]',
                             default => 'text-[#1D1D1F]',
                         };
                         $fillClass = match (true) {
@@ -200,7 +200,7 @@
                 <h2 class="text-base font-bold tracking-tight text-[#1D1D1F]">
                     Daftar Cucian Aktif di Gudang
                 </h2>
-                <p class="mt-0.5 text-xs text-[#6E6E73]">
+                <p class="mt-0.5 text-xs text-[#52525B]">
                     @if ($search !== '')
                         Hasil pencarian untuk kata kunci "<span class="font-mono font-semibold text-[#1D1D1F]">{{ $search }}</span>"
                     @else
@@ -258,7 +258,7 @@
                     <p class="text-sm font-semibold text-[#1D1D1F]">
                         {{ $hasLaundryTable ? 'Belum ada data cucian aktif yang cocok.' : 'Data transaksi cucian belum tersedia.' }}
                     </p>
-                    <p class="mt-1 text-xs text-[#6E6E73]">
+                    <p class="mt-1 text-xs text-[#52525B]">
                         {{ $hasLaundryTable ? 'Tambahkan transaksi baru atau sesuaikan kata kunci pencarian Anda.' : 'Dashboard beroperasi dalam mode defensif menunggu migrasi tabel transaksi gudang.' }}
                     </p>
                 </div>
@@ -330,7 +330,7 @@
             @if (! $hasLaundryTable && $totalBoardCount === 0)
                 <div class="rounded-2xl border border-white/80 bg-white/55 px-6 py-10 text-center">
                     <p class="text-sm font-semibold text-[#1D1D1F]">Data transaksi cucian belum tersedia.</p>
-                    <p class="mt-1 text-xs text-[#6E6E73]">
+                    <p class="mt-1 text-xs text-[#52525B]">
                         Mode Board siap mengelompokkan nota ke kolom Diproses, Siap Diambil, dan Sudah Diambil setelah tabel transaksi aktif.
                     </p>
                 </div>
@@ -389,7 +389,7 @@
                                     </div>
                                 </article>
                             @empty
-                                <div class="rounded-xl border border-dashed border-[#1D1D1F]/12 bg-white/35 px-3 py-6 text-center text-[11px] text-[#6E6E73]">
+                                <div class="rounded-xl border border-dashed border-[#1D1D1F]/12 bg-white/35 px-3 py-6 text-center text-[11px] text-[#52525B]">
                                     Tidak ada nota pada status {{ $col['label'] }}.
                                 </div>
                             @endforelse

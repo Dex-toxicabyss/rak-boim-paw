@@ -123,8 +123,9 @@
     {{-- Refractive White Semi-Glass Light Bias --}}
     <div class="titanium-mesh" aria-hidden="true">
         <div class="titanium-orb orb-platinum"></div>
-        <div class="titanium-orb orb-ice-mist"></div>
         <div class="titanium-orb orb-studio-white"></div>
+        <div class="titanium-orb orb-ice-mist"></div>
+        <div class="titanium-orb orb-silver-ribbon"></div>
     </div>
 
     <div class="relative z-10 mx-auto max-w-[1440px] p-3 sm:p-5 lg:p-6">

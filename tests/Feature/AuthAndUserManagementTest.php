@@ -359,6 +359,7 @@ class AuthAndUserManagementTest extends TestCase
         $dashResp->assertSee('orb-platinum');
         $dashResp->assertSee('orb-ice-mist');
         $dashResp->assertSee('orb-studio-white');
+        $dashResp->assertSee('orb-silver-ribbon');
         $dashResp->assertDontSee('orb-graphite');
         $dashResp->assertDontSee('orb-soft-charcoal');
         $dashResp->assertSee('glass-sidebar-clear');
