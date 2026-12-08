@@ -144,16 +144,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // 5. Collapsible Simplified Semi-Glass Sidebar (72px <-> 252px, rounded-[28px])
     const collapseToggles = document.querySelectorAll('[data-sidebar-collapse-toggle]');
     const dockTooltip = document.getElementById('dock-tooltip');
+    if (dockTooltip) {
+        dockTooltip.classList.remove('hidden');
+    }
 
     const resetDockMagnification = () => {
         if (sidebar) {
+            sidebar.classList.remove('is-dock-hovering');
             sidebar.querySelectorAll('[data-dock-item]').forEach((item) => {
                 item.style.transform = '';
             });
         }
         if (dockTooltip) {
             dockTooltip.classList.remove('is-visible');
-            dockTooltip.classList.add('hidden');
         }
     };
 
@@ -237,6 +240,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (window.innerWidth < 1024 || root.classList.contains('sidebar-expanded')) {
                 return;
             }
+            if (!prefersReducedMotion) {
+                sidebar.classList.add('is-dock-hovering');
+            }
 
             let closestItem = null;
             let minDist = Infinity;
@@ -264,7 +270,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (label !== '') {
                     const sbRect = sidebar.getBoundingClientRect();
                     dockTooltip.textContent = label;
-                    dockTooltip.classList.remove('hidden');
                     const tipRect = dockTooltip.getBoundingClientRect();
                     const topPos = Math.min(
                         window.innerHeight - tipRect.height - 12,
@@ -276,7 +281,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             } else if (dockTooltip) {
                 dockTooltip.classList.remove('is-visible');
-                dockTooltip.classList.add('hidden');
             }
         });
 
@@ -294,13 +298,23 @@ document.addEventListener('DOMContentLoaded', () => {
             panels.set(panel.getAttribute('data-view-panel'), panel);
         });
 
-        const moveIndicator = (targetBtn) => {
+        const moveIndicator = (targetBtn, instant = false) => {
             if (!indicator || !targetBtn) {
                 return;
             }
-            const x = Math.max(0, targetBtn.offsetLeft - 3);
-            indicator.style.width = `${targetBtn.offsetWidth}px`;
-            indicator.style.transform = `translateX(${x}px)`;
+            const applyPosition = () => {
+                const x = Math.max(0, targetBtn.offsetLeft - 3);
+                indicator.style.width = `${targetBtn.offsetWidth}px`;
+                indicator.style.transform = `translateX(${x}px)`;
+            };
+            if (instant) {
+                indicator.style.transition = 'none';
+                applyPosition();
+                void indicator.offsetWidth;
+                indicator.style.transition = '';
+            } else {
+                applyPosition();
+            }
         };
 
         const activateView = (targetName, replay = false) => {
@@ -322,12 +336,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             });
 
-            requestAnimationFrame(() => moveIndicator(activeBtn));
+            requestAnimationFrame(() => moveIndicator(activeBtn, !replay));
 
             try {
                 window.localStorage.setItem(storageKey, resolved);
             } catch {
-                // Abaikan jika storage browser dibatasi
+                // Ignore if browser storage is restricted
             }
         };
 
@@ -352,12 +366,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         window.addEventListener('resize', () => {
             const currentBtn = buttons.find((b) => b.getAttribute('aria-pressed') === 'true');
-            moveIndicator(currentBtn);
+            moveIndicator(currentBtn, true);
         });
     });
 
-    // 9. Floating Dark Hover Tooltip (#1D1D1F) untuk Baris List & Kartu Board
+    // 9. Floating Dark Hover Tooltip (#1D1D1F) for List Rows & Board Cards
     const hoverTooltip = document.getElementById('workspace-hover-tooltip');
+    if (hoverTooltip) {
+        hoverTooltip.classList.remove('hidden');
+    }
     let activeHoverEl = null;
 
     const showWorkspaceTooltip = (targetEl) => {
@@ -370,7 +387,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const parts = [tracking, rack, status, 'Click for details'].filter(Boolean);
 
         hoverTooltip.textContent = parts.join(' · ');
-        hoverTooltip.classList.remove('hidden');
 
         const elRect = targetEl.getBoundingClientRect();
         const tipRect = hoverTooltip.getBoundingClientRect();
@@ -391,7 +407,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         hoverTooltip.classList.remove('is-visible');
-        hoverTooltip.classList.add('hidden');
         activeHoverEl = null;
     };
 

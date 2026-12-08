@@ -223,7 +223,7 @@
                                     type="search"
                                     name="q"
                                     value="{{ request('q') }}"
-                                    placeholder="Search receipt / tracking..."
+                                    placeholder="Search receipt..."
                                     class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
                                 >
                                 <kbd class="shrink-0 rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#1D1D1F]">

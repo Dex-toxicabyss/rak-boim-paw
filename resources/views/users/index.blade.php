@@ -89,11 +89,11 @@
                 <table class="w-full min-w-[760px] border-collapse text-left text-xs">
                     <thead>
                         <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                            <th class="px-3 py-3">Name &amp; Login Email</th>
-                            <th class="px-3 py-3">Role</th>
-                            <th class="px-3 py-3">Assignment</th>
-                            <th class="px-3 py-3">Status</th>
-                            <th class="px-3 py-3 text-right">Actions</th>
+                            <th class="whitespace-nowrap px-3 py-3">Name &amp; Login Email</th>
+                            <th class="whitespace-nowrap px-3 py-3">Role</th>
+                            <th class="whitespace-nowrap px-3 py-3">Assignment</th>
+                            <th class="whitespace-nowrap px-3 py-3">Status</th>
+                            <th class="whitespace-nowrap px-3 py-3 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#1D1D1F]/8">
@@ -144,7 +144,7 @@
 
                                 <td class="px-3 py-3.5">
                                     <div class="flex items-center justify-end gap-2">
-                                        <a href="{{ route('users.edit', $userItem) }}" class="btn-glass px-3 py-1.5 text-xs font-semibold">
+                                        <a href="{{ route('users.edit', $userItem) }}" class="btn-glass whitespace-nowrap px-3 py-1.5 text-xs font-semibold">
                                             Edit
                                         </a>
 
@@ -154,7 +154,7 @@
                                                 disabled
                                                 aria-disabled="true"
                                                 title="Owner cannot deactivate their own account"
-                                                class="btn-glass cursor-not-allowed px-3 py-1.5 text-xs font-semibold opacity-60"
+                                                class="btn-glass cursor-not-allowed whitespace-nowrap px-3 py-1.5 text-xs font-semibold opacity-60"
                                             >
                                                 Your Account
                                             </button>
@@ -164,7 +164,7 @@
                                                 @method('PATCH')
                                                 <button
                                                     type="submit"
-                                                    class="btn-glass {{ $userItem->is_active ? 'btn-danger-soft' : '' }} px-3 py-1.5 text-xs font-semibold"
+                                                    class="btn-glass {{ $userItem->is_active ? 'btn-danger-soft' : '' }} whitespace-nowrap px-3 py-1.5 text-xs font-semibold"
                                                 >
                                                     {{ $userItem->is_active ? 'Deactivate' : 'Activate' }}
                                                 </button>

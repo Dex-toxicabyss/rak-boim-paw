@@ -163,6 +163,19 @@
         will-change: transform;
     }
 
+    #app-sidebar.is-dock-hovering [data-dock-item] {
+        transition:
+            background-color 160ms ease,
+            color 160ms ease,
+            box-shadow 160ms ease,
+            transform 55ms linear;
+    }
+
+    .sidebar-nav-item:active {
+        transform: scale(0.98);
+        transition-duration: 90ms;
+    }
+
     .sidebar-sliding-pill {
         position: absolute;
         left: 0;
@@ -396,6 +409,11 @@
             0 10px 22px -4px rgba(15, 15, 18, 0.34);
     }
 
+    .btn-obsidian:active:not(:disabled) {
+        transform: translateY(0) scale(0.98);
+        transition-duration: 90ms;
+    }
+
     .btn-glass {
         display: inline-flex;
         align-items: center;
@@ -416,6 +434,19 @@
         background-color: rgba(255, 255, 255, 0.92);
         border-color: rgba(29, 29, 31, 0.18);
         transform: translateY(-1px);
+    }
+
+    .btn-glass:active:not(:disabled) {
+        transform: translateY(0) scale(0.98);
+        transition-duration: 90ms;
+    }
+
+    .btn-obsidian:focus-visible,
+    .btn-glass:focus-visible,
+    .sidebar-nav-item:focus-visible,
+    .segmented-btn:focus-visible {
+        outline: 2px solid rgba(29, 29, 31, 0.55);
+        outline-offset: 2px;
     }
 
     .btn-danger-glass:hover:not(:disabled) {
@@ -458,6 +489,7 @@
         font-size: 0.75rem;
         font-weight: 500;
         line-height: 1.2;
+        white-space: nowrap;
     }
 
     .status-dot {
@@ -533,12 +565,14 @@
         white-space: nowrap;
         box-shadow: 0 14px 32px -8px rgba(15, 15, 18, 0.38);
         opacity: 0;
+        visibility: hidden;
         transform: translateY(4px) scale(0.98);
-        transition: opacity 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+        transition: opacity 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), visibility 140ms ease;
     }
 
     .floating-dark-tooltip.is-visible {
         opacity: 1;
+        visibility: visible;
         transform: translateY(0) scale(1);
     }
 
@@ -635,7 +669,10 @@
 
     .glass-card-hover:hover,
     .btn-obsidian:hover:not(:disabled),
-    .btn-glass:hover:not(:disabled) {
+    .btn-obsidian:active:not(:disabled),
+    .btn-glass:hover:not(:disabled),
+    .btn-glass:active:not(:disabled),
+    .sidebar-nav-item:active {
         transform: none !important;
     }
 }
