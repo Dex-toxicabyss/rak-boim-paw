@@ -218,7 +218,7 @@
     <div class="relative z-10 mx-auto max-w-[1440px] p-3 sm:p-5 lg:p-6">
         <div class="liquid-shell glass-outer-frame rounded-[28px] p-4 sm:p-5 lg:p-6">
             {{-- Top Floating Pill Bar (Single Brand & Identity Location) --}}
-            <header class="liquid-chrome glass-topbar mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
+            <header class="liquid-chrome glass-topbar relative z-30 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
                 <div class="flex items-center gap-3 sm:gap-3.5">
                     <button
                         type="button"
