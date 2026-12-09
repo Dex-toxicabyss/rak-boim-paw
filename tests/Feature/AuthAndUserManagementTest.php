@@ -432,4 +432,176 @@ class AuthAndUserManagementTest extends TestCase
         $usersResp->assertDontSee('@mrboim.test');
         $usersResp->assertDontSee('Pemilik Only');
     }
+
+    public function test_dashboard_supports_erd_final_seven_tables_with_soft_delete_and_active_rack_load(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
+
+        Schema::create('rak', function (Blueprint $table): void {
+            $table->bigIncrements('id_rak');
+            $table->string('kode_rak')->unique();
+            $table->string('nama_rak');
+            $table->decimal('kapasitas_kg', 8, 2)->default(20);
+            $table->boolean('aktif')->default(true);
+            $table->timestamps();
+        });
+
+        Schema::create('layanan', function (Blueprint $table): void {
+            $table->bigIncrements('id_layanan');
+            $table->string('nama_layanan');
+            $table->string('satuan')->default('kg');
+            $table->unsignedInteger('tarif')->default(7000);
+            $table->timestamps();
+        });
+
+        Schema::create('cucian', function (Blueprint $table): void {
+            $table->bigIncrements('id_cucian');
+            $table->string('no_nota')->unique();
+            $table->string('nama_pelanggan');
+            $table->string('kode_lacak')->nullable();
+            $table->string('status_cucian')->default('diproses');
+            $table->string('status_bayar')->default('belum_lunas');
+            $table->timestamp('dihapus_pada')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('detail_cucian', function (Blueprint $table): void {
+            $table->bigIncrements('id_detail');
+            $table->unsignedBigInteger('id_cucian');
+            $table->unsignedBigInteger('id_layanan');
+            $table->decimal('jumlah', 8, 2)->default(2);
+            $table->timestamps();
+        });
+
+        Schema::create('penempatan_rak', function (Blueprint $table): void {
+            $table->bigIncrements('id_penempatan');
+            $table->unsignedBigInteger('id_cucian');
+            $table->unsignedBigInteger('id_rak');
+            $table->decimal('berat_kg', 8, 2)->default(0);
+            $table->timestamp('masuk_rak_pada')->nullable();
+            $table->timestamp('keluar_rak_pada')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('permintaan_hapus', function (Blueprint $table): void {
+            $table->bigIncrements('id_permintaan');
+            $table->unsignedBigInteger('id_cucian');
+            $table->string('status_verifikasi')->default('menunggu');
+            $table->timestamps();
+        });
+
+        try {
+            $rak1Id = DB::table('rak')->insertGetId([
+                'kode_rak' => 'RAK-01',
+                'nama_rak' => 'Kilo Rack A',
+                'kapasitas_kg' => 20,
+                'aktif' => true,
+            ]);
+            $rak5Id = DB::table('rak')->insertGetId([
+                'kode_rak' => 'RAK-05',
+                'nama_rak' => 'Empty Rack E',
+                'kapasitas_kg' => 20,
+                'aktif' => true,
+            ]);
+
+            $layananId = DB::table('layanan')->insertGetId([
+                'nama_layanan' => 'Regular Full Wash',
+                'satuan' => 'kg',
+                'tarif' => 7000,
+            ]);
+
+            $cucian1Id = DB::table('cucian')->insertGetId([
+                'no_nota' => 'RB-101',
+                'nama_pelanggan' => 'Andi Wijaya',
+                'kode_lacak' => 'TRK-7711A',
+                'status_cucian' => 'diproses',
+                'status_bayar' => 'lunas',
+                'dihapus_pada' => null,
+            ]);
+            $cucian2Id = DB::table('cucian')->insertGetId([
+                'no_nota' => 'RB-102',
+                'nama_pelanggan' => 'Sari Kusuma',
+                'kode_lacak' => 'TRK-7712B',
+                'status_cucian' => 'siap_diambil',
+                'status_bayar' => 'belum_lunas',
+                'dihapus_pada' => null,
+            ]);
+            $deletedCucianId = DB::table('cucian')->insertGetId([
+                'no_nota' => 'RB-103',
+                'nama_pelanggan' => 'Soft Deleted Row',
+                'kode_lacak' => 'TRK-7713C',
+                'status_cucian' => 'diproses',
+                'status_bayar' => 'lunas',
+                'dihapus_pada' => now(),
+            ]);
+
+            DB::table('detail_cucian')->insert([
+                ['id_cucian' => $cucian1Id, 'id_layanan' => $layananId, 'jumlah' => 4.0],
+                ['id_cucian' => $cucian2Id, 'id_layanan' => $layananId, 'jumlah' => 6.0],
+                ['id_cucian' => $deletedCucianId, 'id_layanan' => $layananId, 'jumlah' => 3.0],
+            ]);
+
+            DB::table('penempatan_rak')->insert([
+                [
+                    'id_cucian' => $cucian1Id,
+                    'id_rak' => $rak1Id,
+                    'berat_kg' => 4.0,
+                    'masuk_rak_pada' => now(),
+                    'keluar_rak_pada' => null,
+                ],
+                [
+                    'id_cucian' => $cucian2Id,
+                    'id_rak' => $rak1Id,
+                    'berat_kg' => 6.0,
+                    'masuk_rak_pada' => now(),
+                    'keluar_rak_pada' => null,
+                ],
+                [
+                    'id_cucian' => $cucian2Id,
+                    'id_rak' => $rak5Id,
+                    'berat_kg' => 6.0,
+                    'masuk_rak_pada' => now()->subHour(),
+                    'keluar_rak_pada' => now(),
+                ],
+                [
+                    'id_cucian' => $deletedCucianId,
+                    'id_rak' => $rak5Id,
+                    'berat_kg' => 3.0,
+                    'masuk_rak_pada' => now(),
+                    'keluar_rak_pada' => null,
+                ],
+            ]);
+
+            DB::table('permintaan_hapus')->insert([
+                'id_cucian' => $cucian1Id,
+                'status_verifikasi' => 'menunggu',
+            ]);
+
+            $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
+            $dashboard->assertOk();
+            $dashboard->assertSee('RB-101');
+            $dashboard->assertSee('RB-102');
+            $dashboard->assertSee('Andi Wijaya');
+            $dashboard->assertSee('Sari Kusuma');
+            $dashboard->assertDontSee('RB-103');
+            $dashboard->assertDontSee('Soft Deleted Row');
+            $dashboard->assertSee('data-tip-payment="Paid"', false);
+            $dashboard->assertSee('data-tip-payment="Unpaid"', false);
+            $dashboard->assertSee('width: 50%', false);
+            $dashboard->assertDontSee('width: 0%', false);
+            $dashboard->assertSee('10.0 / 40 Kg');
+
+            $usersSidebar = $this->actingAs($pemilik)->get(route('users.index'));
+            $usersSidebar->assertOk();
+            $usersSidebar->assertSee('10.0 / 40 Kg');
+        } finally {
+            Schema::dropIfExists('permintaan_hapus');
+            Schema::dropIfExists('penempatan_rak');
+            Schema::dropIfExists('detail_cucian');
+            Schema::dropIfExists('cucian');
+            Schema::dropIfExists('layanan');
+            Schema::dropIfExists('rak');
+        }
+    }
 }
