@@ -604,4 +604,71 @@ class AuthAndUserManagementTest extends TestCase
             Schema::dropIfExists('rak');
         }
     }
+
+    public function test_tier_one_and_tier_three_motion_primitives_render_across_zona_raffata(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
+        $kasir = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
+
+        $loginPage = $this->get(route('login'));
+        $loginPage->assertOk();
+        $loginPage->assertSee('t-icon-swap', false);
+        $loginPage->assertSee('t-checkbox', false);
+        $loginPage->assertSee('t-arrow-icon', false);
+
+        $invalidLogin = $this->followingRedirects()->post(route('login.store'), [
+            'email' => $pemilik->email,
+            'password' => 'wrong-password',
+        ]);
+        $invalidLogin->assertOk();
+        $invalidLogin->assertSee('data-error-shake', false);
+        $invalidLogin->assertSee('is-invalid', false);
+
+        $ownerDashboard = $this->actingAs($pemilik)->get(route('dashboard'));
+        $ownerDashboard->assertOk();
+        $ownerHtml = $ownerDashboard->getContent();
+        $this->assertIsString($ownerHtml);
+
+        $this->assertSame(1, substr_count($ownerHtml, 'aria-label="Rak Boim Logo"'));
+        preg_match('/<aside\b[^>]*id="app-sidebar"[^>]*>.*?<\/aside>/s', $ownerHtml, $asideMatch);
+        $this->assertNotEmpty($asideMatch);
+        $this->assertStringNotContainsString($pemilik->name, $asideMatch[0]);
+
+        $ownerDashboard->assertSee('data-dropdown', false);
+        $ownerDashboard->assertSee('data-dropdown-trigger', false);
+        $ownerDashboard->assertSee('data-dropdown-menu', false);
+        $ownerDashboard->assertSee('t-arrow-nudge', false);
+        $ownerDashboard->assertSee('id="cmdk-modal"', false);
+        $ownerDashboard->assertSee('id="cmdk-search-input"', false);
+        $ownerDashboard->assertSee('data-cmdk-open', false);
+        $ownerDashboard->assertSee('User Management');
+        $ownerDashboard->assertSee('Add Staff Account');
+        $ownerDashboard->assertSee('id="dock-tooltip"', false);
+        $ownerDashboard->assertSee('id="workspace-hover-tooltip"', false);
+        $ownerDashboard->assertDontSee('floating-dark-tooltip hidden', false);
+
+        $cashierDashboard = $this->actingAs($kasir)->get(route('dashboard'));
+        $cashierDashboard->assertOk();
+        $cashierHtml = $cashierDashboard->getContent();
+        $this->assertIsString($cashierHtml);
+        preg_match('/<div[^>]*id="cmdk-modal".*?Rak Boim Command Palette/s', $cashierHtml, $cmdkMatch);
+        $this->assertNotEmpty($cmdkMatch);
+        $this->assertStringNotContainsString('User Management', $cmdkMatch[0]);
+        $this->assertStringNotContainsString('Add Staff Account', $cmdkMatch[0]);
+
+        $usersIndex = $this->actingAs($pemilik)->get(route('users.index'));
+        $usersIndex->assertOk();
+        $usersIndex->assertSee('id="confirm-status-modal"', false);
+        $usersIndex->assertSee('data-confirm-toggle-form', false);
+        $usersIndex->assertSee('data-confirm-submit-btn', false);
+
+        $usersCreate = $this->actingAs($pemilik)->get(route('users.create'));
+        $usersCreate->assertOk();
+        $usersCreate->assertSee('t-icon-swap', false);
+
+        $usersEdit = $this->actingAs($pemilik)->get(route('users.edit', $kasir));
+        $usersEdit->assertOk();
+        $usersEdit->assertSee('t-icon-swap', false);
+    }
 }
