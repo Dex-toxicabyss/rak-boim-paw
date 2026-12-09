@@ -5,16 +5,14 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// =========================================================================
-// 0. ZONA PUBLIK & AUTH (Raffata & Syahdan)
-// =========================================================================
+// === ZONA RAFFATA ===
+// Root Redirect, Auth (UC-01), RoleCheck, Dashboard (UC-02) & Kelola Akun (UC-10)
 Route::get('/', function () {
-    return redirect()->route('login');
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
 });
 
-// =========================================================================
-// 1. ZONA RAFFATA — Auth, Dashboard & Master Users
-// =========================================================================
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])
@@ -39,18 +37,14 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('users')->name('users.')->gr
     Route::patch('/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('toggle-status');
 });
 
-// =========================================================================
-// 2. ZONA DYANDRA — Transaksi Inti (Laundry Storages)
-// =========================================================================
+// === ZONA SYAHDAN ===
+// Master Rak Gudang (UC-07) & Cek Status Cucian Publik (/cek-cucian, UC-03)
 
-// =========================================================================
-// 3. ZONA SYAHDAN — Master Rak & Cek Cucian Publik (/cek-cucian)
-// =========================================================================
+// === ZONA DYANDRA ===
+// Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
 
-// =========================================================================
-// 4. ZONA ADHWA — Master Paket Layanan & Tarif (Service Categories)
-// =========================================================================
+// === ZONA ADHWA ===
+// Verifikasi & Hapus Data Cucian (UC-09) & Master Paket Layanan & Tarif (UC-11)
 
-// =========================================================================
-// 5. ZONA JEFRI — Log Setrika (Storage Logs) & Laporan CSV/PDF (/reports)
-// =========================================================================
+// === ZONA JEFRI ===
+// Penempatan & Histori Rak (UC-08) & Laporan CSV/PDF (UC-12, UC-13)
