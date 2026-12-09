@@ -144,6 +144,10 @@
                     <span class="text-[#52525B]">Cashier</span>
                     <span>kasir@boimlaundry.test</span>
                 </div>
+                <div class="flex items-center justify-between gap-2 text-[#991B1B]">
+                    <span>Inactive (Blocked)</span>
+                    <span>nonaktif@boimlaundry.test</span>
+                </div>
             </div>
         </div>
     </div>

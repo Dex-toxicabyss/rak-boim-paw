@@ -35,6 +35,12 @@ class DatabaseSeeder extends Seeder
                 'role' => User::ROLE_KASIR,
                 'is_active' => true,
             ],
+            [
+                'name' => 'Inactive Staff Demo',
+                'email' => 'nonaktif@boimlaundry.test',
+                'role' => User::ROLE_KASIR,
+                'is_active' => false,
+            ],
         ];
 
         $defaultPasswordHash = Hash::make('password123');

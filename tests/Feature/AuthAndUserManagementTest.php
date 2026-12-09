@@ -21,7 +21,9 @@ class AuthAndUserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('users', 4);
+
+        $this->get('/')->assertRedirect(route('login'));
 
         $accounts = [
             ['email' => 'pemilik@boimlaundry.test', 'headline' => 'Rak Boim Dashboard'],
@@ -41,6 +43,7 @@ class AuthAndUserManagementTest extends TestCase
 
             $response->assertRedirect(route('dashboard'));
             $this->assertAuthenticated();
+            $this->get('/')->assertRedirect(route('dashboard'));
 
             $dashboard = $this->get(route('dashboard'));
             $dashboard->assertOk();
@@ -182,10 +185,8 @@ class AuthAndUserManagementTest extends TestCase
         $wrongPass->assertSessionHasErrors('email');
         $this->assertGuest();
 
-        $inactiveUser = User::factory()->kasir()->inactive()->create([
-            'email' => 'nonaktif@boimlaundry.test',
-            'password' => Hash::make('password123'),
-        ]);
+        $inactiveUser = User::where('email', 'nonaktif@boimlaundry.test')->firstOrFail();
+        $this->assertFalse($inactiveUser->is_active);
 
         $inactiveLogin = $this->from('/login')->post('/login', [
             'email' => $inactiveUser->email,
@@ -423,8 +424,10 @@ class AuthAndUserManagementTest extends TestCase
         $usersResp->assertSee('pemilik@boimlaundry.test');
         $usersResp->assertSee('gudang@boimlaundry.test');
         $usersResp->assertSee('kasir@boimlaundry.test');
+        $usersResp->assertSee('nonaktif@boimlaundry.test');
         $usersResp->assertSee('Your Account');
         $usersResp->assertSee('Deactivate');
+        $usersResp->assertSee('Activate');
         $usersResp->assertSee('btn-danger-soft');
         $usersResp->assertDontSee('Manajemen Akun');
         $usersResp->assertDontSee('Akun Anda');
