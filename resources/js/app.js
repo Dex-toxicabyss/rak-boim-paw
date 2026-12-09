@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
         requestAnimationFrame(tick);
     });
 
-    // 2. Password visibility toggle buttons
+    // 2. Password visibility toggle buttons (.t-icon-swap crossfade or hidden fallback)
     document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-toggle-password');
@@ -65,8 +65,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const eyeOpen = btn.querySelector('[data-eye-open]');
             const eyeClosed = btn.querySelector('[data-eye-closed]');
             if (eyeOpen && eyeClosed) {
-                eyeOpen.classList.toggle('hidden', isPassword);
-                eyeClosed.classList.toggle('hidden', !isPassword);
+                if (btn.classList.contains('t-icon-swap')) {
+                    eyeOpen.classList.toggle('is-active-icon', !isPassword);
+                    eyeOpen.classList.toggle('is-hidden-icon', isPassword);
+                    eyeClosed.classList.toggle('is-active-icon', isPassword);
+                    eyeClosed.classList.toggle('is-hidden-icon', !isPassword);
+                } else {
+                    eyeOpen.classList.toggle('hidden', isPassword);
+                    eyeClosed.classList.toggle('hidden', !isPassword);
+                }
             }
         });
     });
@@ -192,8 +199,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 6. Sidebar Search Trigger (Expand + Fokus #sidebar-search) & Shortcuts Ctrl+K / Ctrl+B
+    // 6. Sidebar Search Trigger (Expand + Focus #sidebar-search) & Shortcuts Ctrl+K / Ctrl+B
     const sidebarSearch = document.getElementById('sidebar-search');
+    const cmdkModal = document.getElementById('cmdk-modal');
     const focusSidebarSearch = () => {
         if (!sidebarSearch) {
             return;
@@ -216,14 +224,42 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', focusSidebarSearch);
     });
 
+    const applyTravelingTooltipPosition = (tooltipEl, leftPx, topPx) => {
+        if (!tooltipEl) {
+            return;
+        }
+        const wasVisible = tooltipEl.classList.contains('is-visible');
+        if (!wasVisible) {
+            tooltipEl.classList.add('is-snapping');
+        }
+        tooltipEl.style.left = `${Math.round(leftPx)}px`;
+        tooltipEl.style.top = `${Math.round(topPx)}px`;
+        if (!wasVisible) {
+            void tooltipEl.offsetWidth;
+            tooltipEl.classList.remove('is-snapping');
+            tooltipEl.classList.add('is-visible');
+        }
+    };
+
     document.addEventListener('keydown', (event) => {
         const tag = event.target instanceof HTMLElement ? event.target.tagName : '';
         const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
 
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && sidebarSearch) {
-            event.preventDefault();
-            focusSidebarSearch();
-            return;
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+            if (cmdkModal) {
+                event.preventDefault();
+                if (cmdkModal.classList.contains('is-open')) {
+                    window.dispatchEvent(new CustomEvent('rakboim:close-modals'));
+                } else {
+                    window.dispatchEvent(new CustomEvent('rakboim:open-cmdk'));
+                }
+                return;
+            }
+            if (sidebarSearch) {
+                event.preventDefault();
+                focusSidebarSearch();
+                return;
+            }
         }
 
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b' && !isInput) {
@@ -275,9 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         window.innerHeight - tipRect.height - 12,
                         Math.max(12, closestItem.rect.top + (closestItem.rect.height - tipRect.height) / 2),
                     );
-                    dockTooltip.style.left = `${Math.round(sbRect.right + 10)}px`;
-                    dockTooltip.style.top = `${Math.round(topPos)}px`;
-                    dockTooltip.classList.add('is-visible');
+                    applyTravelingTooltipPosition(dockTooltip, sbRect.right + 10, topPos);
                 }
             } else if (dockTooltip) {
                 dockTooltip.classList.remove('is-visible');
@@ -398,9 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const topAbove = elRect.top - tipRect.height - 8;
         const resolvedTop = topAbove >= 12 ? topAbove : Math.min(window.innerHeight - tipRect.height - 12, elRect.bottom + 8);
 
-        hoverTooltip.style.left = `${Math.round(clampedLeft)}px`;
-        hoverTooltip.style.top = `${Math.round(resolvedTop)}px`;
-        hoverTooltip.classList.add('is-visible');
+        applyTravelingTooltipPosition(hoverTooltip, clampedLeft, resolvedTop);
     };
 
     const hideWorkspaceTooltip = () => {
@@ -482,6 +514,288 @@ document.addEventListener('DOMContentLoaded', () => {
 
             surface.addEventListener('pointerleave', () => {
                 surface.style.setProperty('--glint-opacity', '0');
+            });
+        });
+
+        // Trigger initial 2px error shake on server-side error alert banners
+        document.querySelectorAll('[data-error-shake]').forEach((alertEl) => {
+            alertEl.classList.add('t-error-shake');
+        });
+    }
+
+    // 11. Tier 3: Tactile Account Dropdown Menus ([data-dropdown])
+    const closeAllDropdowns = (exceptEl = null) => {
+        document.querySelectorAll('[data-dropdown]').forEach((dropdown) => {
+            if (dropdown === exceptEl) {
+                return;
+            }
+            const trigger = dropdown.querySelector('[data-dropdown-trigger]');
+            const menu = dropdown.querySelector('[data-dropdown-menu]');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+            if (menu) {
+                menu.classList.remove('is-open');
+            }
+        });
+    };
+
+    document.querySelectorAll('[data-dropdown]').forEach((dropdown) => {
+        const trigger = dropdown.querySelector('[data-dropdown-trigger]');
+        const menu = dropdown.querySelector('[data-dropdown-menu]');
+        if (!trigger || !menu) {
+            return;
+        }
+
+        trigger.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const isOpen = menu.classList.contains('is-open');
+            closeAllDropdowns(dropdown);
+            menu.classList.toggle('is-open', !isOpen);
+            trigger.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        });
+    });
+
+    document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element) || !event.target.closest('[data-dropdown]')) {
+            closeAllDropdowns();
+        }
+    });
+
+    // 12. Tier 3: Unified Confirm & Liquid Glass Modal Engine
+    let lastModalTrigger = null;
+
+    const openModalEl = (modalEl) => {
+        if (!modalEl) {
+            return;
+        }
+        closeAllDropdowns();
+        lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        modalEl.classList.add('is-open');
+        modalEl.setAttribute('aria-hidden', 'false');
+        const autoFocusTarget = modalEl.querySelector('[data-modal-autofocus]') || modalEl.querySelector('input, button');
+        if (autoFocusTarget instanceof HTMLElement) {
+            window.setTimeout(() => autoFocusTarget.focus(), 40);
+        }
+    };
+
+    const closeModalEl = (modalEl) => {
+        if (!modalEl) {
+            return;
+        }
+        modalEl.classList.remove('is-open');
+        modalEl.setAttribute('aria-hidden', 'true');
+        if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+            lastModalTrigger.focus();
+            lastModalTrigger = null;
+        }
+    };
+
+    const closeAllModals = () => {
+        document.querySelectorAll('.t-modal-backdrop.is-open').forEach((m) => closeModalEl(m));
+    };
+
+    window.addEventListener('rakboim:close-modals', closeAllModals);
+
+    document.querySelectorAll('[data-modal-open]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+            const targetId = trigger.getAttribute('data-modal-open');
+            const target = targetId ? document.getElementById(targetId) : null;
+            openModalEl(target);
+        });
+    });
+
+    document.querySelectorAll('.t-modal-backdrop').forEach((modalEl) => {
+        modalEl.addEventListener('click', (event) => {
+            if (event.target === modalEl) {
+                closeModalEl(modalEl);
+            }
+        });
+        modalEl.querySelectorAll('[data-modal-close]').forEach((closeBtn) => {
+            closeBtn.addEventListener('click', () => closeModalEl(modalEl));
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeAllDropdowns();
+            closeAllModals();
+        }
+    });
+
+    // 12b. Confirm Staff Status Change Modal Intercept (User Management)
+    const confirmModal = document.getElementById('confirm-status-modal');
+    let pendingConfirmForm = null;
+
+    if (confirmModal) {
+        const titleEl = confirmModal.querySelector('[data-confirm-title]');
+        const nameEl = confirmModal.querySelector('[data-confirm-name]');
+        const emailEl = confirmModal.querySelector('[data-confirm-email]');
+        const roleEl = confirmModal.querySelector('[data-confirm-role]');
+        const statusDotEl = confirmModal.querySelector('[data-confirm-next-dot]');
+        const statusLabelEl = confirmModal.querySelector('[data-confirm-next-label]');
+        const copyEl = confirmModal.querySelector('[data-confirm-copy]');
+        const submitBtn = confirmModal.querySelector('[data-confirm-submit-btn]');
+
+        document.querySelectorAll('form[data-confirm-toggle-form]').forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (form.dataset.confirmed === 'true') {
+                    return;
+                }
+                event.preventDefault();
+                pendingConfirmForm = form;
+
+                const isDeactivate = form.getAttribute('data-next-action') === 'deactivate';
+                const staffName = form.getAttribute('data-user-name') || 'Staff Account';
+                const staffEmail = form.getAttribute('data-user-email') || '';
+                const staffRole = form.getAttribute('data-user-role') || 'STAFF';
+
+                if (titleEl) {
+                    titleEl.textContent = isDeactivate ? 'Deactivate Staff Account?' : 'Activate Staff Account?';
+                }
+                if (nameEl) {
+                    nameEl.textContent = staffName;
+                }
+                if (emailEl) {
+                    emailEl.textContent = staffEmail;
+                }
+                if (roleEl) {
+                    roleEl.textContent = staffRole;
+                }
+                if (statusDotEl) {
+                    statusDotEl.className = `status-dot ${isDeactivate ? 'dot-danger' : 'dot-success'}`;
+                }
+                if (statusLabelEl) {
+                    statusLabelEl.textContent = isDeactivate ? 'Inactive (Sign-in blocked)' : 'Active (Sign-in restored)';
+                    statusLabelEl.className = `text-xs font-semibold ${isDeactivate ? 'text-[#B91C1C]' : 'text-[#15803D]'}`;
+                }
+                if (copyEl) {
+                    copyEl.textContent = isDeactivate
+                        ? 'Deactivated accounts are immediately prevented from signing in across all sessions. You can reactivate this staff account anytime in User Management.'
+                        : 'Activating this account restores immediate sign-in access based on their assigned warehouse role.';
+                }
+                if (submitBtn) {
+                    submitBtn.textContent = isDeactivate ? 'Deactivate Account' : 'Activate Account';
+                    submitBtn.classList.toggle('btn-danger-solid', isDeactivate);
+                }
+
+                openModalEl(confirmModal);
+            });
+        });
+
+        if (submitBtn) {
+            submitBtn.addEventListener('click', () => {
+                if (!pendingConfirmForm) {
+                    closeModalEl(confirmModal);
+                    return;
+                }
+                pendingConfirmForm.dataset.confirmed = 'true';
+                pendingConfirmForm.submit();
+            });
+        }
+    }
+
+    // 13. Tier 3: Global Command Palette (#cmdk-modal)
+    if (cmdkModal) {
+        const cmdkInput = document.getElementById('cmdk-search-input');
+        const cmdkItems = Array.from(cmdkModal.querySelectorAll('[data-cmdk-item]'));
+        const cmdkEmpty = document.getElementById('cmdk-empty');
+
+        const getVisibleItems = () => cmdkItems.filter((el) => !el.hidden);
+
+        const setSelectedIndex = (index) => {
+            const visible = getVisibleItems();
+            cmdkItems.forEach((el) => el.classList.remove('is-selected'));
+            if (visible.length === 0) {
+                return;
+            }
+            const bounded = ((index % visible.length) + visible.length) % visible.length;
+            const target = visible[bounded];
+            target.classList.add('is-selected');
+            target.scrollIntoView({ block: 'nearest' });
+        };
+
+        const filterCmdk = (query) => {
+            const needle = query.trim().toLowerCase();
+            let visibleCount = 0;
+
+            cmdkItems.forEach((item) => {
+                const label = (item.getAttribute('data-cmdk-label') || '').toLowerCase();
+                const keywords = (item.getAttribute('data-cmdk-keywords') || '').toLowerCase();
+                const matches = needle === '' || label.includes(needle) || keywords.includes(needle);
+                item.hidden = !matches;
+                if (matches) {
+                    visibleCount += 1;
+                }
+            });
+
+            if (cmdkEmpty) {
+                cmdkEmpty.classList.toggle('hidden', visibleCount > 0);
+            }
+            setSelectedIndex(0);
+        };
+
+        const openCmdk = () => {
+            if (cmdkInput) {
+                cmdkInput.value = '';
+            }
+            filterCmdk('');
+            openModalEl(cmdkModal);
+        };
+
+        window.addEventListener('rakboim:open-cmdk', openCmdk);
+
+        document.querySelectorAll('[data-cmdk-open]').forEach((btn) => {
+            btn.addEventListener('click', (event) => {
+                event.preventDefault();
+                openCmdk();
+            });
+        });
+
+        if (cmdkInput) {
+            cmdkInput.addEventListener('input', () => filterCmdk(cmdkInput.value));
+            cmdkInput.addEventListener('keydown', (event) => {
+                const visible = getVisibleItems();
+                if (visible.length === 0) {
+                    return;
+                }
+                const currentIdx = Math.max(0, visible.findIndex((el) => el.classList.contains('is-selected')));
+
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault();
+                    setSelectedIndex(currentIdx + 1);
+                } else if (event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    setSelectedIndex(currentIdx - 1);
+                } else if (event.key === 'Enter') {
+                    event.preventDefault();
+                    const active = visible[currentIdx];
+                    if (active) {
+                        active.click();
+                    }
+                }
+            });
+        }
+
+        cmdkItems.forEach((item) => {
+            item.addEventListener('click', () => {
+                const action = item.getAttribute('data-cmdk-action');
+                const href = item.getAttribute('data-cmdk-href');
+                if (action === 'toggle-sidebar') {
+                    closeModalEl(cmdkModal);
+                    setSidebarExpanded(!root.classList.contains('sidebar-expanded'));
+                    return;
+                }
+                if (action === 'logout') {
+                    const logoutForm = document.getElementById('global-logout-form');
+                    if (logoutForm instanceof HTMLFormElement) {
+                        logoutForm.submit();
+                    }
+                    return;
+                }
+                if (href && href !== '#') {
+                    window.location.href = href;
+                }
             });
         });
     }
