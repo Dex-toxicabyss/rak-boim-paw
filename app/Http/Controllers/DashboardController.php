@@ -69,6 +69,11 @@ class DashboardController extends Controller
     {
         $emptyBoardColumns = $this->emptyBoardColumns();
 
+        $hasCucianTable = Schema::hasTable('cucian');
+        if ($hasCucianTable) {
+            return $this->resolveCucianTableStats($search);
+        }
+
         $table = match (true) {
             Schema::hasTable('laundry_items') => 'laundry_items',
             Schema::hasTable('laundry_storages') => 'laundry_storages',
@@ -87,6 +92,10 @@ class DashboardController extends Controller
             ];
         }
 
+        $softDeleteCol = Schema::hasColumn($table, 'dihapus_pada')
+            ? 'dihapus_pada'
+            : (Schema::hasColumn($table, 'deleted_at') ? 'deleted_at' : null);
+
         $statusCol = Schema::hasColumn($table, 'status')
             ? 'status'
             : (Schema::hasColumn($table, 'storage_status') ? 'storage_status' : null);
@@ -94,16 +103,25 @@ class DashboardController extends Controller
         $inProgressStatuses = ['di_gudang', 'tersimpan', 'diproses', 'belum_diambil'];
         $readyStatuses = ['siap_diambil'];
         $activeStatuses = array_merge($inProgressStatuses, $readyStatuses);
-        $claimedStatuses = ['diambil', 'selesai'];
+        $claimedStatuses = ['sudah_diambil', 'diambil', 'selesai'];
+
+        $countBase = function () use ($table, $softDeleteCol) {
+            $q = DB::table($table);
+            if ($softDeleteCol !== null) {
+                $q->whereNull($softDeleteCol);
+            }
+
+            return $q;
+        };
 
         if ($statusCol !== null) {
-            $inProgressCount = (int) DB::table($table)->whereIn($statusCol, $inProgressStatuses)->count();
-            $readyPickup = (int) DB::table($table)->whereIn($statusCol, $readyStatuses)->count();
-            $claimed = (int) DB::table($table)->whereIn($statusCol, $claimedStatuses)->count();
+            $inProgressCount = (int) $countBase()->whereIn($statusCol, $inProgressStatuses)->count();
+            $readyPickup = (int) $countBase()->whereIn($statusCol, $readyStatuses)->count();
+            $claimed = (int) $countBase()->whereIn($statusCol, $claimedStatuses)->count();
             $unclaimed = $inProgressCount + $readyPickup;
             $totalActive = $unclaimed;
         } else {
-            $unclaimed = (int) DB::table($table)->count();
+            $unclaimed = (int) $countBase()->count();
             $readyPickup = 0;
             $claimed = 0;
             $totalActive = $unclaimed;
@@ -130,9 +148,16 @@ class DashboardController extends Controller
         $weightCol = Schema::hasColumn($table, 'weight_or_qty')
             ? 'weight_or_qty'
             : (Schema::hasColumn($table, 'laundry_weight') ? 'laundry_weight' : null);
+        $paymentCol = Schema::hasColumn($table, 'status_bayar')
+            ? 'status_bayar'
+            : (Schema::hasColumn($table, 'payment_status') ? 'payment_status' : null);
 
-        $buildBaseQuery = function () use ($table, $hasRacks, $serviceTable, $search, $notaCol, $trackingCol) {
+        $buildBaseQuery = function () use ($table, $hasRacks, $serviceTable, $search, $notaCol, $trackingCol, $softDeleteCol) {
             $query = DB::table($table.' as li')->select('li.*');
+
+            if ($softDeleteCol !== null) {
+                $query->whereNull('li.'.$softDeleteCol);
+            }
 
             if ($hasRacks && Schema::hasColumn('racks', 'rack_code')) {
                 $query->leftJoin('racks as r', 'r.id', '=', 'li.rack_id')
@@ -165,7 +190,7 @@ class DashboardController extends Controller
             return $query;
         };
 
-        $mapRow = function (object $row) use ($notaCol, $trackingCol, $weightCol, $statusCol, $claimedStatuses): array {
+        $mapRow = function (object $row) use ($notaCol, $trackingCol, $weightCol, $statusCol, $paymentCol): array {
             $notaCode = $notaCol !== null ? (string) ($row->{$notaCol} ?? '-') : ('#'.($row->id ?? '-'));
             $rawTracking = $trackingCol !== null ? (string) ($row->{$trackingCol} ?? '') : '';
             $trackingCode = $rawTracking !== ''
@@ -177,11 +202,8 @@ class DashboardController extends Controller
             $weightVal = $weightCol !== null ? (float) ($row->{$weightCol} ?? 0) : 0.0;
 
             $rawStatus = $statusCol !== null ? (string) ($row->{$statusCol} ?? 'di_gudang') : 'di_gudang';
-            $statusGroup = match (true) {
-                in_array($rawStatus, $claimedStatuses, true) => 'sudah_diambil',
-                $rawStatus === 'siap_diambil' => 'siap_diambil',
-                default => 'diproses',
-            };
+            $statusMeta = $this->mapStatusMeta($rawStatus);
+            $rawPayment = $paymentCol !== null ? ($row->{$paymentCol} ?? null) : null;
 
             $detailUrl = null;
             if (isset($row->id)) {
@@ -199,13 +221,10 @@ class DashboardController extends Controller
                 'service_name' => (string) ($row->joined_service_name ?? 'Laundry Service'),
                 'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel,
                 'rack_code' => (string) ($row->joined_rack_code ?? '-'),
-                'status_group' => $statusGroup,
-                'status_tone' => $statusGroup === 'diproses' ? 'warning' : 'success',
-                'status_label' => match ($statusGroup) {
-                    'sudah_diambil' => 'Picked Up',
-                    'siap_diambil' => 'Ready for Pickup',
-                    default => 'Processing',
-                },
+                'payment_label' => $this->mapPaymentLabel($rawPayment !== null ? (string) $rawPayment : null),
+                'status_group' => $statusMeta['group'],
+                'status_tone' => $statusMeta['tone'],
+                'status_label' => $statusMeta['label'],
                 'detail_url' => $detailUrl,
             ];
         };
@@ -236,6 +255,312 @@ class DashboardController extends Controller
             'items' => $items,
             'board_columns' => $boardColumns,
         ];
+    }
+
+    /**
+     * Ambil ringkasan KPI, daftar List aktif, dan kolom Board dari skema ERD Final 7 tabel (`cucian`).
+     *
+     * @return array{
+     *     has_table: bool,
+     *     total_active: int,
+     *     unclaimed: int,
+     *     claimed: int,
+     *     ready_pickup: int,
+     *     items: Collection<int, array<string, mixed>>,
+     *     board_columns: array<int, array<string, mixed>>
+     * }
+     */
+    private function resolveCucianTableStats(string $search): array
+    {
+        $table = 'cucian';
+        $pkCol = Schema::hasColumn($table, 'id_cucian') ? 'id_cucian' : 'id';
+        $softDeleteCol = Schema::hasColumn($table, 'dihapus_pada')
+            ? 'dihapus_pada'
+            : (Schema::hasColumn($table, 'deleted_at') ? 'deleted_at' : null);
+        $statusCol = Schema::hasColumn($table, 'status_cucian')
+            ? 'status_cucian'
+            : (Schema::hasColumn($table, 'status') ? 'status' : null);
+        $notaCol = match (true) {
+            Schema::hasColumn($table, 'no_nota') => 'no_nota',
+            Schema::hasColumn($table, 'kode_nota') => 'kode_nota',
+            Schema::hasColumn($table, 'nota_code') => 'nota_code',
+            default => null,
+        };
+        $customerCol = Schema::hasColumn($table, 'nama_pelanggan')
+            ? 'nama_pelanggan'
+            : (Schema::hasColumn($table, 'customer_name') ? 'customer_name' : null);
+        $trackingCol = Schema::hasColumn($table, 'kode_lacak')
+            ? 'kode_lacak'
+            : (Schema::hasColumn($table, 'tracking_code') ? 'tracking_code' : null);
+        $paymentCol = Schema::hasColumn($table, 'status_bayar')
+            ? 'status_bayar'
+            : (Schema::hasColumn($table, 'payment_status') ? 'payment_status' : null);
+
+        $inProgressStatuses = ['diproses', 'di_gudang', 'tersimpan', 'belum_diambil'];
+        $readyStatuses = ['siap_diambil'];
+        $activeStatuses = array_merge($inProgressStatuses, $readyStatuses);
+        $claimedStatuses = ['sudah_diambil', 'diambil', 'selesai'];
+
+        $countBase = function () use ($table, $softDeleteCol) {
+            $q = DB::table($table);
+            if ($softDeleteCol !== null) {
+                $q->whereNull($softDeleteCol);
+            }
+
+            return $q;
+        };
+
+        if ($statusCol !== null) {
+            $inProgressCount = (int) $countBase()->whereIn($statusCol, $inProgressStatuses)->count();
+            $readyPickup = (int) $countBase()->whereIn($statusCol, $readyStatuses)->count();
+            $claimed = (int) $countBase()->whereIn($statusCol, $claimedStatuses)->count();
+            $unclaimed = $inProgressCount + $readyPickup;
+            $totalActive = $unclaimed;
+        } else {
+            $unclaimed = (int) $countBase()->count();
+            $readyPickup = 0;
+            $claimed = 0;
+            $totalActive = $unclaimed;
+        }
+
+        $hasPenempatan = Schema::hasTable('penempatan_rak') && Schema::hasTable('rak');
+        $prCucianFk = $hasPenempatan
+            ? (Schema::hasColumn('penempatan_rak', 'id_cucian') ? 'id_cucian' : (Schema::hasColumn('penempatan_rak', 'cucian_id') ? 'cucian_id' : null))
+            : null;
+        $prRakFk = $hasPenempatan
+            ? (Schema::hasColumn('penempatan_rak', 'id_rak') ? 'id_rak' : (Schema::hasColumn('penempatan_rak', 'rack_id') ? 'rack_id' : null))
+            : null;
+        $prKeluarCol = $hasPenempatan && Schema::hasColumn('penempatan_rak', 'keluar_rak_pada') ? 'keluar_rak_pada' : null;
+        $rakPk = Schema::hasTable('rak') ? (Schema::hasColumn('rak', 'id_rak') ? 'id_rak' : 'id') : 'id';
+        $rakCodeCol = Schema::hasTable('rak') ? (Schema::hasColumn('rak', 'kode_rak') ? 'kode_rak' : 'rack_code') : 'kode_rak';
+
+        $buildBaseQuery = function () use ($table, $pkCol, $softDeleteCol, $hasPenempatan, $prCucianFk, $prRakFk, $prKeluarCol, $rakPk, $rakCodeCol, $search, $customerCol, $notaCol, $trackingCol) {
+            $query = DB::table($table.' as c')->select('c.*');
+
+            if ($softDeleteCol !== null) {
+                $query->whereNull('c.'.$softDeleteCol);
+            }
+
+            if ($hasPenempatan && $prCucianFk !== null && $prRakFk !== null) {
+                $query->leftJoin('penempatan_rak as pr', function ($join) use ($pkCol, $prCucianFk, $prKeluarCol): void {
+                    $join->on('pr.'.$prCucianFk, '=', 'c.'.$pkCol);
+                    if ($prKeluarCol !== null) {
+                        $join->whereNull('pr.'.$prKeluarCol);
+                    }
+                })
+                    ->leftJoin('rak as r', 'r.'.$rakPk, '=', 'pr.'.$prRakFk)
+                    ->addSelect('r.'.$rakCodeCol.' as joined_rack_code');
+
+                if (Schema::hasColumn('penempatan_rak', 'berat_kg')) {
+                    $query->addSelect('pr.berat_kg as joined_placement_weight');
+                }
+            }
+
+            if ($search !== '') {
+                $like = '%'.$search.'%';
+                $query->where(function ($sub) use ($like, $customerCol, $notaCol, $trackingCol): void {
+                    if ($customerCol !== null) {
+                        $sub->orWhere('c.'.$customerCol, 'like', $like);
+                    }
+                    if ($notaCol !== null) {
+                        $sub->orWhere('c.'.$notaCol, 'like', $like);
+                    }
+                    if ($trackingCol !== null) {
+                        $sub->orWhere('c.'.$trackingCol, 'like', $like);
+                    }
+                });
+            }
+
+            return $query;
+        };
+
+        $listQuery = $buildBaseQuery();
+        if ($search === '' && $statusCol !== null) {
+            $listQuery->whereIn('c.'.$statusCol, $activeStatuses);
+        }
+        $listRaw = $listQuery->orderByDesc('c.'.$pkCol)->limit($search !== '' ? 8 : 6)->get();
+        $boardRaw = $buildBaseQuery()->orderByDesc('c.'.$pkCol)->limit(18)->get();
+
+        $allIds = $listRaw->merge($boardRaw)->pluck($pkCol)->filter()->unique()->values()->all();
+        $detailSummaries = $this->loadDetailCucianSummaries($allIds);
+
+        $mapCucianRow = function (object $row) use ($pkCol, $notaCol, $customerCol, $trackingCol, $statusCol, $paymentCol, $detailSummaries): array {
+            $rowId = $row->{$pkCol} ?? null;
+            $notaCode = $notaCol !== null ? (string) ($row->{$notaCol} ?? '-') : ('#'.($rowId ?? '-'));
+            $rawTracking = $trackingCol !== null ? (string) ($row->{$trackingCol} ?? '') : '';
+            $trackingCode = $rawTracking !== ''
+                ? (str_starts_with(strtoupper($rawTracking), 'TRK-') ? $rawTracking : 'TRK-'.strtoupper($rawTracking))
+                : 'TRK-'.str_pad((string) ($rowId ?? 0), 4, '0', STR_PAD_LEFT);
+
+            $detailInfo = $rowId !== null ? ($detailSummaries[$rowId] ?? null) : null;
+            $weightVal = $detailInfo !== null
+                ? (float) $detailInfo['total_qty']
+                : (float) ($row->joined_placement_weight ?? ($row->berat_kg ?? ($row->total_berat_kg ?? 0)));
+            $unitLabel = $detailInfo['unit_label'] ?? 'Kg';
+
+            $rawStatus = $statusCol !== null ? (string) ($row->{$statusCol} ?? 'diproses') : 'diproses';
+            $statusMeta = $this->mapStatusMeta($rawStatus);
+            $rawPayment = $paymentCol !== null ? ($row->{$paymentCol} ?? null) : null;
+
+            $detailUrl = null;
+            if ($rowId !== null) {
+                if (Route::has('cucian.show')) {
+                    $detailUrl = route('cucian.show', $rowId);
+                } elseif (Route::has('laundry-storages.show')) {
+                    $detailUrl = route('laundry-storages.show', $rowId);
+                } elseif (Route::has('laundry-items.show')) {
+                    $detailUrl = route('laundry-items.show', $rowId);
+                }
+            }
+
+            return [
+                'nota_code' => $notaCode,
+                'customer_name' => $customerCol !== null ? (string) ($row->{$customerCol} ?? 'Customer') : 'Customer',
+                'tracking_code' => $trackingCode,
+                'service_name' => $detailInfo['service_name'] ?? 'Laundry Service',
+                'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel,
+                'rack_code' => (string) ($row->joined_rack_code ?? '-'),
+                'payment_label' => $this->mapPaymentLabel($rawPayment !== null ? (string) $rawPayment : null),
+                'status_group' => $statusMeta['group'],
+                'status_tone' => $statusMeta['tone'],
+                'status_label' => $statusMeta['label'],
+                'detail_url' => $detailUrl,
+            ];
+        };
+
+        $items = $listRaw->map($mapCucianRow);
+        $boardItems = $boardRaw->map($mapCucianRow);
+        $grouped = $boardItems->groupBy('status_group');
+
+        $boardColumns = collect($this->emptyBoardColumns())
+            ->map(function (array $col) use ($grouped): array {
+                $col['items'] = $grouped->get($col['key'], collect())->values();
+
+                return $col;
+            })
+            ->all();
+
+        return [
+            'has_table' => true,
+            'total_active' => $totalActive,
+            'unclaimed' => $unclaimed,
+            'claimed' => $claimed,
+            'ready_pickup' => $readyPickup,
+            'items' => $items,
+            'board_columns' => $boardColumns,
+        ];
+    }
+
+    /**
+     * Ambil ringkasan layanan dan total kuantitas/berat dari `detail_cucian` + `layanan`.
+     *
+     * @param  array<int, int|string>  $cucianIds
+     * @return array<int|string, array{service_name: string, unit_label: string, total_qty: float}>
+     */
+    private function loadDetailCucianSummaries(array $cucianIds): array
+    {
+        if ($cucianIds === [] || ! Schema::hasTable('detail_cucian') || ! Schema::hasTable('layanan')) {
+            return [];
+        }
+
+        $dcCucianFk = Schema::hasColumn('detail_cucian', 'id_cucian')
+            ? 'id_cucian'
+            : (Schema::hasColumn('detail_cucian', 'cucian_id') ? 'cucian_id' : null);
+        $dcLayananFk = Schema::hasColumn('detail_cucian', 'id_layanan')
+            ? 'id_layanan'
+            : (Schema::hasColumn('detail_cucian', 'layanan_id') ? 'layanan_id' : null);
+        if ($dcCucianFk === null || $dcLayananFk === null) {
+            return [];
+        }
+
+        $layananPk = Schema::hasColumn('layanan', 'id_layanan') ? 'id_layanan' : 'id';
+        $layananNameCol = Schema::hasColumn('layanan', 'nama_layanan') ? 'nama_layanan' : 'name';
+        $layananUnitCol = Schema::hasColumn('layanan', 'satuan')
+            ? 'satuan'
+            : (Schema::hasColumn('layanan', 'unit') ? 'unit' : null);
+        $qtyCol = Schema::hasColumn('detail_cucian', 'jumlah')
+            ? 'jumlah'
+            : (Schema::hasColumn('detail_cucian', 'qty')
+                ? 'qty'
+                : (Schema::hasColumn('detail_cucian', 'berat_kg') ? 'berat_kg' : null));
+
+        $query = DB::table('detail_cucian as dc')
+            ->join('layanan as l', 'l.'.$layananPk, '=', 'dc.'.$dcLayananFk)
+            ->whereIn('dc.'.$dcCucianFk, $cucianIds)
+            ->select([
+                'dc.'.$dcCucianFk.' as parent_id',
+                'l.'.$layananNameCol.' as service_name',
+            ]);
+
+        if ($layananUnitCol !== null) {
+            $query->addSelect('l.'.$layananUnitCol.' as service_unit');
+        }
+        if ($qtyCol !== null) {
+            $query->addSelect('dc.'.$qtyCol.' as qty_value');
+        }
+
+        $rows = $query->get()->groupBy('parent_id');
+        $summaries = [];
+
+        foreach ($rows as $parentId => $group) {
+            $first = $group->first();
+            $primaryName = (string) ($first->service_name ?? 'Laundry Service');
+            $extraCount = $group->count() - 1;
+            $label = $extraCount > 0 ? $primaryName.' (+'.$extraCount.')' : $primaryName;
+            $rawUnit = strtoupper((string) ($first->service_unit ?? 'Kg'));
+            $unitLabel = in_array($rawUnit, ['PCS', 'SATUAN'], true) ? 'Pcs' : 'Kg';
+            $totalQty = (float) $group->sum(fn (object $item): float => (float) ($item->qty_value ?? 0));
+
+            $summaries[$parentId] = [
+                'service_name' => $label,
+                'unit_label' => $unitLabel,
+                'total_qty' => $totalQty,
+            ];
+        }
+
+        return $summaries;
+    }
+
+    /**
+     * Petakan nilai status transaksi internal menjadi grup Board, badge tone, dan label UI Inggris.
+     *
+     * @return array{group: string, tone: string, label: string}
+     */
+    private function mapStatusMeta(string $rawStatus): array
+    {
+        return match (true) {
+            in_array($rawStatus, ['sudah_diambil', 'diambil', 'selesai'], true) => [
+                'group' => 'sudah_diambil',
+                'tone' => 'success',
+                'label' => 'Picked Up',
+            ],
+            $rawStatus === 'siap_diambil' => [
+                'group' => 'siap_diambil',
+                'tone' => 'success',
+                'label' => 'Ready for Pickup',
+            ],
+            default => [
+                'group' => 'diproses',
+                'tone' => 'warning',
+                'label' => 'Processing',
+            ],
+        };
+    }
+
+    /**
+     * Petakan status pembayaran menjadi label tooltip (`Paid` / `Unpaid`) bila kolom tersedia.
+     */
+    private function mapPaymentLabel(?string $rawPayment): ?string
+    {
+        if ($rawPayment === null || trim($rawPayment) === '') {
+            return null;
+        }
+
+        return match (strtolower(trim($rawPayment))) {
+            'lunas', 'paid' => 'Paid',
+            'belum_lunas', 'unpaid', 'belum_bayar' => 'Unpaid',
+            default => null,
+        };
     }
 
     /**
@@ -272,12 +597,24 @@ class DashboardController extends Controller
      */
     private function resolvePendingDeletes(): int
     {
+        if (Schema::hasTable('permintaan_hapus')) {
+            $col = Schema::hasColumn('permintaan_hapus', 'status_verifikasi')
+                ? 'status_verifikasi'
+                : (Schema::hasColumn('permintaan_hapus', 'status') ? 'status' : null);
+
+            if ($col !== null) {
+                return (int) DB::table('permintaan_hapus')->whereIn($col, ['menunggu', 'pending'])->count();
+            }
+
+            return (int) DB::table('permintaan_hapus')->count();
+        }
+
         if (! Schema::hasTable('delete_requests')) {
             return 0;
         }
 
         if (Schema::hasColumn('delete_requests', 'status')) {
-            return (int) DB::table('delete_requests')->where('status', 'pending')->count();
+            return (int) DB::table('delete_requests')->whereIn('status', ['pending', 'menunggu'])->count();
         }
 
         return (int) DB::table('delete_requests')->count();
@@ -290,6 +627,10 @@ class DashboardController extends Controller
      */
     private function resolveRacksAndCapacity(): array
     {
+        if (Schema::hasTable('rak')) {
+            return $this->resolveRakTableCapacity();
+        }
+
         if (! Schema::hasTable('racks')) {
             $fallbackRacks = collect(['RAK-01', 'RAK-02', 'RAK-03', 'RAK-04', 'RAK-05', 'RAK-06'])
                 ->map(fn (string $code): array => [
@@ -358,6 +699,93 @@ class DashboardController extends Controller
     }
 
     /**
+     * Hitung beban aktif tiap rak dari tabel `rak` + `penempatan_rak` (`keluar_rak_pada IS NULL`).
+     *
+     * @return array{has_table: bool, high_load_racks: int, capacity: array<string, int|float>, racks: Collection<int, array<string, mixed>>}
+     */
+    private function resolveRakTableCapacity(): array
+    {
+        $pkCol = Schema::hasColumn('rak', 'id_rak') ? 'id_rak' : 'id';
+        $codeCol = Schema::hasColumn('rak', 'kode_rak') ? 'kode_rak' : 'rack_code';
+        $nameCol = Schema::hasColumn('rak', 'nama_rak') ? 'nama_rak' : (Schema::hasColumn('rak', 'name') ? 'name' : $codeCol);
+        $capCol = Schema::hasColumn('rak', 'kapasitas_kg') ? 'kapasitas_kg' : 'max_capacity_kg';
+        $loadFallbackCol = Schema::hasColumn('rak', 'beban_saat_ini_kg')
+            ? 'beban_saat_ini_kg'
+            : (Schema::hasColumn('rak', 'current_load_kg') ? 'current_load_kg' : null);
+
+        $allRacks = DB::table('rak')->orderBy($codeCol)->get();
+
+        $activeLoadsByRack = [];
+        if (Schema::hasTable('penempatan_rak')) {
+            $prRakFk = Schema::hasColumn('penempatan_rak', 'id_rak')
+                ? 'id_rak'
+                : (Schema::hasColumn('penempatan_rak', 'rack_id') ? 'rack_id' : null);
+            $prWeightCol = Schema::hasColumn('penempatan_rak', 'berat_kg')
+                ? 'berat_kg'
+                : (Schema::hasColumn('penempatan_rak', 'weight_kg') ? 'weight_kg' : null);
+
+            if ($prRakFk !== null && $prWeightCol !== null) {
+                $loadQuery = DB::table('penempatan_rak as pr')
+                    ->selectRaw('pr.'.$prRakFk.' as rak_id, SUM(pr.'.$prWeightCol.') as total_load');
+
+                if (Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
+                    $loadQuery->whereNull('pr.keluar_rak_pada');
+                }
+
+                if (Schema::hasTable('cucian') && Schema::hasColumn('cucian', 'dihapus_pada')) {
+                    $prCucianFk = Schema::hasColumn('penempatan_rak', 'id_cucian')
+                        ? 'id_cucian'
+                        : (Schema::hasColumn('penempatan_rak', 'cucian_id') ? 'cucian_id' : null);
+                    $cucianPk = Schema::hasColumn('cucian', 'id_cucian') ? 'id_cucian' : 'id';
+                    if ($prCucianFk !== null) {
+                        $loadQuery->leftJoin('cucian as c', 'c.'.$cucianPk, '=', 'pr.'.$prCucianFk)
+                            ->whereNull('c.dihapus_pada');
+                    }
+                }
+
+                foreach ($loadQuery->groupBy('pr.'.$prRakFk)->get() as $row) {
+                    $activeLoadsByRack[$row->rak_id] = (float) ($row->total_load ?? 0);
+                }
+            }
+        }
+
+        $normalized = $allRacks->map(function (object $rack) use ($pkCol, $codeCol, $nameCol, $capCol, $loadFallbackCol, $activeLoadsByRack): array {
+            $id = $rack->{$pkCol} ?? null;
+            $load = ($id !== null && array_key_exists($id, $activeLoadsByRack))
+                ? (float) $activeLoadsByRack[$id]
+                : ($loadFallbackCol !== null ? (float) ($rack->{$loadFallbackCol} ?? 0) : 0.0);
+            $max = (float) ($rack->{$capCol} ?? 0);
+            $pct = $max > 0 ? (int) min(100, max(0, round(($load / $max) * 100))) : 0;
+
+            return [
+                'rack_code' => (string) ($rack->{$codeCol} ?? 'RAK'),
+                'name' => (string) ($rack->{$nameCol} ?? ($rack->{$codeCol} ?? 'Storage Rack')),
+                'current_load_kg' => round($load, 2),
+                'max_capacity_kg' => round($max, 2),
+                'percentage' => $pct,
+                'status' => $pct >= 100 ? 'penuh' : ($pct === 0 ? 'kosong' : 'tersedia'),
+            ];
+        });
+
+        $totalLoad = (float) $normalized->sum('current_load_kg');
+        $totalMax = (float) $normalized->sum('max_capacity_kg');
+        $totalPercentage = $totalMax > 0 ? (int) min(100, round(($totalLoad / $totalMax) * 100)) : 0;
+        $highLoadRacks = $normalized->filter(fn (array $r): bool => $r['percentage'] > 80 || $r['status'] === 'penuh')->count();
+
+        return [
+            'has_table' => true,
+            'high_load_racks' => $highLoadRacks,
+            'capacity' => [
+                'current_load_kg' => round($totalLoad, 2),
+                'max_capacity_kg' => round($totalMax, 2),
+                'percentage' => $totalPercentage,
+                'rack_count' => $normalized->count(),
+            ],
+            'racks' => $normalized->take(6)->values(),
+        ];
+    }
+
+    /**
      * Susun tombol aksi cepat pada kartu Ringkasan Gudang sesuai peran.
      *
      * @return array<int, array{label: string, url: string, variant: string, enabled: bool}>
@@ -376,7 +804,14 @@ class DashboardController extends Controller
 
         $actions = [];
 
-        $inputUrl = $firstUrl(['laundry-storages.create', 'laundry-items.create', 'laundry-storages.index', 'laundry-items.index']);
+        $inputUrl = $firstUrl([
+            'cucian.create',
+            'laundry-storages.create',
+            'laundry-items.create',
+            'cucian.index',
+            'laundry-storages.index',
+            'laundry-items.index',
+        ]);
         $actions[] = [
             'label' => '+ Add Laundry',
             'url' => $inputUrl,
@@ -384,7 +819,7 @@ class DashboardController extends Controller
             'enabled' => $inputUrl !== '#',
         ];
 
-        $publicUrl = $firstUrl(['public.tracking', 'cek-cucian']);
+        $publicUrl = $firstUrl(['cek-cucian', 'public.tracking']);
         $actions[] = [
             'label' => 'Track Code',
             'url' => $publicUrl,
@@ -393,7 +828,7 @@ class DashboardController extends Controller
         ];
 
         if ($user->hasRole(User::ROLE_PEMILIK, User::ROLE_MANAJEMEN_GUDANG)) {
-            $approvalUrl = $firstUrl(['delete-requests.index']);
+            $approvalUrl = $firstUrl(['persetujuan-hapus.index', 'delete-requests.index']);
             $actions[] = [
                 'label' => 'Delete Approvals',
                 'url' => $approvalUrl,
@@ -403,7 +838,7 @@ class DashboardController extends Controller
         }
 
         if ($user->isPemilik()) {
-            $usersUrl = $firstUrl(['users.index']);
+            $usersUrl = $firstUrl(['users.index', 'akun.index']);
             $actions[] = [
                 'label' => 'Manage Staff',
                 'url' => $usersUrl,

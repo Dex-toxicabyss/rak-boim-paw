@@ -383,8 +383,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         const tracking = targetEl.getAttribute('data-tip-tracking') || '';
         const rack = targetEl.getAttribute('data-tip-rack') || '-';
+        const payment = targetEl.getAttribute('data-tip-payment') || '';
         const status = targetEl.getAttribute('data-tip-status') || '';
-        const parts = [tracking, rack, status, 'Click for details'].filter(Boolean);
+        const parts = [tracking, rack, payment || status, 'Click for details'].filter(Boolean);
 
         hoverTooltip.textContent = parts.join(' · ');
 

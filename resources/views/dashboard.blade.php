@@ -10,9 +10,9 @@
             $capPct > 80 => 'bg-[#D97706]',
             default => 'bg-[#1D1D1F]',
         };
-        $deleteReqUrl = \Illuminate\Support\Facades\Route::has('delete-requests.index')
-            ? route('delete-requests.index')
-            : null;
+        $deleteReqUrl = \Illuminate\Support\Facades\Route::has('persetujuan-hapus.index')
+            ? route('persetujuan-hapus.index')
+            : (\Illuminate\Support\Facades\Route::has('delete-requests.index') ? route('delete-requests.index') : null);
         $boardCols = $boardColumns ?? [];
     @endphp
 
@@ -291,6 +291,7 @@
                                     data-hover-tooltip
                                     data-tip-tracking="{{ $item['tracking_code'] }}"
                                     data-tip-rack="{{ $item['rack_code'] }}"
+                                    data-tip-payment="{{ $item['payment_label'] ?? '' }}"
                                     data-tip-status="{{ $item['status_label'] }}"
                                     data-tip-nota="{{ $item['nota_code'] }}"
                                     @if (! empty($item['detail_url'])) data-tip-url="{{ $item['detail_url'] }}" @endif
@@ -353,6 +354,7 @@
                                     data-hover-tooltip
                                     data-tip-tracking="{{ $card['tracking_code'] }}"
                                     data-tip-rack="{{ $card['rack_code'] }}"
+                                    data-tip-payment="{{ $card['payment_label'] ?? '' }}"
                                     data-tip-status="{{ $card['status_label'] }}"
                                     data-tip-nota="{{ $card['nota_code'] }}"
                                     @if (! empty($card['detail_url'])) data-tip-url="{{ $card['detail_url'] }}" @endif

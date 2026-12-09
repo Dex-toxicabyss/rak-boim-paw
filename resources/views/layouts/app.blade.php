@@ -40,13 +40,13 @@
     };
 
     $dashboardUrl = $firstRoute(['dashboard']);
-    $gudangUrl = $firstRoute(['laundry-storages.index', 'laundry-items.index', 'laundry.index']);
-    $racksUrl = $firstRoute(['racks.index']);
-    $historyUrl = $firstRoute(['storage-logs.index', 'storage-history.index']);
-    $deleteReqUrl = $firstRoute(['delete-requests.index']);
-    $servicesUrl = $firstRoute(['service-categories.index', 'services.index']);
-    $usersUrl = $firstRoute(['users.index']);
-    $reportsUrl = $firstRoute(['reports.index', 'storage-logs.index']);
+    $gudangUrl = $firstRoute(['cucian.index', 'laundry-storages.index', 'laundry-items.index', 'laundry.index']);
+    $racksUrl = $firstRoute(['rak.index', 'racks.index']);
+    $historyUrl = $firstRoute(['histori.index', 'storage-logs.index', 'storage-history.index']);
+    $deleteReqUrl = $firstRoute(['persetujuan-hapus.index', 'delete-requests.index']);
+    $servicesUrl = $firstRoute(['layanan.index', 'service-categories.index', 'services.index']);
+    $usersUrl = $firstRoute(['users.index', 'akun.index']);
+    $reportsUrl = $firstRoute(['laporan.index', 'reports.index', 'storage-logs.index']);
     $logoutUrl = $firstRoute(['logout']);
 
     $pendingDeleteCount = isset($sidebarPantauan['pending_delete'])
@@ -54,21 +54,30 @@
         : (
             isset($kpis['pending_delete'])
             ? (int) $kpis['pending_delete']
-            : (
-                \Illuminate\Support\Facades\Schema::hasTable('delete_requests')
-                ? (
-                    \Illuminate\Support\Facades\Schema::hasColumn('delete_requests', 'status')
-                    ? (int) \Illuminate\Support\Facades\DB::table('delete_requests')->where('status', 'pending')->count()
-                    : (int) \Illuminate\Support\Facades\DB::table('delete_requests')->count()
-                )
-                : 0
-            )
+            : (function (): int {
+                $tbl = match (true) {
+                    \Illuminate\Support\Facades\Schema::hasTable('permintaan_hapus') => 'permintaan_hapus',
+                    \Illuminate\Support\Facades\Schema::hasTable('delete_requests') => 'delete_requests',
+                    default => null,
+                };
+                if ($tbl === null) {
+                    return 0;
+                }
+                $col = \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status_verifikasi')
+                    ? 'status_verifikasi'
+                    : (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status') ? 'status' : null);
+
+                return $col !== null
+                    ? (int) \Illuminate\Support\Facades\DB::table($tbl)->whereIn($col, ['menunggu', 'pending'])->count()
+                    : (int) \Illuminate\Support\Facades\DB::table($tbl)->count();
+            })()
         );
 
     $readyPickupCount = isset($sidebarPantauan['ready_pickup'])
         ? (int) $sidebarPantauan['ready_pickup']
         : (function (): int {
             $tbl = match (true) {
+                \Illuminate\Support\Facades\Schema::hasTable('cucian') => 'cucian',
                 \Illuminate\Support\Facades\Schema::hasTable('laundry_items') => 'laundry_items',
                 \Illuminate\Support\Facades\Schema::hasTable('laundry_storages') => 'laundry_storages',
                 default => null,
@@ -76,20 +85,61 @@
             if ($tbl === null) {
                 return 0;
             }
-            $col = \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status')
-                ? 'status'
-                : (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'storage_status') ? 'storage_status' : null);
+            $col = \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status_cucian')
+                ? 'status_cucian'
+                : (
+                    \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status')
+                    ? 'status'
+                    : (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'storage_status') ? 'storage_status' : null)
+                );
 
-            return $col !== null
-                ? (int) \Illuminate\Support\Facades\DB::table($tbl)->where($col, 'siap_diambil')->count()
-                : 0;
+            if ($col === null) {
+                return 0;
+            }
+
+            $q = \Illuminate\Support\Facades\DB::table($tbl)->where($col, 'siap_diambil');
+            if (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'dihapus_pada')) {
+                $q->whereNull('dihapus_pada');
+            }
+
+            return (int) $q->count();
         })();
 
     $sidebarCapacity = isset($warehouseCapacity) && is_array($warehouseCapacity)
         ? $warehouseCapacity
-        : (
-            \Illuminate\Support\Facades\Schema::hasTable('racks')
-            ? (function (): array {
+        : (function (): array {
+            if (\Illuminate\Support\Facades\Schema::hasTable('rak')) {
+                $pkCol = \Illuminate\Support\Facades\Schema::hasColumn('rak', 'id_rak') ? 'id_rak' : 'id';
+                $capCol = \Illuminate\Support\Facades\Schema::hasColumn('rak', 'kapasitas_kg') ? 'kapasitas_kg' : 'max_capacity_kg';
+                $totalMax = (float) \Illuminate\Support\Facades\DB::table('rak')->sum($capCol);
+                $totalLoad = 0.0;
+
+                if (\Illuminate\Support\Facades\Schema::hasTable('penempatan_rak')) {
+                    $prWeightCol = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'berat_kg') ? 'berat_kg' : 'weight_kg';
+                    $q = \Illuminate\Support\Facades\DB::table('penempatan_rak as pr');
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
+                        $q->whereNull('pr.keluar_rak_pada');
+                    }
+                    if (\Illuminate\Support\Facades\Schema::hasTable('cucian') && \Illuminate\Support\Facades\Schema::hasColumn('cucian', 'dihapus_pada')) {
+                        $prCucianFk = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'id_cucian') ? 'id_cucian' : 'cucian_id';
+                        $cucianPk = \Illuminate\Support\Facades\Schema::hasColumn('cucian', 'id_cucian') ? 'id_cucian' : 'id';
+                        $q->leftJoin('cucian as c', 'c.'.$cucianPk, '=', 'pr.'.$prCucianFk)->whereNull('c.dihapus_pada');
+                    }
+                    $totalLoad = (float) $q->sum('pr.'.$prWeightCol);
+                } elseif (\Illuminate\Support\Facades\Schema::hasColumn('rak', 'beban_saat_ini_kg')) {
+                    $totalLoad = (float) \Illuminate\Support\Facades\DB::table('rak')->sum('beban_saat_ini_kg');
+                }
+
+                $pct = $totalMax > 0 ? (int) min(100, round(($totalLoad / $totalMax) * 100)) : 0;
+
+                return [
+                    'current_load_kg' => round($totalLoad, 2),
+                    'max_capacity_kg' => round($totalMax, 2),
+                    'percentage' => $pct,
+                ];
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('racks')) {
                 $totalLoad = (float) \Illuminate\Support\Facades\DB::table('racks')->sum('current_load_kg');
                 $totalMax = (float) \Illuminate\Support\Facades\DB::table('racks')->sum('max_capacity_kg');
                 $pct = $totalMax > 0 ? (int) min(100, round(($totalLoad / $totalMax) * 100)) : 0;
@@ -99,23 +149,57 @@
                     'max_capacity_kg' => round($totalMax, 2),
                     'percentage' => $pct,
                 ];
-            })()
-            : ['current_load_kg' => 0.0, 'max_capacity_kg' => 0.0, 'percentage' => 0]
-        );
+            }
+
+            return ['current_load_kg' => 0.0, 'max_capacity_kg' => 0.0, 'percentage' => 0];
+        })();
 
     $highLoadRacksCount = isset($sidebarPantauan['high_load_racks'])
         ? (int) $sidebarPantauan['high_load_racks']
-        : (
-            \Illuminate\Support\Facades\Schema::hasTable('racks')
-            ? \Illuminate\Support\Facades\DB::table('racks')->get()->filter(function (object $rack): bool {
-                $load = (float) ($rack->current_load_kg ?? 0);
-                $max = (float) ($rack->max_capacity_kg ?? 0);
-                $pct = $max > 0 ? ($load / $max) * 100 : 0;
+        : (function (): int {
+            if (\Illuminate\Support\Facades\Schema::hasTable('rak')) {
+                $pkCol = \Illuminate\Support\Facades\Schema::hasColumn('rak', 'id_rak') ? 'id_rak' : 'id';
+                $capCol = \Illuminate\Support\Facades\Schema::hasColumn('rak', 'kapasitas_kg') ? 'kapasitas_kg' : 'max_capacity_kg';
+                $loads = [];
 
-                return $pct > 80 || ($rack->status ?? '') === 'penuh';
-            })->count()
-            : 0
-        );
+                if (\Illuminate\Support\Facades\Schema::hasTable('penempatan_rak')) {
+                    $prRakFk = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'id_rak') ? 'id_rak' : 'rack_id';
+                    $prWeightCol = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'berat_kg') ? 'berat_kg' : 'weight_kg';
+                    $q = \Illuminate\Support\Facades\DB::table('penempatan_rak as pr')
+                        ->selectRaw('pr.'.$prRakFk.' as rak_id, SUM(pr.'.$prWeightCol.') as total_load');
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
+                        $q->whereNull('pr.keluar_rak_pada');
+                    }
+                    if (\Illuminate\Support\Facades\Schema::hasTable('cucian') && \Illuminate\Support\Facades\Schema::hasColumn('cucian', 'dihapus_pada')) {
+                        $prCucianFk = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'id_cucian') ? 'id_cucian' : 'cucian_id';
+                        $cucianPk = \Illuminate\Support\Facades\Schema::hasColumn('cucian', 'id_cucian') ? 'id_cucian' : 'id';
+                        $q->leftJoin('cucian as c', 'c.'.$cucianPk, '=', 'pr.'.$prCucianFk)->whereNull('c.dihapus_pada');
+                    }
+                    foreach ($q->groupBy('pr.'.$prRakFk)->get() as $row) {
+                        $loads[$row->rak_id] = (float) ($row->total_load ?? 0);
+                    }
+                }
+
+                return \Illuminate\Support\Facades\DB::table('rak')->get()->filter(function (object $rack) use ($pkCol, $capCol, $loads): bool {
+                    $load = $loads[$rack->{$pkCol}] ?? (float) ($rack->beban_saat_ini_kg ?? 0);
+                    $max = (float) ($rack->{$capCol} ?? 0);
+
+                    return $max > 0 && (($load / $max) * 100) > 80;
+                })->count();
+            }
+
+            if (\Illuminate\Support\Facades\Schema::hasTable('racks')) {
+                return \Illuminate\Support\Facades\DB::table('racks')->get()->filter(function (object $rack): bool {
+                    $load = (float) ($rack->current_load_kg ?? 0);
+                    $max = (float) ($rack->max_capacity_kg ?? 0);
+                    $pct = $max > 0 ? ($load / $max) * 100 : 0;
+
+                    return $pct > 80 || ($rack->status ?? '') === 'penuh';
+                })->count();
+            }
+
+            return 0;
+        })();
 
     $sidebarLoadPct = (int) ($sidebarCapacity['percentage'] ?? 0);
 @endphp
@@ -280,8 +364,8 @@
                                 data-nav-link
                                 data-dock-item
                                 data-dock-label="Laundry Storage"
-                                @if (request()->routeIs('laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
-                                class="sidebar-nav-item {{ request()->routeIs('laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                @if (request()->routeIs('cucian.*', 'laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
+                                class="sidebar-nav-item {{ request()->routeIs('cucian.*', 'laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                             >
                                 <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                     <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -299,8 +383,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Rack Inventory"
-                                    @if (request()->routeIs('racks.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('racks.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $racksUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('rak.*', 'racks.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('rak.*', 'racks.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $racksUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -317,8 +401,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Storage History"
-                                    @if (request()->routeIs('storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('histori.*', 'storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('histori.*', 'storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -335,8 +419,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Delete Approvals{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
-                                    @if (request()->routeIs('delete-requests.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('persetujuan-hapus.*', 'delete-requests.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('persetujuan-hapus.*', 'delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="relative flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -368,8 +452,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Services & Pricing"
-                                    @if (request()->routeIs('service-categories.*', 'services.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('service-categories.*', 'services.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $servicesUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('layanan.*', 'service-categories.*', 'services.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('layanan.*', 'service-categories.*', 'services.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $servicesUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -386,8 +470,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="User Management"
-                                    @if (request()->routeIs('users.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('users.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('users.*', 'akun.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('users.*', 'akun.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -406,8 +490,8 @@
                                     data-dock-item
                                     data-dock-label="Reports"
                                     title="Reports"
-                                    @if (request()->routeIs('reports.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('reports.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $reportsUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('laporan.*', 'reports.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('laporan.*', 'reports.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $reportsUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
