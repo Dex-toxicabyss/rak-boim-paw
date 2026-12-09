@@ -752,7 +752,7 @@
         font-weight: 700;
     }
 
-    /* Fluid Workspace: Floating Dark Hover Tooltip (#1D1D1F) */
+    /* Fluid Workspace: Floating Dark Hover Tooltip (#1D1D1F) — Tier 1 Traveling Geometry */
     .floating-dark-tooltip {
         position: fixed;
         z-index: 60;
@@ -769,6 +769,16 @@
         opacity: 0;
         visibility: hidden;
         transform: translateY(4px) scale(0.98);
+        transition:
+            opacity 140ms ease,
+            transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+            left 140ms cubic-bezier(0.22, 1, 0.36, 1),
+            top 140ms cubic-bezier(0.22, 1, 0.36, 1),
+            width 140ms cubic-bezier(0.22, 1, 0.36, 1),
+            visibility 140ms ease;
+    }
+
+    .floating-dark-tooltip.is-snapping {
         transition: opacity 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), visibility 140ms ease;
     }
 
@@ -776,6 +786,268 @@
         opacity: 1;
         visibility: visible;
         transform: translateY(0) scale(1);
+    }
+
+    /* =====================================================================
+       TRANSITIONS.DEV TIER 1 & TIER 3 MOTION PRIMITIVES (PURE CSS + JS)
+       ===================================================================== */
+
+    @keyframes t-error-shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-2px); }
+        40% { transform: translateX(2px); }
+        60% { transform: translateX(-2px); }
+        80% { transform: translateX(2px); }
+    }
+
+    .t-error-shake {
+        animation: t-error-shake 260ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    .glass-input.is-invalid {
+        border-color: rgba(215, 0, 21, 0.55) !important;
+        box-shadow: 0 0 0 3px rgba(215, 0, 21, 0.12), inset 0 1.5px 0 rgba(255, 255, 255, 0.9) !important;
+    }
+
+    .t-icon-swap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .t-icon-swap svg {
+        transition:
+            opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+            transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+            filter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t-icon-swap svg.is-hidden-icon {
+        position: absolute;
+        opacity: 0;
+        transform: scale(0.6) rotate(-18deg);
+        filter: blur(2px);
+        pointer-events: none;
+    }
+
+    .t-icon-swap svg.is-active-icon {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+        filter: blur(0px);
+    }
+
+    .t-checkbox {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 17px;
+        height: 17px;
+        border-radius: 6px;
+        border: 1px solid rgba(15, 23, 42, 0.22);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.55) 100%);
+        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.95), 0 1px 3px rgba(15, 23, 42, 0.08);
+        display: inline-grid;
+        place-items: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 180ms ease, border-color 180ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+    }
+
+    .t-checkbox::after {
+        content: "";
+        width: 9px;
+        height: 5px;
+        border-left: 1.75px solid #FFFFFF;
+        border-bottom: 1.75px solid #FFFFFF;
+        transform: translateY(-1px) rotate(-45deg) scale(0.4);
+        opacity: 0;
+        transition: opacity 180ms ease, transform 240ms cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    .t-checkbox:checked {
+        background: linear-gradient(180deg, #323236 0%, #1D1D1F 55%, #111113 100%);
+        border-color: rgba(29, 29, 31, 0.9);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 3px 8px -2px rgba(15, 23, 42, 0.28);
+    }
+
+    .t-checkbox:checked::after {
+        opacity: 1;
+        transform: translateY(-1px) rotate(-45deg) scale(1);
+    }
+
+    .t-checkbox:active {
+        transform: scale(0.92);
+    }
+
+    @keyframes t-check-draw {
+        from { stroke-dashoffset: 24; }
+        to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes t-toast-in {
+        from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .t-toast {
+        animation: t-toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .t-success-check {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        color: #15803D;
+    }
+
+    .t-success-check path {
+        stroke-dasharray: 24;
+        stroke-dashoffset: 24;
+        animation: t-check-draw 340ms cubic-bezier(0.19, 1, 0.22, 1) 90ms forwards;
+    }
+
+    .t-arrow-nudge .t-arrow-icon {
+        display: inline-block;
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t-arrow-nudge:hover .t-arrow-icon {
+        transform: translateX(3px);
+    }
+
+    @keyframes t-badge-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(215, 0, 21, 0.34); }
+        50% { box-shadow: 0 0 0 5px rgba(215, 0, 21, 0); }
+    }
+
+    .t-badge-pulse {
+        animation: t-badge-pulse 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .t-dropdown {
+        position: relative;
+    }
+
+    .t-dropdown-trigger .t-chevron {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t-dropdown-trigger[aria-expanded="true"] .t-chevron {
+        transform: rotate(180deg);
+    }
+
+    .t-dropdown-menu {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 10px);
+        min-width: 248px;
+        z-index: 70;
+        transform-origin: top right;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-6px) scale(0.96);
+        transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 160ms ease;
+    }
+
+    .t-dropdown-menu.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+    }
+
+    .t-dropdown-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.625rem;
+        width: 100%;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #1D1D1F;
+        transition: background-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t-dropdown-item:hover {
+        background: rgba(29, 29, 31, 0.06);
+    }
+
+    .t-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(15, 23, 42, 0.24);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 180ms ease, visibility 180ms ease;
+    }
+
+    .t-modal-backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .t-modal-panel {
+        width: 100%;
+        max-width: 28rem;
+        transform: translateY(10px) scale(0.95);
+        opacity: 0;
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+
+    .t-modal-backdrop.is-open .t-modal-panel {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+
+    .t-cmdk-panel {
+        max-width: 34rem;
+    }
+
+    .t-cmdk-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.625rem 0.75rem;
+        border-radius: 0.75rem;
+        text-align: left;
+        border: 1px solid transparent;
+        transition: background-color 120ms ease, border-color 120ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t-cmdk-item:hover,
+    .t-cmdk-item.is-selected {
+        background: rgba(29, 29, 31, 0.08);
+        border-color: rgba(255, 255, 255, 0.88);
+    }
+
+    .t-kbd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.45rem;
+        padding: 0.15rem 0.4rem;
+        font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1.2;
+        color: #52525B;
+        background: rgba(255, 255, 255, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.95);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
     /* Pure CSS Keyframes & Motion */
@@ -907,8 +1179,33 @@
     .btn-obsidian:active:not(:disabled),
     .btn-glass:hover:not(:disabled),
     .btn-glass:active:not(:disabled),
-    .sidebar-nav-item:active {
+    .sidebar-nav-item:active,
+    .t-checkbox:active,
+    .t-arrow-nudge:hover .t-arrow-icon {
         transform: none !important;
+    }
+
+    .t-error-shake,
+    .t-toast,
+    .t-badge-pulse,
+    .t-success-check path {
+        animation: none !important;
+    }
+
+    .t-success-check path {
+        stroke-dashoffset: 0 !important;
+    }
+
+    .floating-dark-tooltip,
+    .t-icon-swap svg,
+    .t-checkbox,
+    .t-checkbox::after,
+    .t-dropdown-trigger .t-chevron,
+    .t-dropdown-menu,
+    .t-modal-backdrop,
+    .t-modal-panel,
+    .t-cmdk-item {
+        transition: none !important;
     }
 
     .liquid-card,
