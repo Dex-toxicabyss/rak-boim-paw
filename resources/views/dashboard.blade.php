@@ -72,8 +72,9 @@
                 {{ $kpis['pending_delete'] }}
             </p>
             @if ($deleteReqUrl && $user->hasRole('pemilik', 'manajemen_gudang'))
-                <a href="{{ $deleteReqUrl }}" class="mt-2 text-xs font-semibold text-[#1D1D1F] hover:underline">
-                    Cashier requests &rarr;
+                <a href="{{ $deleteReqUrl }}" class="t-arrow-nudge mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1D1D1F] hover:underline">
+                    <span>Cashier requests</span>
+                    <span class="t-arrow-icon" aria-hidden="true">&rarr;</span>
                 </a>
             @else
                 <span class="mt-2 text-xs text-[#52525B]">Cashier delete requests</span>

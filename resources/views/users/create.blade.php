@@ -23,7 +23,7 @@
             </div>
 
             @if ($errors->any())
-                <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
+                <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
                     <span class="status-dot dot-danger mt-1"></span>
                     <span>{{ $errors->first() }}</span>
                 </div>
@@ -60,7 +60,7 @@
                         required
                         maxlength="100"
                         placeholder="staff@boimlaundry.test"
-                        class="glass-input w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-[#52525B]"
+                        class="glass-input {{ $errors->has('email') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-[#52525B]"
                     >
                 </div>
 
@@ -94,20 +94,20 @@
                             required
                             minlength="8"
                             placeholder="Minimum 8 characters"
-                            class="glass-input w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
+                            class="glass-input {{ $errors->has('password') ? 'is-invalid' : '' }} w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
                         >
                         <button
                             type="button"
                             data-toggle-password="create-password"
                             aria-label="Show password"
                             aria-pressed="false"
-                            class="absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
+                            class="t-icon-swap absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
                         >
-                            <svg data-eye-open class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <svg data-eye-open class="is-active-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
                                 <circle cx="12" cy="12" r="3" />
                             </svg>
-                            <svg data-eye-closed class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <svg data-eye-closed class="is-hidden-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
                                 <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
                                 <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />

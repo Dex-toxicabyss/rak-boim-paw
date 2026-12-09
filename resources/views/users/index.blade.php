@@ -161,7 +161,15 @@
                                                 Your Account
                                             </button>
                                         @else
-                                            <form action="{{ route('users.toggle-status', $userItem) }}" method="POST">
+                                            <form
+                                                action="{{ route('users.toggle-status', $userItem) }}"
+                                                method="POST"
+                                                data-confirm-toggle-form
+                                                data-next-action="{{ $userItem->is_active ? 'deactivate' : 'activate' }}"
+                                                data-user-name="{{ $userItem->name }}"
+                                                data-user-email="{{ $userItem->email }}"
+                                                data-user-role="{{ $userItem->roleLabel() }}"
+                                            >
                                                 @csrf
                                                 @method('PATCH')
                                                 <button
@@ -181,4 +189,66 @@
             </div>
         @endif
     </section>
+
+    {{-- Tier 3: Unified Liquid Glass Confirmation Modal (#confirm-status-modal) --}}
+    <div
+        id="confirm-status-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-status-title"
+        aria-hidden="true"
+        class="t-modal-backdrop"
+    >
+        <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+            <div class="flex items-start gap-3">
+                <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D70015]/30 font-mono text-sm font-bold text-[#D70015]" aria-hidden="true">
+                    !
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="confirm-status-title" data-confirm-title class="text-base font-bold tracking-tight text-[#1D1D1F]">
+                        Deactivate Staff Account?
+                    </h2>
+                    <p class="mt-0.5 text-[11px] font-medium text-[#52525B]">
+                        Account Access Guard &middot; Owner Confirmation
+                    </p>
+                </div>
+            </div>
+
+            <div class="liquid-inset mt-4 rounded-2xl p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span data-confirm-name class="truncate text-xs font-bold text-[#1D1D1F]">Staff Account</span>
+                    <span data-confirm-role class="obsidian-pill rounded-full px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-white uppercase">
+                        STAFF
+                    </span>
+                </div>
+                <p data-confirm-email class="mt-1 truncate font-mono text-[11px] text-[#52525B]"></p>
+                <div class="mt-2.5 flex items-center gap-2 text-xs">
+                    <span data-confirm-next-dot class="status-dot dot-danger"></span>
+                    <span data-confirm-next-label class="font-semibold text-[#B91C1C]">Inactive (Sign-in blocked)</span>
+                </div>
+            </div>
+
+            <p data-confirm-copy class="mt-3 text-xs leading-relaxed text-[#52525B]">
+                Deactivated accounts are immediately prevented from signing in across all sessions.
+            </p>
+
+            <div class="mt-5 flex items-center justify-end gap-2.5">
+                <button
+                    type="button"
+                    data-modal-close
+                    data-modal-autofocus
+                    class="btn-glass liquid-pill cursor-pointer px-4 py-2 text-xs font-semibold"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    data-confirm-submit-btn
+                    class="btn-obsidian cursor-pointer px-4 py-2 text-xs font-semibold"
+                >
+                    Confirm
+                </button>
+            </div>
+        </div>
+    </div>
 @endsection

@@ -242,14 +242,77 @@
                     </span>
                 </div>
 
-                {{-- Role & Identity Pill (Single User Identity Block) --}}
-                <div class="flex items-center gap-2.5">
-                    <span class="obsidian-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white">
-                        {{ $roleBadge }}
-                    </span>
-                    <span class="hidden text-xs font-semibold text-[#1D1D1F] sm:inline-block">
-                        {{ $user?->name ?? 'Guest' }}
-                    </span>
+                {{-- Tier 3: Tactile Account Dropdown Menu + Quick Command Pill (Single User Identity Block in Top Bar) --}}
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        data-cmdk-open
+                        aria-label="Open Command Palette"
+                        class="btn-glass liquid-pill hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#52525B] sm:inline-flex"
+                    >
+                        <span>Quick Jump</span>
+                        <kbd class="t-kbd">Ctrl+K</kbd>
+                    </button>
+
+                    <div class="t-dropdown" data-dropdown>
+                        <button
+                            type="button"
+                            data-dropdown-trigger
+                            aria-expanded="false"
+                            aria-haspopup="menu"
+                            aria-label="Account menu"
+                            class="t-dropdown-trigger liquid-pill flex cursor-pointer items-center gap-2 rounded-full py-1 pl-1.5 pr-2.5 transition"
+                        >
+                            <span class="obsidian-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white">
+                                {{ $roleBadge }}
+                            </span>
+                            <span class="hidden text-xs font-semibold text-[#1D1D1F] sm:inline-block">
+                                {{ $user?->name ?? 'Guest' }}
+                            </span>
+                            <svg class="t-chevron h-3.5 w-3.5 text-[#52525B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </button>
+
+                        <div
+                            data-dropdown-menu
+                            role="menu"
+                            aria-label="Account actions"
+                            class="t-dropdown-menu liquid-card glass-surface rounded-2xl p-2 shadow-xl"
+                        >
+                            <div class="mb-1.5 rounded-xl bg-[#1D1D1F]/[0.04] px-3 py-2">
+                                <p class="truncate text-xs font-bold text-[#1D1D1F]">{{ $user?->name ?? 'Guest' }}</p>
+                                <p class="truncate font-mono text-[10px] text-[#52525B]">{{ $user?->email ?? '' }}</p>
+                            </div>
+
+                            <div class="space-y-0.5">
+                                <button type="button" role="menuitem" data-cmdk-open class="t-dropdown-item cursor-pointer">
+                                    <span>Command Palette</span>
+                                    <kbd class="t-kbd">Ctrl+K</kbd>
+                                </button>
+                                <a href="{{ $dashboardUrl }}" role="menuitem" class="t-dropdown-item t-arrow-nudge">
+                                    <span>Dashboard Overview</span>
+                                    <span class="t-arrow-icon font-mono text-[10px] text-[#52525B]" aria-hidden="true">&rarr;</span>
+                                </a>
+                                @if ($user?->hasRole('pemilik') && $usersUrl !== '#')
+                                    <a href="{{ $usersUrl }}" role="menuitem" class="t-dropdown-item t-arrow-nudge">
+                                        <span>Manage Staff Accounts</span>
+                                        <span class="t-arrow-icon font-mono text-[10px] text-[#52525B]" aria-hidden="true">&rarr;</span>
+                                    </a>
+                                @endif
+                            </div>
+
+                            <div class="my-1.5 h-px bg-[#1D1D1F]/10"></div>
+
+                            <form action="{{ $logoutUrl }}" method="POST">
+                                @csrf
+                                <button type="submit" role="menuitem" class="t-dropdown-item cursor-pointer text-[#B91C1C] hover:bg-[#D70015]/8">
+                                    <span>Sign Out</span>
+                                    <span class="font-mono text-[10px]" aria-hidden="true">Esc</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -315,9 +378,14 @@
                                     placeholder="Search..."
                                     class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
                                 >
-                                <kbd class="shrink-0 rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#1D1D1F]">
+                                <button
+                                    type="button"
+                                    data-cmdk-open
+                                    aria-label="Open Command Palette"
+                                    class="shrink-0 cursor-pointer rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#1D1D1F] transition hover:bg-white"
+                                >
                                     Ctrl+K
-                                </kbd>
+                                </button>
                             </form>
 
                             <button
@@ -429,7 +497,7 @@
                                         </svg>
                                         @if ($pendingDeleteCount > 0)
                                             <span
-                                                class="sidebar-pending-dot absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
+                                                class="sidebar-pending-dot t-badge-pulse absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
                                                 aria-hidden="true"
                                             ></span>
                                         @endif
@@ -437,7 +505,7 @@
                                     <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-1 text-xs">
                                         <span class="truncate">Delete Approvals</span>
                                         @if ($pendingDeleteCount > 0)
-                                            <span class="sidebar-pending-count items-center justify-center rounded-full bg-[#D70015] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                                            <span class="sidebar-pending-count t-badge-pulse items-center justify-center rounded-full bg-[#D70015] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
                                                 {{ $pendingDeleteCount }}
                                             </span>
                                         @endif
@@ -567,7 +635,7 @@
                         </div>
 
                         <div class="border-t border-[#1D1D1F]/10 pt-2.5">
-                            <form action="{{ $logoutUrl }}" method="POST">
+                            <form id="global-logout-form" action="{{ $logoutUrl }}" method="POST">
                                 @csrf
                                 <button
                                     type="submit"
@@ -592,14 +660,16 @@
                 {{-- Main Workspace --}}
                 <main class="min-w-0 flex-1 space-y-5">
                     @if (session('success') || session('status'))
-                        <div role="status" class="liquid-card glass-surface animate-glass-in flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-[#1D1D1F]">
-                            <span class="status-dot dot-success"></span>
+                        <div role="status" class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+                            <svg class="t-success-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 13l4 4L19 7" />
+                            </svg>
                             <span>{{ session('success') ?? session('status') }}</span>
                         </div>
                     @endif
 
                     @if (session('error'))
-                        <div role="alert" class="liquid-card glass-surface animate-glass-in flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+                        <div role="alert" data-error-shake class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl border border-[#D70015]/25 px-4 py-3 text-xs font-medium text-[#1D1D1F]">
                             <span class="status-dot dot-danger"></span>
                             <span>{{ session('error') }}</span>
                         </div>
@@ -611,8 +681,242 @@
         </div>
     </div>
 
-    {{-- Floating Dark Tooltips (outside container overflow) --}}
-    <div id="dock-tooltip" role="tooltip" class="floating-dark-tooltip hidden font-medium" aria-hidden="true"></div>
-    <div id="workspace-hover-tooltip" role="tooltip" class="floating-dark-tooltip hidden font-mono" aria-hidden="true"></div>
+    {{-- Tier 3: Global Command Palette (Ctrl+K) --}}
+    <div
+        id="cmdk-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cmdk-title"
+        aria-hidden="true"
+        class="t-modal-backdrop"
+    >
+        <div class="t-modal-panel t-cmdk-panel liquid-card glass-surface rounded-[22px] p-4 sm:p-5">
+            <h2 id="cmdk-title" class="sr-only">Command Palette</h2>
+
+            <div class="liquid-pill flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
+                <span class="obsidian-pill rounded-md px-2 py-0.5 font-mono text-[10px] font-bold text-white">Ctrl+K</span>
+                <input
+                    id="cmdk-search-input"
+                    type="search"
+                    data-modal-autofocus
+                    autocomplete="off"
+                    placeholder="Jump to module, user management, or action..."
+                    class="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
+                >
+                <button
+                    type="button"
+                    data-modal-close
+                    aria-label="Close command palette"
+                    class="t-kbd cursor-pointer hover:text-[#1D1D1F]"
+                >
+                    Esc
+                </button>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between px-1">
+                <span class="font-mono text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">Quick Navigation</span>
+                <span class="font-mono text-[10px] text-[#52525B]">{{ $roleBadge }}</span>
+            </div>
+
+            <div id="cmdk-list" class="mt-2 max-h-72 space-y-1 overflow-y-auto pr-0.5">
+                <button
+                    type="button"
+                    data-cmdk-item
+                    data-cmdk-label="Dashboard Overview"
+                    data-cmdk-keywords="home kpi racks active laundry monitor"
+                    data-cmdk-href="{{ $dashboardUrl }}"
+                    class="t-cmdk-item is-selected cursor-pointer"
+                >
+                    <div>
+                        <p class="text-xs font-semibold text-[#1D1D1F]">Dashboard Overview</p>
+                        <p class="text-[11px] text-[#52525B]">Warehouse KPIs, rack load monitor &amp; active receipts</p>
+                    </div>
+                    <kbd class="t-kbd">G D</kbd>
+                </button>
+
+                @if ($gudangUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Laundry Storage"
+                        data-cmdk-keywords="cucian receipts orders pickup payment"
+                        data-cmdk-href="{{ $gudangUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Laundry Storage</p>
+                            <p class="text-[11px] text-[#52525B]">Manage receipts, payments, pickup verification &amp; requests</p>
+                        </div>
+                        <kbd class="t-kbd">G L</kbd>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik', 'manajemen_gudang') && $racksUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Rack Inventory"
+                        data-cmdk-keywords="rak warehouse capacity bins load"
+                        data-cmdk-href="{{ $racksUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Rack Inventory</p>
+                            <p class="text-[11px] text-[#52525B]">Inspect rack capacities, active status &amp; loads</p>
+                        </div>
+                        <kbd class="t-kbd">G R</kbd>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik', 'manajemen_gudang') && $historyUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Storage History"
+                        data-cmdk-keywords="histori log rack transfer in out audit"
+                        data-cmdk-href="{{ $historyUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Storage History</p>
+                            <p class="text-[11px] text-[#52525B]">Chronological Rack In, Transfer &amp; Rack Out trail</p>
+                        </div>
+                        <kbd class="t-kbd">G H</kbd>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik', 'manajemen_gudang') && $deleteReqUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Delete Approvals"
+                        data-cmdk-keywords="approve reject soft delete pending queue"
+                        data-cmdk-href="{{ $deleteReqUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Delete Approvals</p>
+                            <p class="text-[11px] text-[#52525B]">Review cashier deletion requests ({{ $pendingDeleteCount }} pending)</p>
+                        </div>
+                        <span class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1D1D1F]">
+                            <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger t-badge-pulse' : 'dot-success' }}"></span>
+                            <span>{{ $pendingDeleteCount }} Pending</span>
+                        </span>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik') && $servicesUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Services &amp; Pricing"
+                        data-cmdk-keywords="layanan catalog tariff kg item express"
+                        data-cmdk-href="{{ $servicesUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Services &amp; Pricing</p>
+                            <p class="text-[11px] text-[#52525B]">Manage official laundry service catalog and rates</p>
+                        </div>
+                        <kbd class="t-kbd">G S</kbd>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik') && $usersUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="User Management"
+                        data-cmdk-keywords="akun staff owner warehouse cashier accounts roles"
+                        data-cmdk-href="{{ $usersUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">User Management</p>
+                            <p class="text-[11px] text-[#52525B]">Manage Owner, Warehouse Manager, and Cashier accounts</p>
+                        </div>
+                        <kbd class="t-kbd">G U</kbd>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik') && \Illuminate\Support\Facades\Route::has('users.create'))
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Add Staff Account"
+                        data-cmdk-keywords="create new user staff cashier warehouse"
+                        data-cmdk-href="{{ route('users.create') }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Add Staff Account</p>
+                            <p class="text-[11px] text-[#52525B]">Create a new Warehouse Manager or Cashier account</p>
+                        </div>
+                        <kbd class="t-kbd">+ Staff</kbd>
+                    </button>
+                @endif
+
+                @if ($user?->hasRole('pemilik') && $reportsUrl !== '#')
+                    <button
+                        type="button"
+                        data-cmdk-item
+                        data-cmdk-label="Reports &amp; Export"
+                        data-cmdk-keywords="laporan revenue audit export"
+                        data-cmdk-href="{{ $reportsUrl }}"
+                        class="t-cmdk-item cursor-pointer"
+                    >
+                        <div>
+                            <p class="text-xs font-semibold text-[#1D1D1F]">Reports</p>
+                            <p class="text-[11px] text-[#52525B]">Warehouse metrics and transaction exports</p>
+                        </div>
+                        <kbd class="t-kbd">G P</kbd>
+                    </button>
+                @endif
+
+                <button
+                    type="button"
+                    data-cmdk-item
+                    data-cmdk-label="Toggle Sidebar Width"
+                    data-cmdk-keywords="expand collapse sidebar dock"
+                    data-cmdk-action="toggle-sidebar"
+                    class="t-cmdk-item cursor-pointer"
+                >
+                    <div>
+                        <p class="text-xs font-semibold text-[#1D1D1F]">Toggle Sidebar Width</p>
+                        <p class="text-[11px] text-[#52525B]">Switch between 72px dock mode and 252px expanded view</p>
+                    </div>
+                    <kbd class="t-kbd">Ctrl+B</kbd>
+                </button>
+
+                <button
+                    type="button"
+                    data-cmdk-item
+                    data-cmdk-label="Sign Out"
+                    data-cmdk-keywords="logout exit end session"
+                    data-cmdk-action="logout"
+                    class="t-cmdk-item cursor-pointer"
+                >
+                    <div>
+                        <p class="text-xs font-semibold text-[#B91C1C]">Sign Out</p>
+                        <p class="text-[11px] text-[#52525B]">End active session and return to login screen</p>
+                    </div>
+                    <kbd class="t-kbd">Exit</kbd>
+                </button>
+            </div>
+
+            <div id="cmdk-empty" class="hidden py-6 text-center text-xs font-medium text-[#52525B]">
+                No matching modules or actions found.
+            </div>
+
+            <div class="mt-3 flex items-center justify-between border-t border-[#1D1D1F]/10 pt-2.5 font-mono text-[10px] text-[#52525B]">
+                <span>↑↓ Navigate · Enter Open · Esc Close</span>
+                <span class="font-semibold text-[#1D1D1F]">Rak Boim Command Palette</span>
+            </div>
+        </div>
+    </div>
+
+    {{-- Floating Dark Tooltips (outside container overflow — Tier 1 Traveling Geometry) --}}
+    <div id="dock-tooltip" role="tooltip" class="floating-dark-tooltip font-medium" aria-hidden="true"></div>
+    <div id="workspace-hover-tooltip" role="tooltip" class="floating-dark-tooltip font-mono" aria-hidden="true"></div>
 </body>
 </html>
