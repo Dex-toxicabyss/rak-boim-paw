@@ -138,11 +138,32 @@
             inset 2px 0 3px rgba(255, 255, 255, 0.65);
     }
 
+    /* Shared Dynamic Cursor Specular Glint tokens */
+    .liquid-card,
+    .glass-surface,
+    .liquid-chrome,
+    .glass-topbar,
+    .glass-sidebar-clear {
+        --mx: 50%;
+        --my: 0%;
+        --glint-opacity: 0;
+    }
+
+    .liquid-card:hover,
+    .glass-surface:hover,
+    .liquid-chrome:hover,
+    .glass-topbar:hover,
+    .glass-sidebar-clear:hover {
+        --glint-opacity: 1;
+    }
+
     /* Tier 2: Sidebar & Top Bar (.liquid-chrome — NOTE: do not set position: relative here) */
     .liquid-chrome,
     .glass-topbar,
     .glass-sidebar-clear {
-        background: linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.16) 52%, rgba(255, 255, 255, 0.30) 100%);
+        background:
+            radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(0.32 * var(--glint-opacity, 0))), transparent 62%),
+            linear-gradient(155deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.16) 52%, rgba(255, 255, 255, 0.30) 100%);
         backdrop-filter: blur(18px) saturate(200%);
         -webkit-backdrop-filter: blur(18px) saturate(200%);
         border: 1.25px solid rgba(255, 255, 255, 0.80);
@@ -160,7 +181,9 @@
     .glass-surface {
         position: relative;
         overflow: hidden;
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.26) 52%, rgba(255, 255, 255, 0.44) 100%);
+        background:
+            radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(0.32 * var(--glint-opacity, 0))), transparent 62%),
+            linear-gradient(145deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.26) 52%, rgba(255, 255, 255, 0.44) 100%);
         backdrop-filter: blur(14px) saturate(190%);
         -webkit-backdrop-filter: blur(14px) saturate(190%);
         border: 0;
@@ -886,5 +909,18 @@
     .btn-glass:active:not(:disabled),
     .sidebar-nav-item:active {
         transform: none !important;
+    }
+
+    .liquid-card,
+    .glass-surface,
+    .liquid-chrome,
+    .glass-topbar,
+    .glass-sidebar-clear,
+    .liquid-card:hover,
+    .glass-surface:hover,
+    .liquid-chrome:hover,
+    .glass-topbar:hover,
+    .glass-sidebar-clear:hover {
+        --glint-opacity: 0 !important;
     }
 }

@@ -463,4 +463,25 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = url;
         }
     });
+
+    // 10. Dynamic Cursor Specular Glint (--mx / --my) on .liquid-card & .liquid-chrome
+    if (!prefersReducedMotion) {
+        document.querySelectorAll('.liquid-card, .glass-surface, .liquid-chrome').forEach((surface) => {
+            surface.addEventListener('pointermove', (event) => {
+                const rect = surface.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) {
+                    return;
+                }
+                const mx = (((event.clientX - rect.left) / rect.width) * 100).toFixed(2);
+                const my = (((event.clientY - rect.top) / rect.height) * 100).toFixed(2);
+                surface.style.setProperty('--mx', `${mx}%`);
+                surface.style.setProperty('--my', `${my}%`);
+                surface.style.setProperty('--glint-opacity', '1');
+            });
+
+            surface.addEventListener('pointerleave', () => {
+                surface.style.setProperty('--glint-opacity', '0');
+            });
+        });
+    }
 });
