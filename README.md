@@ -8,14 +8,14 @@
 
 <p align="center">
   <strong>Sistem Informasi Manajemen Penyimpanan Rak &amp; Pelacakan Cucian Berbasis Kode Lacak</strong><br>
-  <sub>Mr. Boim Laundry &middot; Apple Titanium Monochrome Glass UI &middot; S1 Sistem Informasi Telkom University Jakarta</sub>
+  <sub>Mr. Boim Laundry &middot; True Monochrome Apple Liquid Glass UI &middot; S1 Sistem Informasi Telkom University Jakarta</sub>
 </p>
 
 <p align="center">
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-1D1D1F?style=flat-square&logo=laravel&logoColor=FF2D20" alt="Laravel 13"></a>
   <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.3+-1D1D1F?style=flat-square&logo=php&logoColor=white" alt="PHP 8.3+"></a>
   <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_v4-Vite_8-1D1D1F?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS v4 + Vite 8"></a>
-  <a href="tests/Feature/AuthAndUserManagementTest.php"><img src="https://img.shields.io/badge/PHPUnit-8_passed_(107_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 8 passed"></a>
+  <a href="tests/Feature/AuthAndUserManagementTest.php"><img src="https://img.shields.io/badge/PHPUnit-12_passed_(262_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 12 passed"></a>
   <a href="https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474"><img src="https://img.shields.io/badge/Figma-Prototype_V2-1D1D1F?style=flat-square&logo=figma&logoColor=white" alt="Figma Prototype V2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D1D1F?style=flat-square" alt="License: MIT"></a>
 </p>
@@ -34,7 +34,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/images/brand/readme-hero-3d-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="public/images/brand/readme-hero-3d-light.svg">
-    <img src="public/images/brand/readme-hero-3d-light.svg" alt="Rak Boim — 3D Isometric Titanium Monochrome Glass Preview" width="100%">
+    <img src="public/images/brand/readme-hero-3d-light.svg" alt="Rak Boim — True Monochrome Apple Liquid Glass 3D Preview" width="100%">
   </picture>
 </p>
 
@@ -46,7 +46,7 @@
 
 > [!NOTE]
 > **Tugas Besar Pengembangan Aplikasi Website (PAW)** — Program Studi S1 Sistem Informasi, Telkom University Kampus Jakarta (2026).  
-> Desain antarmuka mengacu pada [Figma Prototype V2 — Apple Titanium Monochrome Glass](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474).
+> Desain antarmuka mengikuti [Figma Prototype V2 — True Monochrome Apple Liquid Glass](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474) dengan **100% English UI** pada antarmuka web (dokumentasi proyek berbahasa Indonesia sesuai laporan PAW).
 
 ---
 
@@ -102,42 +102,46 @@ flowchart LR
   <tr>
     <td width="50%" valign="top">
       <strong>Auth, RBAC &amp; Self-Protection</strong><br>
-      Login Bcrypt dengan validasi <code>is_active</code>, proteksi <code>role:*</code> di <a href="bootstrap/app.php">bootstrap/app.php</a>, halaman khusus <code>HTTP 403</code>, serta <em>Self-Protection Guard</em> yang mencegah Pemilik menonaktifkan atau menurunkan peran akunnya sendiri (<code>Akun Anda</code> <em>disabled</em>).
+      Login Bcrypt dengan validasi <code>is_active</code>, pembatasan percobaan login (<code>throttle:6,1</code> &rarr; <code>HTTP 429</code>), proteksi <code>role:*</code> di <a href="bootstrap/app.php">bootstrap/app.php</a>, halaman khusus <code>HTTP 403</code>, <em>Self-Protection Guard</em> (<code>Your Account</code> <em>disabled</em>), serta modal konfirmasi kaca (<code>#confirm-status-modal</code>).
     </td>
     <td width="50%" valign="top">
-      <strong>Dashboard Bento &amp; Monitor Rak</strong><br>
-      Query defensif berbasis <code>Schema::hasTable</code> / <code>Schema::hasColumn</code>, 4 kartu KPI (<code>1</code> Smoked Obsidian + <code>3</code> Glass Cards), batang vertikal <strong>Monitor Beban Rak</strong> CSS murni tanpa Chart.js (slot <code>0%</code> tampil kosong bersih), dan tabel cucian aktif.
+      <strong>Dashboard Bento, Fluid Workspace &amp; Monitor Rak</strong><br>
+      Query defensif berbasis <code>Schema::hasTable</code> / <code>Schema::hasColumn</code> (mendukung skema ERD Final 7 tabel maupun kompatibilitas legacy), 4 kartu KPI Liquid Glass seragam (<code>data-countup</code>), <strong>6 batang horizontal Monitor Beban Rak</strong> CSS murni tanpa Chart.js (slot <code>0%</code> tampil kosong bersih), switcher <strong><code>List | Board</code></strong>, dan traveling dark hover tooltip.
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>Manajemen Rak &amp; Transaksi Gudang</strong><br>
-      Pemantauan beban simpan (<code>current_load_kg</code> vs <code>max_capacity_kg</code>), sinkronisasi status <code>tersedia</code> / <code>penuh</code> / <code>perbaikan</code>, nota berbasis <code>RB-*</code> &amp; <code>TRK-*</code>, serta alur pengajuan dan verifikasi penghapusan data.
+      <strong>Sidebar Interaktif, Command Palette &amp; Gudang</strong><br>
+      Single-panel collapsible sidebar (<code>72px &harr; 252px</code>) dengan <em>Dock Magnification Wave</em>, Top Bar Account Dropdown, <strong>Global Command Palette (<code>Ctrl+K</code>)</strong> sesuai peran, pemantauan kapasitas rak (<code>RAK-01..06</code>), nota <code>RB-*</code> &amp; <code>TRK-*</code>, serta alur persetujuan hapus.
     </td>
     <td width="50%" valign="top">
-      <strong>Apple Titanium Monochrome Glass UI</strong><br>
-      Tailwind CSS v4 + Vite 8 + Vanilla JS ringan. Disiplin 92% monokrom Obsidian <code>#1D1D1F</code> pada kanvas Titanium <code>#D6D8DC</code>, titik status semantik <code>6px</code> (<code>#15803D</code>, <code>#D97706</code>, <code>#D70015</code>), logo SVG <em>Boim Unit v3</em>, dan font lokal <code>Plus Jakarta Sans</code> + <code>JetBrains Mono</code>.
+      <strong>True Monochrome Apple Liquid Glass UI</strong><br>
+      Tailwind CSS v4 + Vite 8 + Pure CSS &amp; Vanilla JS ringan (tanpa React/Framer Motion/Chart.js; menghormati <code>prefers-reduced-motion</code>). Disiplin 95% monokrom Obsidian <code>#1D1D1F</code> pada studio chrome wave backdrop (<code>#DCE2EA &rarr; #F4F7FA &rarr; #CFD7E2</code>) + micro dot-grid <code>24px</code>, Fresnel rim, cursor specular glint, logo SVG bermata pil vertikal (<code>| |</code>), dan font lokal <code>Plus Jakarta Sans</code> + <code>JetBrains Mono</code> (100% English UI).
     </td>
   </tr>
 </table>
 
 <details>
-<summary><strong>Lihat Skema Database Inti &amp; Aset Desain</strong></summary>
+<summary><strong>Lihat Skema Database Inti &amp; Struktur Zona</strong></summary>
 
-#### Skema Database Inti
+#### Skema Database Inti (ERD Final 7 Tabel &amp; Kompatibilitas)
 
 | Tabel | Kategori | Fungsi Utama |
 | :--- | :--- | :--- |
-| `users` | Master | Akun pengguna (`role`: `pemilik`, `manajemen_gudang`, `kasir`) dan status `is_active` |
-| `racks` | Master | Slot rak gudang (`RAK-01..06`), kapasitas maksimal (Kg), beban aktif, dan status |
-| `service_categories` / `services` | Master | Katalog layanan & tarif (kiloan, *express*, dan satuan) |
-| `laundry_items` / `laundry_storages` | Transaksi | Nota cucian, pelanggan, kode lacak (`TRK-*`), relasi rak & layanan, total biaya, dan status |
-| `delete_requests` / `storage_logs` | Audit & Log | Pengajuan hapus dari Kasir, persetujuan Manajemen/Pemilik, dan riwayat perpindahan rak |
+| `users` | Master | Akun pengguna aktif repo (`role`: `pemilik`, `manajemen_gudang`, `kasir`) &amp; status `is_active` |
+| `rak` / `racks` | Master | Slot rak gudang (`RAK-01..06`), kapasitas maksimal (Kg), beban aktif, dan status |
+| `layanan` / `service_categories` | Master | Katalog layanan &amp; tarif (kiloan, *express*, dan satuan) |
+| `cucian` &amp; `detail_cucian` *(atau `laundry_items`)* | Transaksi | Nota cucian (`RB-*`), pelanggan, kode lacak (`TRK-*`), status bayar, soft delete (`dihapus_pada`), &amp; rincian layanan |
+| `penempatan_rak` &amp; `permintaan_hapus` *(atau `delete_requests` / `storage_logs`)* | Gudang &amp; Audit | Penempatan rak aktif (`keluar_rak_pada IS NULL`), riwayat perpindahan rak, &amp; antrean verifikasi hapus |
+
+#### Zona Routing &amp; Slot View
+- Pembagian 5 blok zona di [`routes/web.php`](routes/web.php): **Zona Raffata** (`/`, `/login`, `/logout`, `/dashboard`, `/users`), **Zona Syahdan**, **Zona Dyandra**, **Zona Adhwa**, dan **Zona Jefri** (semua link lintas modul memakai guard `Route::has(...)`).
+- Slot view siap merge: `auth/`, `layouts/`, `users/`, `racks/`, `laundry-storages/`, `deletion-requests/`, `service-categories/`, `storage-logs/`, `reports/`, dan `public/`.
 
 #### Aset Identitas Visual
 - Komponen logo Blade: [`resources/views/components/brand-logo.blade.php`](resources/views/components/brand-logo.blade.php)
 - Favicon vektor *evenodd*: [`public/favicon.svg`](public/favicon.svg)
-- Prototype UI: [Figma — Glassy Dashboard V2](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474)
+- Prototype UI: [Figma — True Monochrome Apple Liquid Glass](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474)
 
 </details>
 
@@ -165,7 +169,8 @@ npm install && npm run build
 cp .env.example .env
 php artisan key:generate
 
-# 4. Migrasi & isi data demo (SQLite default langsung siap pakai)
+# 4. Buat berkas SQLite kosong (di PowerShell: New-Item -ItemType File -Force database/database.sqlite), lalu migrasi & seed
+touch database/database.sqlite
 php artisan migrate:fresh --seed
 
 # 5. Jalankan server lokal
@@ -188,6 +193,7 @@ Seluruh akun di-seed secara *idempotent* lewat [`database/seeders/DatabaseSeeder
 | **Pemilik** | `pemilik@boimlaundry.test` | `password123` | Akses penuh termasuk `/users`, Master Data, Approval Hapus, & Laporan |
 | **Manajemen Gudang** | `gudang@boimlaundry.test` | `password123` | Dashboard, Master Rak, Pindah Rak, Histori, Approval (`/users` -> `403`) |
 | **Kasir** | `kasir@boimlaundry.test` | `password123` | Dashboard, transaksi cucian harian, & ajuan hapus (`/users` -> `403`) |
+| **Nonaktif (Uji Blokir)** | `nonaktif@boimlaundry.test` | `password123` | Akun kasir berstatus `is_active = false` untuk uji penolakan login |
 
 ---
 
@@ -200,14 +206,15 @@ php artisan test
 ```
 
 <details>
-<summary><strong>Detail Cakupan Test Suite — 8 tests, 107 assertions (PASS)</strong></summary>
+<summary><strong>Detail Cakupan Test Suite — 12 tests, 262 assertions (PASS)</strong></summary>
 
-1. Idempotensi `DatabaseSeeder` & login sukses untuk 3 peran aktif (`pemilik`, `manajemen_gudang`, `kasir`) -> redirect `/dashboard`.
-2. Penolakan login untuk kata sandi salah, akun nonaktif (`is_active = false`), serta pemutusan sesi otomatis oleh `RoleCheck`.
-3. Proteksi `HTTP 403 Forbidden` pada seluruh route `/users*` untuk `kasir` dan `manajemen_gudang`.
+1. Idempotensi `DatabaseSeeder` (4 akun), redirect `/` sesuai status login, & login sukses 3 peran aktif ke `/dashboard`.
+2. Penolakan login untuk kata sandi salah, akun nonaktif (`nonaktif@boimlaundry.test`), pemutusan sesi otomatis oleh `RoleCheck`, serta pembatasan percobaan login `HTTP 429`.
+3. Proteksi `HTTP 403 Forbidden` pada seluruh route `/users*` untuk `kasir` dan `manajemen_gudang`, plus normalisasi duplikat email uppercase.
 4. Alur penuh Pemilik menambah akun staf, mengubah peran tanpa wajib ganti sandi, lalu menonaktifkan akun staf hingga gagal login kembali.
-5. **Self-Protection Guard:** penolakan menonaktifkan/menurunkan peran akun Pemilik sendiri + verifikasi label tombol *disabled* `Akun Anda`.
-6. Verifikasi Dashboard mode defensif (saat tabel modul lain belum terpasang) maupun saat tabel transaksi & rak terisi (`0%` bar kosong bersih).
+5. **Self-Protection Guard:** penolakan menonaktifkan/menurunkan peran akun Pemilik sendiri + verifikasi label tombol *disabled* `Your Account`.
+6. Verifikasi Dashboard mode defensif, kompatibilitas tabel legacy (`racks`, `laundry_items`) maupun **ERD Final 7 tabel** (`cucian`, `rak`, `penempatan_rak`, `permintaan_hapus` + soft-delete `dihapus_pada`), dan clean `0%` horizontal rack bars.
+7. Verifikasi desain Liquid Glass, collapsible sidebar tanpa duplikasi profil, serta elemen motion Tier 1 & Tier 3 (`t-icon-swap`, `t-checkbox`, `data-error-shake`, Top Bar dropdown, `#cmdk-modal`, & `#confirm-status-modal`).
 
 </details>
 
@@ -217,11 +224,11 @@ php artisan test
 
 | Anggota | Branch Git | Tanggung Jawab Modul | Status |
 | :--- | :--- | :--- | :--- |
-| **Raffata** | `feature/raffata-auth-dashboard` | UI Design System & Logo SVG, Shared Layouts, Demo Seeder, Auth (`RoleCheck` 403), Dashboard Bento, & `/users` | Merged ke `main` |
-| **Syahdan** | `feature/syahdan-racks-ui` | Master Rak (`/racks`) & Halaman Lacak Publik (`/cek-cucian`) | Dalam pengembangan |
-| **Dyandra** | `feature/dyandra-storages` | Transaksi Inti (`laundry_storages`), Pembayaran, Serah Terima, & Ajukan Hapus | Dalam pengembangan |
-| **Adhwa** | `feature/adhwa-services-seeder` | Master Layanan & Tarif (`service_categories`) & Verifikasi/Eksekusi Hapus | Dalam pengembangan |
-| **Jefri** | `feature/jefri-logs-reports` | Penempatan/Pindah Rak, Histori (`storage_logs`), & Laporan/Ekspor | Dalam pengembangan |
+| **Raffata** | `feature/raffata-auth-dashboard` | Design System Liquid Glass & Logo SVG, Layouts, Seeder, Auth (`RoleCheck` 403), Dashboard, & `/users` | Merged ke `main` |
+| **Syahdan** | `feature/syahdan-racks` | Master Rak (`/rak`) & Halaman Lacak Publik (`/cek-cucian`) | Dalam pengembangan |
+| **Dyandra** | `feature/dyandra-storages` | Transaksi Inti (`cucian`), Pembayaran, Serah Terima, & Ajukan Hapus | Dalam pengembangan |
+| **Adhwa** | `feature/adhwa-services` | Master Layanan & Tarif (`layanan`) & Verifikasi/Eksekusi Hapus (`deletion-requests/`) | Dalam pengembangan |
+| **Jefri** | `feature/jefri-reports` | Penempatan/Pindah Rak (`penempatan_rak`), Histori Rak, & Laporan/Ekspor | Dalam pengembangan |
 
 <details>
 <summary><strong>Panduan Singkat Kontribusi &amp; Rollback Git</strong></summary>

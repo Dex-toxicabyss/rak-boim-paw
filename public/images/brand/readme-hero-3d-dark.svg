@@ -108,7 +108,7 @@
       <text x="0" y="90" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F4F4F5">Manajemen Slot Rak &amp; Pelacakan</text>
       <text x="0" y="112" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#F4F4F5">Cucian Real-Time Berbasis RBAC</text>
 
-      <text x="0" y="142" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#A1A1AA">Apple Titanium Monochrome Glass UI</text>
+      <text x="0" y="142" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#A1A1AA">True Monochrome Apple Liquid Glass UI</text>
       <text x="0" y="160" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif" font-size="12" fill="#A1A1AA">Laravel 13 · Tailwind v4 · Offline-Ready</text>
 
       <!-- 3 Status Pills -->
@@ -217,8 +217,8 @@
         <rect x="0" y="0" width="204" height="50" rx="14" fill="#1C1E24" stroke="#3F3F46" stroke-width="1.2"/>
         <rect x="0" y="0" width="204" height="50" rx="14" fill="url(#glassOverlay)"/>
         <circle cx="15" cy="18" r="3.4" fill="#15803D"/>
-        <text x="25" y="21.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#F4F4F5">PHPUnit · 8/8 PASS</text>
-        <text x="15" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#A1A1AA">107 assertions · RBAC OK</text>
+        <text x="25" y="21.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#F4F4F5">PHPUnit · 12/12 PASS</text>
+        <text x="15" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#A1A1AA">262 assertions · RBAC OK</text>
       </g>
     </g>
 
