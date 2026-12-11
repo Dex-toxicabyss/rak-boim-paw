@@ -8,6 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -673,5 +674,104 @@ class AuthAndUserManagementTest extends TestCase
         $usersEdit = $this->actingAs($pemilik)->get(route('users.edit', $kasir));
         $usersEdit->assertOk();
         $usersEdit->assertSee('t-icon-swap', false);
+    }
+
+    public function test_sidebar_and_dashboard_support_teammate_route_aliases_and_contract_columns(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
+
+        Route::get('/cek-cucian', fn () => 'public')->name('public.tracking');
+        Route::get('/racks', fn () => 'racks')->name('racks.index');
+        Route::get('/services', fn () => 'services')->name('services.index');
+        Route::get('/laundries', fn () => 'laundries')->name('laundries.index');
+        Route::get('/laundries/{id}', fn () => 'laundry-show')->name('laundries.show');
+        Route::get('/storages', fn () => 'storages')->name('storages.index');
+        Route::get('/deletions', fn () => 'deletions')->name('deletions.index');
+        Route::get('/reports', fn () => 'reports')->name('reports.index');
+        Route::getRoutes()->refreshNameLookups();
+
+        Schema::create('rak', function (Blueprint $table): void {
+            $table->bigIncrements('id_rak');
+            $table->string('kode_rak')->unique();
+            $table->decimal('kapasitas_kg', 8, 2)->default(20);
+            $table->boolean('aktif')->default(true);
+        });
+
+        Schema::create('layanan', function (Blueprint $table): void {
+            $table->bigIncrements('id_layanan');
+            $table->string('nama_layanan');
+            $table->string('satuan')->default('kg');
+        });
+
+        Schema::create('cucian', function (Blueprint $table): void {
+            $table->bigIncrements('id_cucian');
+            $table->string('nomor_nota')->unique();
+            $table->string('nama_pelanggan');
+            $table->string('kode_lacak')->nullable();
+            $table->string('status_cucian')->default('Diproses');
+            $table->string('status_bayar')->default('Belum Lunas');
+            $table->timestamp('dihapus_pada')->nullable();
+        });
+
+        Schema::create('detail_cucian', function (Blueprint $table): void {
+            $table->bigIncrements('id_detail_cucian');
+            $table->unsignedBigInteger('id_cucian');
+            $table->unsignedBigInteger('id_layanan');
+            $table->decimal('jumlah_layanan', 8, 2)->default(3.5);
+        });
+
+        Schema::create('permintaan_hapus', function (Blueprint $table): void {
+            $table->bigIncrements('id_permintaan');
+            $table->unsignedBigInteger('id_cucian');
+            $table->string('status_permintaan')->default('Menunggu Verifikasi');
+        });
+
+        try {
+            $layananId = DB::table('layanan')->insertGetId([
+                'nama_layanan' => 'Express Wash',
+                'satuan' => 'kg',
+            ]);
+            $cucianId = DB::table('cucian')->insertGetId([
+                'nomor_nota' => 'RB-201',
+                'nama_pelanggan' => 'Citra Lestari',
+                'kode_lacak' => 'TRK-201Z',
+                'status_cucian' => 'Siap Diambil',
+                'status_bayar' => 'Lunas',
+                'dihapus_pada' => null,
+            ]);
+            DB::table('detail_cucian')->insert([
+                'id_cucian' => $cucianId,
+                'id_layanan' => $layananId,
+                'jumlah_layanan' => 3.5,
+            ]);
+            DB::table('permintaan_hapus')->insert([
+                'id_cucian' => $cucianId,
+                'status_permintaan' => 'Menunggu Verifikasi',
+            ]);
+
+            $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
+            $dashboard->assertOk();
+            $dashboard->assertSee(route('laundries.index'), false);
+            $dashboard->assertSee(route('racks.index'), false);
+            $dashboard->assertSee(route('storages.index'), false);
+            $dashboard->assertSee(route('deletions.index'), false);
+            $dashboard->assertSee(route('services.index'), false);
+            $dashboard->assertSee(route('reports.index'), false);
+            $dashboard->assertSee(route('public.tracking'), false);
+            $dashboard->assertSee(route('laundries.show', $cucianId), false);
+            $dashboard->assertSee('RB-201');
+            $dashboard->assertSee('Citra Lestari');
+            $dashboard->assertSee('3.50 Kg');
+            $dashboard->assertSee('Ready for Pickup');
+            $dashboard->assertSee('data-tip-payment="Paid"', false);
+            $dashboard->assertSee('Delete Approvals (1)');
+        } finally {
+            Schema::dropIfExists('permintaan_hapus');
+            Schema::dropIfExists('detail_cucian');
+            Schema::dropIfExists('cucian');
+            Schema::dropIfExists('layanan');
+            Schema::dropIfExists('rak');
+        }
     }
 }

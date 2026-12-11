@@ -40,13 +40,13 @@
     };
 
     $dashboardUrl = $firstRoute(['dashboard']);
-    $gudangUrl = $firstRoute(['cucian.index', 'laundry-storages.index', 'laundry-items.index', 'laundry.index']);
+    $gudangUrl = $firstRoute(['cucian.index', 'laundries.index', 'laundry-storages.index', 'laundry-items.index', 'laundry.index']);
     $racksUrl = $firstRoute(['rak.index', 'racks.index']);
-    $historyUrl = $firstRoute(['histori.index', 'storage-logs.index', 'storage-history.index']);
-    $deleteReqUrl = $firstRoute(['persetujuan-hapus.index', 'delete-requests.index']);
+    $historyUrl = $firstRoute(['histori.index', 'storages.index', 'storage-logs.index', 'storage-history.index']);
+    $deleteReqUrl = $firstRoute(['persetujuan-hapus.index', 'deletions.index', 'delete-requests.index']);
     $servicesUrl = $firstRoute(['layanan.index', 'service-categories.index', 'services.index']);
     $usersUrl = $firstRoute(['users.index', 'akun.index']);
-    $reportsUrl = $firstRoute(['laporan.index', 'reports.index', 'storage-logs.index']);
+    $reportsUrl = $firstRoute(['laporan.index', 'reports.index', 'storage-logs.index', 'storages.index']);
     $logoutUrl = $firstRoute(['logout']);
 
     $pendingDeleteCount = isset($sidebarPantauan['pending_delete'])
@@ -63,12 +63,15 @@
                 if ($tbl === null) {
                     return 0;
                 }
-                $col = \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status_verifikasi')
-                    ? 'status_verifikasi'
-                    : (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status') ? 'status' : null);
+                $col = match (true) {
+                    \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status_verifikasi') => 'status_verifikasi',
+                    \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status_permintaan') => 'status_permintaan',
+                    \Illuminate\Support\Facades\Schema::hasColumn($tbl, 'status') => 'status',
+                    default => null,
+                };
 
                 return $col !== null
-                    ? (int) \Illuminate\Support\Facades\DB::table($tbl)->whereIn($col, ['menunggu', 'pending'])->count()
+                    ? (int) \Illuminate\Support\Facades\DB::table($tbl)->whereIn($col, ['menunggu', 'Menunggu Verifikasi', 'menunggu_verifikasi', 'pending'])->count()
                     : (int) \Illuminate\Support\Facades\DB::table($tbl)->count();
             })()
         );
@@ -97,7 +100,7 @@
                 return 0;
             }
 
-            $q = \Illuminate\Support\Facades\DB::table($tbl)->where($col, 'siap_diambil');
+            $q = \Illuminate\Support\Facades\DB::table($tbl)->whereIn($col, ['siap_diambil', 'Siap Diambil']);
             if (\Illuminate\Support\Facades\Schema::hasColumn($tbl, 'dihapus_pada')) {
                 $q->whereNull('dihapus_pada');
             }
@@ -432,8 +435,8 @@
                                 data-nav-link
                                 data-dock-item
                                 data-dock-label="Laundry Storage"
-                                @if (request()->routeIs('cucian.*', 'laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
-                                class="sidebar-nav-item {{ request()->routeIs('cucian.*', 'laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                @if (request()->routeIs('cucian.*', 'laundries.*', 'laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
+                                class="sidebar-nav-item {{ request()->routeIs('cucian.*', 'laundries.*', 'laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                             >
                                 <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                     <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -469,8 +472,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Storage History"
-                                    @if (request()->routeIs('histori.*', 'storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('histori.*', 'storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('histori.*', 'storages.*', 'storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('histori.*', 'storages.*', 'storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -487,8 +490,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Delete Approvals{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
-                                    @if (request()->routeIs('persetujuan-hapus.*', 'delete-requests.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('persetujuan-hapus.*', 'delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    @if (request()->routeIs('persetujuan-hapus.*', 'deletions.*', 'delete-requests.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('persetujuan-hapus.*', 'deletions.*', 'delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="relative flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

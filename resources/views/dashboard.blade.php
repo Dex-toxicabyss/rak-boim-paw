@@ -10,9 +10,12 @@
             $capPct > 80 => 'bg-[#D97706]',
             default => 'bg-[#1D1D1F]',
         };
-        $deleteReqUrl = \Illuminate\Support\Facades\Route::has('persetujuan-hapus.index')
-            ? route('persetujuan-hapus.index')
-            : (\Illuminate\Support\Facades\Route::has('delete-requests.index') ? route('delete-requests.index') : null);
+        $deleteReqUrl = match (true) {
+            \Illuminate\Support\Facades\Route::has('persetujuan-hapus.index') => route('persetujuan-hapus.index'),
+            \Illuminate\Support\Facades\Route::has('deletions.index') => route('deletions.index'),
+            \Illuminate\Support\Facades\Route::has('delete-requests.index') => route('delete-requests.index'),
+            default => null,
+        };
         $boardCols = $boardColumns ?? [];
     @endphp
 

@@ -209,6 +209,8 @@ class DashboardController extends Controller
             if (isset($row->id)) {
                 if (Route::has('laundry-storages.show')) {
                     $detailUrl = route('laundry-storages.show', $row->id);
+                } elseif (Route::has('laundries.show')) {
+                    $detailUrl = route('laundries.show', $row->id);
                 } elseif (Route::has('laundry-items.show')) {
                     $detailUrl = route('laundry-items.show', $row->id);
                 }
@@ -282,6 +284,7 @@ class DashboardController extends Controller
             : (Schema::hasColumn($table, 'status') ? 'status' : null);
         $notaCol = match (true) {
             Schema::hasColumn($table, 'no_nota') => 'no_nota',
+            Schema::hasColumn($table, 'nomor_nota') => 'nomor_nota',
             Schema::hasColumn($table, 'kode_nota') => 'kode_nota',
             Schema::hasColumn($table, 'nota_code') => 'nota_code',
             default => null,
@@ -296,10 +299,10 @@ class DashboardController extends Controller
             ? 'status_bayar'
             : (Schema::hasColumn($table, 'payment_status') ? 'payment_status' : null);
 
-        $inProgressStatuses = ['diproses', 'di_gudang', 'tersimpan', 'belum_diambil'];
-        $readyStatuses = ['siap_diambil'];
+        $inProgressStatuses = ['diproses', 'Diproses', 'di_gudang', 'tersimpan', 'belum_diambil'];
+        $readyStatuses = ['siap_diambil', 'Siap Diambil'];
         $activeStatuses = array_merge($inProgressStatuses, $readyStatuses);
-        $claimedStatuses = ['sudah_diambil', 'diambil', 'selesai'];
+        $claimedStatuses = ['sudah_diambil', 'Sudah Diambil', 'diambil', 'selesai'];
 
         $countBase = function () use ($table, $softDeleteCol) {
             $q = DB::table($table);
@@ -406,6 +409,8 @@ class DashboardController extends Controller
             if ($rowId !== null) {
                 if (Route::has('cucian.show')) {
                     $detailUrl = route('cucian.show', $rowId);
+                } elseif (Route::has('laundries.show')) {
+                    $detailUrl = route('laundries.show', $rowId);
                 } elseif (Route::has('laundry-storages.show')) {
                     $detailUrl = route('laundry-storages.show', $rowId);
                 } elseif (Route::has('laundry-items.show')) {
@@ -480,9 +485,11 @@ class DashboardController extends Controller
             : (Schema::hasColumn('layanan', 'unit') ? 'unit' : null);
         $qtyCol = Schema::hasColumn('detail_cucian', 'jumlah')
             ? 'jumlah'
-            : (Schema::hasColumn('detail_cucian', 'qty')
-                ? 'qty'
-                : (Schema::hasColumn('detail_cucian', 'berat_kg') ? 'berat_kg' : null));
+            : (Schema::hasColumn('detail_cucian', 'jumlah_layanan')
+                ? 'jumlah_layanan'
+                : (Schema::hasColumn('detail_cucian', 'qty')
+                    ? 'qty'
+                    : (Schema::hasColumn('detail_cucian', 'berat_kg') ? 'berat_kg' : null)));
 
         $query = DB::table('detail_cucian as dc')
             ->join('layanan as l', 'l.'.$layananPk, '=', 'dc.'.$dcLayananFk)
@@ -528,13 +535,15 @@ class DashboardController extends Controller
      */
     private function mapStatusMeta(string $rawStatus): array
     {
+        $normalized = strtolower(str_replace(' ', '_', trim($rawStatus)));
+
         return match (true) {
-            in_array($rawStatus, ['sudah_diambil', 'diambil', 'selesai'], true) => [
+            in_array($normalized, ['sudah_diambil', 'diambil', 'selesai'], true) => [
                 'group' => 'sudah_diambil',
                 'tone' => 'success',
                 'label' => 'Picked Up',
             ],
-            $rawStatus === 'siap_diambil' => [
+            $normalized === 'siap_diambil' => [
                 'group' => 'siap_diambil',
                 'tone' => 'success',
                 'label' => 'Ready for Pickup',
@@ -556,7 +565,7 @@ class DashboardController extends Controller
             return null;
         }
 
-        return match (strtolower(trim($rawPayment))) {
+        return match (strtolower(str_replace(' ', '_', trim($rawPayment)))) {
             'lunas', 'paid' => 'Paid',
             'belum_lunas', 'unpaid', 'belum_bayar' => 'Unpaid',
             default => null,
@@ -598,12 +607,17 @@ class DashboardController extends Controller
     private function resolvePendingDeletes(): int
     {
         if (Schema::hasTable('permintaan_hapus')) {
-            $col = Schema::hasColumn('permintaan_hapus', 'status_verifikasi')
-                ? 'status_verifikasi'
-                : (Schema::hasColumn('permintaan_hapus', 'status') ? 'status' : null);
+            $col = match (true) {
+                Schema::hasColumn('permintaan_hapus', 'status_verifikasi') => 'status_verifikasi',
+                Schema::hasColumn('permintaan_hapus', 'status_permintaan') => 'status_permintaan',
+                Schema::hasColumn('permintaan_hapus', 'status') => 'status',
+                default => null,
+            };
 
             if ($col !== null) {
-                return (int) DB::table('permintaan_hapus')->whereIn($col, ['menunggu', 'pending'])->count();
+                return (int) DB::table('permintaan_hapus')
+                    ->whereIn($col, ['menunggu', 'Menunggu Verifikasi', 'menunggu_verifikasi', 'pending'])
+                    ->count();
             }
 
             return (int) DB::table('permintaan_hapus')->count();
@@ -806,9 +820,11 @@ class DashboardController extends Controller
 
         $inputUrl = $firstUrl([
             'cucian.create',
+            'laundries.create',
             'laundry-storages.create',
             'laundry-items.create',
             'cucian.index',
+            'laundries.index',
             'laundry-storages.index',
             'laundry-items.index',
         ]);
@@ -828,7 +844,7 @@ class DashboardController extends Controller
         ];
 
         if ($user->hasRole(User::ROLE_PEMILIK, User::ROLE_MANAJEMEN_GUDANG)) {
-            $approvalUrl = $firstUrl(['persetujuan-hapus.index', 'delete-requests.index']);
+            $approvalUrl = $firstUrl(['persetujuan-hapus.index', 'deletions.index', 'delete-requests.index']);
             $actions[] = [
                 'label' => 'Delete Approvals',
                 'url' => $approvalUrl,
