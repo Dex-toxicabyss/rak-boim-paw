@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'name' => 'Dyandra Putri',
+                'name' => 'Dyandra Putra',
                 'email' => 'kasir@boimlaundry.test',
                 'role' => User::ROLE_KASIR,
                 'is_active' => true,
