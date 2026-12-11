@@ -15,7 +15,7 @@
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-1D1D1F?style=flat-square&logo=laravel&logoColor=FF2D20" alt="Laravel 13"></a>
   <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.3+-1D1D1F?style=flat-square&logo=php&logoColor=white" alt="PHP 8.3+"></a>
   <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_v4-Vite_8-1D1D1F?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS v4 + Vite 8"></a>
-  <a href="tests/Feature/AuthAndUserManagementTest.php"><img src="https://img.shields.io/badge/PHPUnit-12_passed_(262_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 12 passed"></a>
+  <a href="tests/Feature/AuthAndUserManagementTest.php"><img src="https://img.shields.io/badge/PHPUnit-13_passed_(277_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 13 passed"></a>
   <a href="https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474"><img src="https://img.shields.io/badge/Figma-Prototype_V2-1D1D1F?style=flat-square&logo=figma&logoColor=white" alt="Figma Prototype V2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D1D1F?style=flat-square" alt="License: MIT"></a>
 </p>
@@ -129,13 +129,13 @@ flowchart LR
 | Tabel | Kategori | Fungsi Utama |
 | :--- | :--- | :--- |
 | `users` | Master | Akun pengguna aktif repo (`role`: `pemilik`, `manajemen_gudang`, `kasir`) &amp; status `is_active` |
-| `rak` / `racks` | Master | Slot rak gudang (`RAK-01..06`), kapasitas maksimal (Kg), beban aktif, dan status |
+| `rak` / `racks` | Master | Slot rak gudang (`RAK-01..06`), nama rak, kapasitas maksimal (Kg), beban aktif, dan status |
 | `layanan` / `service_categories` | Master | Katalog layanan &amp; tarif (kiloan, *express*, dan satuan) |
 | `cucian` &amp; `detail_cucian` *(atau `laundry_items`)* | Transaksi | Nota cucian (`RB-*`), pelanggan, kode lacak (`TRK-*`), status bayar, soft delete (`dihapus_pada`), &amp; rincian layanan |
 | `penempatan_rak` &amp; `permintaan_hapus` *(atau `delete_requests` / `storage_logs`)* | Gudang &amp; Audit | Penempatan rak aktif (`keluar_rak_pada IS NULL`), riwayat perpindahan rak, &amp; antrean verifikasi hapus |
 
 #### Zona Routing &amp; Slot View
-- Pembagian 5 blok zona di [`routes/web.php`](routes/web.php): **Zona Raffata** (`/`, `/login`, `/logout`, `/dashboard`, `/users`), **Zona Syahdan**, **Zona Dyandra**, **Zona Adhwa**, dan **Zona Jefri** (semua link lintas modul memakai guard `Route::has(...)`).
+- Pembagian 5 blok zona di [`routes/web.php`](routes/web.php): **Zona Raffata** (`/`, `/login`, `/logout`, `/dashboard`, `/users`), **Zona Syahdan**, **Zona Dyandra**, **Zona Adhwa**, dan **Zona Jefri** (mendukung `public.tracking`, `racks.*`, `services.*`, `laundries.*`/`cucian.*`, `storages.*`/`storage-logs.*`, `deletions.*`/`persetujuan-hapus.*`, dan `reports.*`).
 - Slot view siap merge: `auth/`, `layouts/`, `users/`, `racks/`, `laundry-storages/`, `deletion-requests/`, `service-categories/`, `storage-logs/`, `reports/`, dan `public/`.
 
 #### Aset Identitas Visual
@@ -206,15 +206,15 @@ php artisan test
 ```
 
 <details>
-<summary><strong>Detail Cakupan Test Suite — 12 tests, 262 assertions (PASS)</strong></summary>
+<summary><strong>Detail Cakupan Test Suite — 13 tests, 277 assertions (PASS)</strong></summary>
 
 1. Idempotensi `DatabaseSeeder` (4 akun), redirect `/` sesuai status login, & login sukses 3 peran aktif ke `/dashboard`.
 2. Penolakan login untuk kata sandi salah, akun nonaktif (`nonaktif@boimlaundry.test`), pemutusan sesi otomatis oleh `RoleCheck`, serta pembatasan percobaan login `HTTP 429`.
 3. Proteksi `HTTP 403 Forbidden` pada seluruh route `/users*` untuk `kasir` dan `manajemen_gudang`, plus normalisasi duplikat email uppercase.
 4. Alur penuh Pemilik menambah akun staf, mengubah peran tanpa wajib ganti sandi, lalu menonaktifkan akun staf hingga gagal login kembali.
 5. **Self-Protection Guard:** penolakan menonaktifkan/menurunkan peran akun Pemilik sendiri + verifikasi label tombol *disabled* `Your Account`.
-6. Verifikasi Dashboard mode defensif, kompatibilitas tabel legacy (`racks`, `laundry_items`) maupun **ERD Final 7 tabel** (`cucian`, `rak`, `penempatan_rak`, `permintaan_hapus` + soft-delete `dihapus_pada`), dan clean `0%` horizontal rack bars.
-7. Verifikasi desain Liquid Glass, collapsible sidebar tanpa duplikasi profil, serta elemen motion Tier 1 & Tier 3 (`t-icon-swap`, `t-checkbox`, `data-error-shake`, Top Bar dropdown, `#cmdk-modal`, & `#confirm-status-modal`).
+6. Verifikasi Dashboard mode defensif, kompatibilitas tabel legacy (`racks`, `laundry_items`) maupun **ERD Final 7 tabel** (`cucian`, `rak`, `penempatan_rak`, `permintaan_hapus` + alias `nomor_nota`, `jumlah_layanan`, `status_permintaan`, Title Case & snake_case status), serta clean `0%` horizontal rack bars.
+7. Verifikasi desain Liquid Glass, collapsible sidebar tanpa duplikasi profil, route alias rekan tim (`laundries.*`, `storages.*`, `deletions.*`, `racks.*`, `services.*`, `reports.*`, `public.tracking`), serta elemen motion Tier 1 & Tier 3 (`t-icon-swap`, `t-checkbox`, `data-error-shake`, Top Bar dropdown, `#cmdk-modal`, & `#confirm-status-modal`).
 
 </details>
 

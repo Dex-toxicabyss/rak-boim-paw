@@ -217,8 +217,8 @@
         <rect x="0" y="0" width="204" height="50" rx="14" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1.2"/>
         <rect x="0" y="0" width="204" height="50" rx="14" fill="url(#glassOverlay)"/>
         <circle cx="15" cy="18" r="3.4" fill="#15803D"/>
-        <text x="25" y="21.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#18181B">PHPUnit · 12/12 PASS</text>
-        <text x="15" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#52525B">262 assertions · RBAC OK</text>
+        <text x="25" y="21.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9.8" font-weight="700" fill="#18181B">PHPUnit · 13/13 PASS</text>
+        <text x="15" y="38" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.6" fill="#52525B">277 assertions · RBAC OK</text>
       </g>
     </g>
 
