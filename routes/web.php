@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LaundryStorageController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,15 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('users')->name('users.')->gr
 
 // === ZONA DYANDRA ===
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
+Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
+    ->prefix('laundries')
+    ->name('laundries')
+    ->group(function (): void {
+        Route::get('/', [LaundryStorageController::class, 'index'])->name('index');
+        Route::get('/{cucian}', [LaundryStorageController::class, 'show'])
+            ->whereNumber('cucian')
+            ->name('show');
+    });
 
 // === ZONA ADHWA ===
 // Verifikasi & Hapus Data Cucian (UC-09) & Master Paket Layanan & Tarif (UC-11)
