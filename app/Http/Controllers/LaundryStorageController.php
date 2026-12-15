@@ -25,14 +25,14 @@ class LaundryStorageController extends Controller
         if ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('no_nota', 'like', '%'.$search.'%')
-                    ->orWhere('nama_pelangggan', 'like', '%'.$search.'%')
+                    ->orWhere('nama_pelanggan', 'like', '%'.$search.'%')
                     ->orWhere('kode_lacak', 'like', '%'.$search.'%');
             });
         }
 
         // Filter status
         if ($status && array_key_exists($status, $this->daftarStatus)) {
-            $query->where('status_bayar', $status);
+            $query->where('status_cucian', $status);
         }
 
         // Sort data, dan paginasi 10 data per halaman

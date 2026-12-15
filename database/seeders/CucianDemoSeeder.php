@@ -19,6 +19,12 @@ class CucianDemoSeeder extends Seeder
         $kasirId = DB::table('users')->where('email', 'kasir@boimlaundry.test')->value('id');
         $layanan = DB::table('layanan')->where('aktif', true)->orderBy('id_layanan')->get();
 
+        if ($layanan->isEmpty() || $kasirId === null) {
+            $this->command?->warn('Layanan kasir atau akun kasir belum ada. Seeder cucian dilewati.');
+
+            return;
+        }
+
         $daftarNota = [[
             'no_nota' => 'RB-DEMO-0001',
             'kode_lacak' => 'TRK-DM0001',

@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id('id_cucian');
             $table->string('no_nota', 50)->unique();
             $table->string('kode_lacak', 50)->unique();
-            $table->string('nama_pelangggan', 100);
+            $table->string('nama_pelanggan', 100);
             $table->foreignId('diterima_oleh')->constrained('users');
             $table->timestamp('tanggal_masuk')->useCurrent();
             $table->string('status_cucian', 30)->default('diproses');

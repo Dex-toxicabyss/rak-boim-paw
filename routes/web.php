@@ -45,7 +45,7 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('users')->name('users.')->gr
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
 Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
     ->prefix('laundries')
-    ->name('laundries')
+    ->name('laundries.')
     ->group(function (): void {
         Route::get('/', [LaundryStorageController::class, 'index'])->name('index');
         Route::get('/{cucian}', [LaundryStorageController::class, 'show'])

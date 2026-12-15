@@ -2,15 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-
-#[Fillable([
-    'no_nota', 'kode_lacak', 'nama_pelanggan', 'diterima_oleh', 'tanggal_masuk', 'status_cucian', 'status_bayar', 'jumlah_bayar', 'dibayar_pada', 'waktu_diambil', 'dihapus_pada',
-])]
 
 class Cucian extends Model
 {
@@ -28,7 +23,7 @@ class Cucian extends Model
 
     protected $primaryKey = 'id_cucian';
 
-    protected $Fillable = [
+    protected $fillable = [
         'no_nota',
         'kode_lacak',
         'nama_pelanggan',
