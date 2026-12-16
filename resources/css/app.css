@@ -988,9 +988,9 @@
         align-items: center;
         justify-content: center;
         padding: 1rem;
-        background: rgba(15, 23, 42, 0.34);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
+        background: rgba(15, 23, 42, 0.42);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
@@ -1003,12 +1003,14 @@
         pointer-events: auto;
     }
 
-    .t-modal-panel {
+    .t-modal-panel,
+    .t-modal-panel.liquid-card,
+    .t-modal-panel.glass-surface {
         width: 100%;
         max-width: 28rem;
         background:
             radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(0.24 * var(--glint-opacity, 0))), transparent 62%),
-            linear-gradient(145deg, rgba(255, 255, 255, 0.97) 0%, rgba(248, 250, 252, 0.93) 52%, rgba(255, 255, 255, 0.96) 100%);
+            linear-gradient(145deg, rgba(255, 255, 255, 0.99) 0%, rgba(248, 250, 252, 0.98) 52%, rgba(255, 255, 255, 0.99) 100%);
         backdrop-filter: blur(28px) saturate(200%);
         -webkit-backdrop-filter: blur(28px) saturate(200%);
         transform: translateY(10px) scale(0.95);

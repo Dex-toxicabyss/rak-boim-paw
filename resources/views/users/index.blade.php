@@ -189,7 +189,9 @@
             </div>
         @endif
     </section>
+@endsection
 
+@push('modals')
     {{-- Tier 3: Unified Liquid Glass Confirmation Modal (#confirm-status-modal) --}}
     <div
         id="confirm-status-modal"
@@ -251,4 +253,4 @@
             </div>
         </div>
     </div>
-@endsection
+@endpush
