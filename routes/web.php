@@ -46,6 +46,7 @@ Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('racks')->n
     Route::post('/', [RackController::class, 'store'])->name('store');
     Route::get('/{rack}/edit', [RackController::class, 'edit'])->name('edit');
     Route::put('/{rack}', [RackController::class, 'update'])->name('update');
+    Route::patch('/{rack}/toggle', [RackController::class, 'toggleStatus'])->name('toggle');
 });
 
 // === ZONA DYANDRA ===

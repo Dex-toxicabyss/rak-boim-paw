@@ -151,6 +151,23 @@ class RackController extends Controller
     }
 
     /**
+     * Aktifkan atau nonaktifkan rak; tolak penonaktifan bila masih menyimpan cucian aktif.
+     */
+    public function toggleStatus(Rak $rack): RedirectResponse
+    {
+        if ($rack->aktif && $this->resolveActiveLoadForRack((int) $rack->id_rak) > 0) {
+            return back()->withErrors([
+                'rak' => 'Cannot deactivate rack with active laundry inside. Please move items to another rack first.',
+            ]);
+        }
+
+        $rack->update(['aktif' => ! $rack->aktif]);
+        $action = $rack->aktif ? 'activated' : 'deactivated';
+
+        return back()->with('success', "Rack {$rack->kode_rak} was {$action} successfully.");
+    }
+
+    /**
      * Terapkan filter kapasitas, status aktif/nonaktif, dan pencarian teks.
      *
      * @param  Collection<int, Rak>  $racks
