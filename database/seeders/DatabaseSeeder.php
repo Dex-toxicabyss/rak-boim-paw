@@ -57,5 +57,7 @@ class DatabaseSeeder extends Seeder
                 ],
             );
         }
+
+        $this->call(RakSeeder::class);
     }
 }
