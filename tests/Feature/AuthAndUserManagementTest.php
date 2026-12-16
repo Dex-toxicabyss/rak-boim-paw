@@ -580,11 +580,20 @@ class AuthAndUserManagementTest extends TestCase
             $rak1Id = DB::table('rak')->insertGetId($r1);
             $rak5Id = DB::table('rak')->insertGetId($r5);
 
-            $layananId = DB::table('layanan')->insertGetId([
+            $layananRow = [
                 'nama_layanan' => 'Regular Full Wash',
                 'satuan' => 'kg',
-                'tarif' => 7000,
-            ]);
+            ];
+            if (Schema::hasColumn('layanan', 'kategori')) {
+                $layananRow['kategori'] = 'kiloan';
+            }
+            if (Schema::hasColumn('layanan', 'tarif_aktif')) {
+                $layananRow['tarif_aktif'] = 7000;
+            }
+            if (Schema::hasColumn('layanan', 'tarif')) {
+                $layananRow['tarif'] = 7000;
+            }
+            $layananId = DB::table('layanan')->insertGetId($layananRow);
 
             $cucian1Id = DB::table('cucian')->insertGetId([
                 'no_nota' => 'RB-101',
@@ -843,10 +852,17 @@ class AuthAndUserManagementTest extends TestCase
         }
 
         try {
-            $layananId = DB::table('layanan')->insertGetId([
+            $aliasLayanan = [
                 'nama_layanan' => 'Express Wash',
                 'satuan' => 'kg',
-            ]);
+            ];
+            if (Schema::hasColumn('layanan', 'kategori')) {
+                $aliasLayanan['kategori'] = 'express';
+            }
+            if (Schema::hasColumn('layanan', 'tarif_aktif')) {
+                $aliasLayanan['tarif_aktif'] = 12000;
+            }
+            $layananId = DB::table('layanan')->insertGetId($aliasLayanan);
             $cucianId = DB::table('cucian')->insertGetId([
                 'nomor_nota' => 'RB-201',
                 'nama_pelanggan' => 'Citra Lestari',
