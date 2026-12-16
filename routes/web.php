@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\RackController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,13 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('users')->name('users.')->gr
 
 // === ZONA SYAHDAN ===
 // Master Rak Gudang (UC-07) & Cek Status Cucian Publik (/cek-cucian, UC-03)
+Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('racks')->name('racks.')->group(function (): void {
+    Route::get('/', [RackController::class, 'index'])->name('index');
+    Route::get('/create', [RackController::class, 'create'])->name('create');
+    Route::post('/', [RackController::class, 'store'])->name('store');
+    Route::get('/{rack}/edit', [RackController::class, 'edit'])->name('edit');
+    Route::put('/{rack}', [RackController::class, 'update'])->name('update');
+});
 
 // === ZONA DYANDRA ===
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
