@@ -33,12 +33,19 @@
                 value="{{ $kode }}"
                 required
                 autofocus
+                autocomplete="off"
+                spellcheck="false"
                 placeholder="e.g., TRK-DM0001 or RB-DEMO-0001"
                 class="glass-input flex-1 rounded-2xl px-4 py-3 font-mono text-sm font-medium uppercase placeholder:normal-case placeholder:text-[#52525B]"
             >
             <button type="submit" class="btn-obsidian shrink-0 px-5 py-3 text-xs">
                 Check Status
             </button>
+            @if ($kode !== '')
+                <a href="{{ route('public.tracking') }}" class="btn-glass liquid-pill shrink-0 justify-center px-4 py-3 text-xs font-semibold">
+                    Clear
+                </a>
+            @endif
         </form>
 
         @if ($kode !== '')

@@ -6,17 +6,15 @@
 @section('content')
     <div class="mx-auto max-w-2xl space-y-4">
         <div class="flex items-center justify-between gap-3">
-            <a href="{{ route('racks.index') }}" class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">
-                &larr; Back to Racks
+            <a href="{{ route('racks.index') }}" class="btn-glass liquid-pill t-arrow-nudge px-4 py-2 text-xs font-semibold">
+                <span class="t-arrow-icon" aria-hidden="true">&larr;</span>
+                <span>Back to Racks</span>
             </a>
         </div>
 
         <section class="liquid-card glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6">
-                <span class="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                    NEW RACK &middot; WAREHOUSE SLOT
-                </span>
-                <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">Add Storage Rack</h1>
+                <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Add Storage Rack</h1>
                 <p class="mt-1 text-xs text-[#52525B]">
                     Assign a unique rack code, descriptive label, and maximum load capacity in kilograms.
                 </p>
@@ -43,8 +41,10 @@
                         value="{{ old('kode_rak') }}"
                         required
                         maxlength="30"
+                        autocomplete="off"
+                        spellcheck="false"
                         placeholder="e.g., RAK-07"
-                        class="glass-input {{ $errors->has('kode_rak') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium uppercase placeholder:text-[#52525B]"
+                        class="glass-input {{ $errors->has('kode_rak') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium uppercase placeholder:normal-case placeholder:text-[#52525B]"
                     >
                 </div>
 

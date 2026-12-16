@@ -8,10 +8,7 @@
     <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <span class="text-[11px] font-semibold tracking-wide text-[#52525B]">
-                    Warehouse Storage &middot; Capacity Control
-                </span>
-                <h1 class="mt-0.5 text-xl font-bold tracking-tight text-[#1D1D1F]">
+                <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">
                     Rack Inventory Master ({{ $summary['total'] }} Slots)
                 </h1>
                 <p class="mt-1 text-xs text-[#52525B]">
@@ -25,20 +22,20 @@
         </div>
 
         <div class="mt-3.5 flex flex-wrap items-center gap-2">
-            <span class="liquid-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+            <span class="inline-flex h-7 items-center rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
                 Capacity: {{ number_format($summary['total_load_kg'], 1) }} / {{ number_format($summary['total_capacity_kg'], 0) }} Kg
             </span>
-            <span class="status-pill liquid-pill h-7 px-3 font-mono text-[11px] font-semibold">
+            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
                 <span class="status-dot dot-success"></span>
-                Active: {{ $summary['active'] }}
+                <span>Active: {{ $summary['active'] }}</span>
             </span>
-            <span class="status-pill liquid-pill h-7 px-3 font-mono text-[11px] font-semibold">
+            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
                 <span class="status-dot dot-danger"></span>
-                Inactive: {{ $summary['inactive'] }}
+                <span>Inactive: {{ $summary['inactive'] }}</span>
             </span>
-            <span class="status-pill liquid-pill h-7 px-3 font-mono text-[11px] font-semibold">
+            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
                 <span class="status-dot {{ $summary['high_load'] > 0 ? 'dot-warning' : 'dot-success' }}"></span>
-                &gt;80% / Full: {{ $summary['high_load'] }}
+                <span>&gt;80% / Full: {{ $summary['high_load'] }}</span>
             </span>
         </div>
     </section>
@@ -95,12 +92,20 @@
                         type="search"
                         name="q"
                         value="{{ $search }}"
-                        placeholder="Search rack code or name..."
-                        class="glass-input w-48 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-[#52525B]"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="Search racks by code or label"
+                        placeholder="Search code or label..."
+                        class="glass-input w-52 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-[#52525B] sm:w-56"
                     >
                     <button type="submit" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
                         Search
                     </button>
+                    @if ($filter !== 'all' || $statusFilter !== 'all' || $search !== '')
+                        <a href="{{ route('racks.index') }}" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
+                            Reset
+                        </a>
+                    @endif
                 </form>
             </div>
         </div>
@@ -164,7 +169,10 @@
                         };
                     @endphp
 
-                    <article class="liquid-card glass-surface glass-card-hover animate-glass-in flex flex-col justify-between rounded-[24px] p-5">
+                    <article
+                        style="--stagger-index: {{ min($loop->index, 11) }};"
+                        class="liquid-card glass-surface glass-card-hover cascade-item flex flex-col justify-between rounded-[24px] p-5"
+                    >
                         <div>
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
@@ -209,7 +217,11 @@
                                     History
                                 </a>
                             @else
-                                <span class="liquid-pill inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-medium text-[#52525B] opacity-55">
+                                <span
+                                    aria-disabled="true"
+                                    title="Rack history becomes available once Storage Logs module is connected"
+                                    class="liquid-pill inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-medium text-[#52525B] opacity-60"
+                                >
                                     History
                                 </span>
                             @endif
@@ -218,6 +230,7 @@
                                 <button
                                     type="button"
                                     disabled
+                                    aria-disabled="true"
                                     title="Cannot deactivate while active laundry is stored on this rack"
                                     class="liquid-pill ml-auto inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-semibold text-[#52525B] opacity-60"
                                 >
@@ -234,63 +247,69 @@
                             @endif
                         </div>
                     </article>
-
-                    {{-- Unified Liquid Glass Confirmation Modal per Empty/Toggleable Rack --}}
-                    @if (! ($rak->aktif && $hasLoad))
-                        <div
-                            id="rack-toggle-modal-{{ $rak->id_rak }}"
-                            role="dialog"
-                            aria-modal="true"
-                            aria-labelledby="rack-toggle-title-{{ $rak->id_rak }}"
-                            aria-hidden="true"
-                            class="t-modal-backdrop"
-                        >
-                            <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
-                                <div class="flex items-start gap-3">
-                                    <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D70015]/30 font-mono text-sm font-bold text-[#D70015]" aria-hidden="true">
-                                        !
-                                    </span>
-                                    <div>
-                                        <h3 id="rack-toggle-title-{{ $rak->id_rak }}" class="text-base font-bold text-[#1D1D1F]">
-                                            {{ $rak->aktif ? "Deactivate {$rak->kode_rak}?" : "Activate {$rak->kode_rak}?" }}
-                                        </h3>
-                                        <p class="mt-0.5 text-[11px] font-medium text-[#52525B]">
-                                            Rack Availability Guard &middot; {{ $rak->nama_rak }}
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <p class="mt-3 text-xs leading-relaxed text-[#52525B]">
-                                    {{ $rak->aktif
-                                        ? 'Deactivated racks cannot be selected for new laundry placements until reactivated.'
-                                        : 'Activating this rack makes its full capacity immediately available for warehouse placements.' }}
-                                </p>
-
-                                <div class="mt-5 flex items-center justify-end gap-2.5">
-                                    <button
-                                        type="button"
-                                        data-modal-close
-                                        data-modal-autofocus
-                                        class="btn-glass liquid-pill cursor-pointer px-4 py-2 text-xs font-semibold"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <form action="{{ route('racks.toggle', $rak) }}" method="POST">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button
-                                            type="submit"
-                                            class="btn-obsidian {{ $rak->aktif ? 'btn-danger-solid' : '' }} cursor-pointer px-4 py-2 text-xs font-semibold"
-                                        >
-                                            {{ $rak->aktif ? 'Deactivate Rack' : 'Activate Rack' }}
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
                 @endforeach
             </div>
         @endif
     </section>
 @endsection
+
+@push('modals')
+    @foreach ($raks as $rak)
+        @php
+            $hasLoad = ((float) $rak->getAttribute('beban_aktif')) > 0;
+        @endphp
+        @if (! ($rak->aktif && $hasLoad))
+            <div
+                id="rack-toggle-modal-{{ $rak->id_rak }}"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="rack-toggle-title-{{ $rak->id_rak }}"
+                aria-hidden="true"
+                class="t-modal-backdrop"
+            >
+                <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+                    <div class="flex items-start gap-3">
+                        <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D70015]/30 font-mono text-sm font-bold text-[#D70015]" aria-hidden="true">
+                            !
+                        </span>
+                        <div>
+                            <h3 id="rack-toggle-title-{{ $rak->id_rak }}" class="text-base font-bold text-[#1D1D1F]">
+                                {{ $rak->aktif ? "Deactivate {$rak->kode_rak}?" : "Activate {$rak->kode_rak}?" }}
+                            </h3>
+                            <p class="mt-0.5 text-[11px] font-medium text-[#52525B]">
+                                Rack Availability Guard &middot; {{ $rak->nama_rak }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <p class="mt-3 text-xs leading-relaxed text-[#52525B]">
+                        {{ $rak->aktif
+                            ? 'Deactivated racks cannot be selected for new laundry placements until reactivated.'
+                            : 'Activating this rack makes its full capacity immediately available for warehouse placements.' }}
+                    </p>
+
+                    <div class="mt-5 flex items-center justify-end gap-2.5">
+                        <button
+                            type="button"
+                            data-modal-close
+                            data-modal-autofocus
+                            class="btn-glass liquid-pill cursor-pointer px-4 py-2 text-xs font-semibold"
+                        >
+                            Cancel
+                        </button>
+                        <form action="{{ route('racks.toggle', $rak) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <button
+                                type="submit"
+                                class="btn-obsidian {{ $rak->aktif ? 'btn-danger-solid' : '' }} cursor-pointer px-4 py-2 text-xs font-semibold"
+                            >
+                                {{ $rak->aktif ? 'Deactivate Rack' : 'Activate Rack' }}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        @endif
+    @endforeach
+@endpush
