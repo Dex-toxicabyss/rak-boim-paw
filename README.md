@@ -12,15 +12,17 @@
 </p>
 
 <p align="center">
+  <a href="https://rak-boim-app-production.up.railway.app"><img src="https://img.shields.io/badge/Live_Demo-Railway_Docker-15803D?style=flat-square&logo=railway&logoColor=white" alt="Live Demo Railway"></a>
   <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-1D1D1F?style=flat-square&logo=laravel&logoColor=FF2D20" alt="Laravel 13"></a>
   <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.3+-1D1D1F?style=flat-square&logo=php&logoColor=white" alt="PHP 8.3+"></a>
   <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_v4-Vite_8-1D1D1F?style=flat-square&logo=tailwindcss&logoColor=38BDF8" alt="Tailwind CSS v4 + Vite 8"></a>
-  <a href="tests/Feature/AuthAndUserManagementTest.php"><img src="https://img.shields.io/badge/PHPUnit-13_passed_(277_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 13 passed"></a>
+  <a href="tests/Feature/AuthAndUserManagementTest.php"><img src="https://img.shields.io/badge/PHPUnit-17_passed_(315_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 17 passed"></a>
   <a href="https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474"><img src="https://img.shields.io/badge/Figma-Prototype_V2-1D1D1F?style=flat-square&logo=figma&logoColor=white" alt="Figma Prototype V2"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D1D1F?style=flat-square" alt="License: MIT"></a>
 </p>
 
 <p align="center">
+  <a href="#live-demo--deploy-docker">Live Demo</a> &middot;
   <a href="#tentang-proyek">Tentang</a> &middot;
   <a href="#arsitektur--alur-akses">Arsitektur</a> &middot;
   <a href="#fitur-utama">Fitur</a> &middot;
@@ -47,6 +49,22 @@
 > [!NOTE]
 > **Tugas Besar Pengembangan Aplikasi Website (PAW)** — Program Studi S1 Sistem Informasi, Telkom University Kampus Jakarta (2026).  
 > Desain antarmuka mengikuti [Figma Prototype V2 — True Monochrome Apple Liquid Glass](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474) dengan **100% English UI** pada antarmuka web (dokumentasi proyek berbahasa Indonesia sesuai laporan PAW).
+
+---
+
+## Live Demo & Deploy Docker
+
+Aplikasi versi preview dari branch `main` di-deploy otomatis ke **Railway** menggunakan **Docker** (`Dockerfile` + `railway.toml`) dan **Managed MySQL**:
+
+| Akses | URL Publik | Keterangan |
+| :--- | :--- | :--- |
+| **Portal Staf (Login)** | https://rak-boim-app-production.up.railway.app/login | Masuk sebagai Pemilik, Manajemen Gudang, atau Kasir ([Akun Demo](#akun-demo)) |
+| **Lacak Cucian Publik** | https://rak-boim-app-production.up.railway.app/cek-cucian | Pelacakan status nota/kode lacak untuk pelanggan tanpa perlu login |
+| **Base URL & Healthcheck** | https://rak-boim-app-production.up.railway.app | Redirect sesuai status login (`/`), healthcheck di `/up` |
+
+> [!IMPORTANT]
+> Tautan **View deployment** pada tab *GitHub Deployments* mengarah ke dashboard proyek internal Railway yang bersifat privat. Untuk mencoba aplikasi langsung bersama tim atau dosen penguji, cukup buka tautan publik `*.up.railway.app` pada tabel di atas.  
+> **Cakupan Preview Saat Ini (`main`):** Autentikasi & Role Guard (`RoleCheck`), Dashboard Operasional, Manajemen Akun (`/users`), Master Rak (`/racks`), serta Pelacakan Publik (`/cek-cucian`). Modul transaksi lanjutan sedang digabungkan bertahap melalui PR tiap anggota.
 
 ---
 
@@ -182,6 +200,20 @@ Buka **`http://127.0.0.1:8000`** di browser.
 > [!TIP]
 > Untuk memakai **MySQL**, ubah `DB_CONNECTION=mysql`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` di `.env` sebelum menjalankan `php artisan migrate:fresh --seed`.
 
+<details>
+<summary><strong>Menjalankan via Docker (<code>Dockerfile</code> &amp; <code>railway.toml</code>)</strong></summary>
+
+Proyek menyediakan konfigurasi container multi-stage (`node:22-bookworm-slim` untuk build aset Vite + `php:8.4-fpm-bookworm` + Nginx pada port `8080`):
+
+1. `docker/entrypoint.sh` menunggu koneksi database MySQL siap, membersihkan/membangun cache Laravel (`config`, `route`, `view`), menjalankan `php artisan migrate --force`, lalu menjalankan seeder demo secara idempotent saat tabel akun masih kosong.
+2. Untuk uji build container secara lokal:
+   ```bash
+   docker build -t rak-boim-app .
+   docker run --rm -p 8080:8080 -e APP_KEY="base64:..." -e DB_CONNECTION=mysql ... rak-boim-app
+   ```
+
+</details>
+
 ---
 
 ## Akun Demo
@@ -199,14 +231,14 @@ Seluruh akun di-seed secara *idempotent* lewat [`database/seeders/DatabaseSeeder
 
 ## Pengujian Otomatis
 
-Pengujian dijalankan menggunakan `RefreshDatabase` pada SQLite `:memory:` di [`tests/Feature/AuthAndUserManagementTest.php`](tests/Feature/AuthAndUserManagementTest.php):
+Pengujian dijalankan menggunakan `RefreshDatabase` pada SQLite `:memory:` di [`tests/Feature/AuthAndUserManagementTest.php`](tests/Feature/AuthAndUserManagementTest.php) dan [`tests/Feature/RackAndTrackingTest.php`](tests/Feature/RackAndTrackingTest.php):
 
 ```bash
 php artisan test
 ```
 
 <details>
-<summary><strong>Detail Cakupan Test Suite — 13 tests, 277 assertions (PASS)</strong></summary>
+<summary><strong>Detail Cakupan Test Suite — 17 tests, 315 assertions (PASS)</strong></summary>
 
 1. Idempotensi `DatabaseSeeder` (4 akun), redirect `/` sesuai status login, & login sukses 3 peran aktif ke `/dashboard`.
 2. Penolakan login untuk kata sandi salah, akun nonaktif (`nonaktif@boimlaundry.test`), pemutusan sesi otomatis oleh `RoleCheck`, serta pembatasan percobaan login `HTTP 429`.
@@ -215,6 +247,7 @@ php artisan test
 5. **Self-Protection Guard:** penolakan menonaktifkan/menurunkan peran akun Pemilik sendiri + verifikasi label tombol *disabled* `Your Account`.
 6. Verifikasi Dashboard mode defensif, kompatibilitas tabel legacy (`racks`, `laundry_items`) maupun **ERD Final 7 tabel** (`cucian`, `rak`, `penempatan_rak`, `permintaan_hapus` + alias `nomor_nota`, `jumlah_layanan`, `status_permintaan`, Title Case & snake_case status), serta clean `0%` horizontal rack bars.
 7. Verifikasi desain Liquid Glass, collapsible sidebar tanpa duplikasi profil, route alias rekan tim (`laundries.*`, `storages.*`, `deletions.*`, `racks.*`, `services.*`, `reports.*`, `public.tracking`), serta elemen motion Tier 1 & Tier 3 (`t-icon-swap`, `t-checkbox`, `data-error-shake`, Top Bar dropdown, `#cmdk-modal`, & `#confirm-status-modal`).
+8. Pengujian fitur **Master Rak (`/racks`)** dan **Lacak Cucian Publik (`/cek-cucian`)** pada `RackAndTrackingTest.php`.
 
 </details>
 
@@ -225,10 +258,10 @@ php artisan test
 | Anggota | Branch Git | Tanggung Jawab Modul | Status |
 | :--- | :--- | :--- | :--- |
 | **Raffata** | `feature/raffata-auth-dashboard` | Design System Liquid Glass & Logo SVG, Layouts, Seeder, Auth (`RoleCheck` 403), Dashboard, & `/users` | Merged ke `main` |
-| **Syahdan** | `feature/syahdan-racks` | Master Rak (`/rak`) & Halaman Lacak Publik (`/cek-cucian`) | Dalam pengembangan |
+| **Syahdan** | `feature/syahdan-racks` | Master Rak (`/racks`) & Halaman Lacak Publik (`/cek-cucian`) | Merged ke `main` |
 | **Dyandra** | `feature/dyandra-storages` | Transaksi Inti (`cucian`), Pembayaran, Serah Terima, & Ajukan Hapus | Dalam pengembangan |
-| **Adhwa** | `feature/adhwa-services` | Master Layanan & Tarif (`layanan`) & Verifikasi/Eksekusi Hapus (`deletion-requests/`) | Dalam pengembangan |
-| **Jefri** | `feature/jefri-reports` | Penempatan/Pindah Rak (`penempatan_rak`), Histori Rak, & Laporan/Ekspor | Dalam pengembangan |
+| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions` | Master Layanan & Tarif (`layanan`) & Verifikasi/Eksekusi Hapus (`deletion-requests/`) | Dalam pengembangan |
+| **Jefri** | `feature/jefri-logs-reports` (`feature/jefri-reports`) | Penempatan/Pindah Rak (`penempatan_rak`), Histori Rak, & Laporan/Ekspor | Dalam pengembangan |
 
 <details>
 <summary><strong>Panduan Singkat Kontribusi &amp; Rollback Git</strong></summary>
@@ -246,4 +279,4 @@ php artisan test
 
 Dirilis di bawah [MIT License](LICENSE).
 
-<sub>Terakhir ditinjau: 10 Desember 2026</sub>
+<sub>Terakhir ditinjau: 18 Desember 2026</sub>
