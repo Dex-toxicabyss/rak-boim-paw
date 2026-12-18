@@ -59,5 +59,6 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call(RakSeeder::class);
+        $this->call(LayananSeeder::class);
     }
 }
