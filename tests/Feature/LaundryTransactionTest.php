@@ -153,4 +153,62 @@ class LaundryTransactionTest extends TestCase
         $this->actingAs($this->gudang)->get(route('laundries.index'))->assertOk();
         $this->actingAs($this->gudang)->get(route('laundries.create'))->assertForbidden();
     }
+
+    public function test_edge_cases_array_query_pay_now_picked_up_guards_and_soft_delete_404(): void
+    {
+        // Guest redirected to login
+        $this->get(route('laundries.index'))->assertRedirect(route('login'));
+
+        // Array query strings do not crash with HTTP 500
+        $this->actingAs($this->kasir)
+            ->get(route('laundries.index', ['search' => ['abc'], 'status' => ['diproses']]))
+            ->assertOk();
+
+        // Store with bayar_sekarang=1 marks paid immediately & trims name
+        $this->actingAs($this->kasir)->post(route('laundries.store'), [
+            'nama_pelanggan' => '  Rizky  ',
+            'jumlah' => [$this->idCuciSetrika => 2],
+            'bayar_sekarang' => '1',
+        ])->assertRedirect();
+
+        $cucian = Cucian::latest('id_cucian')->firstOrFail();
+        $this->assertSame('Rizky', $cucian->nama_pelanggan);
+        $this->assertSame(Cucian::BAYAR_LUNAS, $cucian->status_bayar);
+        $this->assertEquals(16000, (float) $cucian->jumlah_bayar);
+
+        // Quantity above max fails validation instead of DB overflow
+        $this->actingAs($this->kasir)->post(route('laundries.store'), [
+            'nama_pelanggan' => 'Overflow Test',
+            'jumlah' => [$this->idCuciSetrika => 999999],
+        ])->assertSessionHasErrors('jumlah.'.$this->idCuciSetrika);
+
+        // Owner cannot submit cashier deletion request
+        $owner = User::factory()->create(['role' => User::ROLE_PEMILIK]);
+        $this->actingAs($owner)
+            ->post(route('laundries.request-delete', $cucian), ['alasan_pengajuan' => 'Owner test reason here'])
+            ->assertForbidden();
+
+        // Mark picked up, then verify edit/update/request-delete are blocked
+        $this->actingAs($this->kasir)->put(route('laundries.update', $cucian), [
+            'nama_pelanggan' => 'Rizky',
+            'status_cucian' => Cucian::STATUS_SIAP_DIAMBIL,
+        ])->assertRedirect(route('laundries.show', $cucian));
+        $this->actingAs($this->kasir)->patch(route('laundries.pickup', $cucian))
+            ->assertRedirect(route('laundries.show', $cucian));
+
+        $this->actingAs($this->kasir)->get(route('laundries.edit', $cucian))
+            ->assertRedirect(route('laundries.show', $cucian));
+        $this->actingAs($this->kasir)->put(route('laundries.update', $cucian), [
+            'nama_pelanggan' => 'Edited After Pickup',
+            'status_cucian' => Cucian::STATUS_DIPROSES,
+        ])->assertRedirect(route('laundries.show', $cucian));
+        $this->actingAs($this->kasir)->post(route('laundries.request-delete', $cucian), [
+            'alasan_pengajuan' => 'Should be blocked after pickup.',
+        ])->assertSessionHas('error');
+        $this->assertDatabaseCount('permintaan_hapus', 0);
+
+        // Soft-deleted receipt returns 404
+        $cucian->update(['dihapus_pada' => now()]);
+        $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))->assertNotFound();
+    }
 }
