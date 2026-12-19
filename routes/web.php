@@ -3,6 +3,9 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaundryStorageController;
+use App\Http\Controllers\PublicTrackingController;
+use App\Http\Controllers\RackController;
+use App\Http\Controllers\ServiceCategoryController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +43,16 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('users')->name('users.')->gr
 
 // === ZONA SYAHDAN ===
 // Master Rak Gudang (UC-07) & Cek Status Cucian Publik (/cek-cucian, UC-03)
+Route::get('/cek-cucian', [PublicTrackingController::class, 'index'])->name('public.tracking');
+
+Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('racks')->name('racks.')->group(function (): void {
+    Route::get('/', [RackController::class, 'index'])->name('index');
+    Route::get('/create', [RackController::class, 'create'])->name('create');
+    Route::post('/', [RackController::class, 'store'])->name('store');
+    Route::get('/{rack}/edit', [RackController::class, 'edit'])->name('edit');
+    Route::put('/{rack}', [RackController::class, 'update'])->name('update');
+    Route::patch('/{rack}/toggle', [RackController::class, 'toggleStatus'])->name('toggle');
+});
 
 // === ZONA DYANDRA ===
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
@@ -55,6 +68,14 @@ Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
 
 // === ZONA ADHWA ===
 // Verifikasi & Hapus Data Cucian (UC-09) & Master Paket Layanan & Tarif (UC-11)
+Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.')->group(function (): void {
+    Route::get('/', [ServiceCategoryController::class, 'index'])->name('index');
+    Route::get('/create', [ServiceCategoryController::class, 'create'])->name('create');
+    Route::post('/', [ServiceCategoryController::class, 'store'])->name('store');
+    Route::get('/{service}/edit', [ServiceCategoryController::class, 'edit'])->name('edit');
+    Route::put('/{service}', [ServiceCategoryController::class, 'update'])->name('update');
+    Route::patch('/{service}/toggle', [ServiceCategoryController::class, 'toggleStatus'])->name('toggle');
+});
 
 // === ZONA JEFRI ===
 // Penempatan & Histori Rak (UC-08) & Laporan CSV/PDF (UC-12, UC-13)

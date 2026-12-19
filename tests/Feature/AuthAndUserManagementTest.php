@@ -64,51 +64,87 @@ class AuthAndUserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
 
-        Schema::create('racks', function (Blueprint $table): void {
-            $table->id();
-            $table->string('rack_code')->unique();
-            $table->string('name');
-            $table->decimal('max_capacity_kg', 8, 2)->default(20);
-            $table->decimal('current_load_kg', 8, 2)->default(0);
-            $table->string('status')->default('tersedia');
-            $table->timestamps();
-        });
+        $hadRak = Schema::hasTable('rak');
+        $hadPenempatan = Schema::hasTable('penempatan_rak');
+        $hadRacks = Schema::hasTable('racks');
+        $hadServices = Schema::hasTable('services');
+        $hadLaundryItems = Schema::hasTable('laundry_items');
 
-        Schema::create('services', function (Blueprint $table): void {
-            $table->id();
-            $table->string('name');
-            $table->string('unit')->default('kg');
-            $table->unsignedInteger('price')->default(7000);
-            $table->timestamps();
-        });
+        if ($hadRak) {
+            DB::table('rak')->delete();
+            $rakCodeCol = Schema::hasColumn('rak', 'kode_rak') ? 'kode_rak' : 'rack_code';
+            $rakCapCol = Schema::hasColumn('rak', 'kapasitas_kg') ? 'kapasitas_kg' : 'max_capacity_kg';
+            $r1 = [$rakCodeCol => 'RAK-01', $rakCapCol => 20];
+            $r5 = [$rakCodeCol => 'RAK-05', $rakCapCol => 20];
+            if (Schema::hasColumn('rak', 'nama_rak')) {
+                $r1['nama_rak'] = 'Rak Kiloan A';
+                $r5['nama_rak'] = 'Rak Kosong';
+            }
+            $rack1Id = DB::table('rak')->insertGetId($r1);
+            DB::table('rak')->insert($r5);
 
-        Schema::create('laundry_items', function (Blueprint $table): void {
-            $table->id();
-            $table->string('nota_code')->unique();
-            $table->string('customer_name');
-            $table->string('tracking_code')->nullable();
-            $table->foreignId('service_id');
-            $table->foreignId('rack_id');
-            $table->decimal('weight_or_qty', 8, 2);
-            $table->string('status')->default('di_gudang');
-            $table->timestamps();
-        });
+            if (! $hadPenempatan) {
+                Schema::create('penempatan_rak', function (Blueprint $table): void {
+                    $table->bigIncrements('id_penempatan');
+                    $table->unsignedBigInteger('id_cucian');
+                    $table->unsignedBigInteger('id_rak');
+                    $table->decimal('berat_kg', 8, 2)->default(0);
+                    $table->timestamp('keluar_rak_pada')->nullable();
+                });
+            }
+        } elseif (! $hadRacks) {
+            Schema::create('racks', function (Blueprint $table): void {
+                $table->id();
+                $table->string('rack_code')->unique();
+                $table->string('name');
+                $table->decimal('max_capacity_kg', 8, 2)->default(20);
+                $table->decimal('current_load_kg', 8, 2)->default(0);
+                $table->string('status')->default('tersedia');
+                $table->timestamps();
+            });
+        }
+
+        if (! $hadServices) {
+            Schema::create('services', function (Blueprint $table): void {
+                $table->id();
+                $table->string('name');
+                $table->string('unit')->default('kg');
+                $table->unsignedInteger('price')->default(7000);
+                $table->timestamps();
+            });
+        }
+
+        if (! $hadLaundryItems) {
+            Schema::create('laundry_items', function (Blueprint $table): void {
+                $table->id();
+                $table->string('nota_code')->unique();
+                $table->string('customer_name');
+                $table->string('tracking_code')->nullable();
+                $table->foreignId('service_id');
+                $table->foreignId('rack_id');
+                $table->decimal('weight_or_qty', 8, 2);
+                $table->string('status')->default('di_gudang');
+                $table->timestamps();
+            });
+        }
 
         try {
-            $rack1Id = DB::table('racks')->insertGetId([
-                'rack_code' => 'RAK-01',
-                'name' => 'Rak Kiloan A',
-                'max_capacity_kg' => 20,
-                'current_load_kg' => 12,
-                'status' => 'tersedia',
-            ]);
-            DB::table('racks')->insert([
-                'rack_code' => 'RAK-05',
-                'name' => 'Rak Kosong',
-                'max_capacity_kg' => 20,
-                'current_load_kg' => 0,
-                'status' => 'tersedia',
-            ]);
+            if (! $hadRak) {
+                $rack1Id = DB::table('racks')->insertGetId([
+                    'rack_code' => 'RAK-01',
+                    'name' => 'Rak Kiloan A',
+                    'max_capacity_kg' => 20,
+                    'current_load_kg' => 12,
+                    'status' => 'tersedia',
+                ]);
+                DB::table('racks')->insert([
+                    'rack_code' => 'RAK-05',
+                    'name' => 'Rak Kosong',
+                    'max_capacity_kg' => 20,
+                    'current_load_kg' => 0,
+                    'status' => 'tersedia',
+                ]);
+            }
 
             $serviceId = DB::table('services')->insertGetId([
                 'name' => 'Wash + Iron (Regular 72h)',
@@ -116,16 +152,16 @@ class AuthAndUserManagementTest extends TestCase
                 'price' => 8000,
             ]);
 
+            $li1Id = DB::table('laundry_items')->insertGetId([
+                'nota_code' => 'RB-001',
+                'customer_name' => 'Budi Santoso',
+                'tracking_code' => 'TRK-8821A',
+                'service_id' => $serviceId,
+                'rack_id' => $rack1Id,
+                'weight_or_qty' => 4.5,
+                'status' => 'di_gudang',
+            ]);
             DB::table('laundry_items')->insert([
-                [
-                    'nota_code' => 'RB-001',
-                    'customer_name' => 'Budi Santoso',
-                    'tracking_code' => 'TRK-8821A',
-                    'service_id' => $serviceId,
-                    'rack_id' => $rack1Id,
-                    'weight_or_qty' => 4.5,
-                    'status' => 'di_gudang',
-                ],
                 [
                     'nota_code' => 'RB-002',
                     'customer_name' => 'Rina Marlina',
@@ -145,6 +181,15 @@ class AuthAndUserManagementTest extends TestCase
                     'status' => 'diambil',
                 ],
             ]);
+
+            if ($hadRak) {
+                DB::table('penempatan_rak')->insert([
+                    'id_cucian' => $li1Id,
+                    'id_rak' => $rack1Id,
+                    'berat_kg' => 12.0,
+                    'keluar_rak_pada' => null,
+                ]);
+            }
 
             $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
             $dashboard->assertOk();
@@ -168,9 +213,18 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertDontSee('glass-kpi-obsidian');
             $dashboard->assertDontSee('4 digit HP');
         } finally {
-            Schema::dropIfExists('laundry_items');
-            Schema::dropIfExists('services');
-            Schema::dropIfExists('racks');
+            if (! $hadLaundryItems) {
+                Schema::dropIfExists('laundry_items');
+            }
+            if (! $hadServices) {
+                Schema::dropIfExists('services');
+            }
+            if (! $hadRacks) {
+                Schema::dropIfExists('racks');
+            }
+            if ($hadRak && ! $hadPenempatan) {
+                Schema::dropIfExists('penempatan_rak');
+            }
         }
     }
 
@@ -442,78 +496,104 @@ class AuthAndUserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
 
-        Schema::create('rak', function (Blueprint $table): void {
-            $table->bigIncrements('id_rak');
-            $table->string('kode_rak')->unique();
-            $table->string('nama_rak');
-            $table->decimal('kapasitas_kg', 8, 2)->default(20);
-            $table->boolean('aktif')->default(true);
-            $table->timestamps();
-        });
+        $hadRak = Schema::hasTable('rak');
+        $hadLayanan = Schema::hasTable('layanan');
+        $hadCucian = Schema::hasTable('cucian');
+        $hadDetailCucian = Schema::hasTable('detail_cucian');
+        $hadPenempatan = Schema::hasTable('penempatan_rak');
+        $hadPermintaan = Schema::hasTable('permintaan_hapus');
 
-        Schema::create('layanan', function (Blueprint $table): void {
-            $table->bigIncrements('id_layanan');
-            $table->string('nama_layanan');
-            $table->string('satuan')->default('kg');
-            $table->unsignedInteger('tarif')->default(7000);
-            $table->timestamps();
-        });
+        if (! $hadRak) {
+            Schema::create('rak', function (Blueprint $table): void {
+                $table->bigIncrements('id_rak');
+                $table->string('kode_rak')->unique();
+                $table->string('nama_rak');
+                $table->decimal('kapasitas_kg', 8, 2)->default(20);
+                $table->boolean('aktif')->default(true);
+                $table->timestamps();
+            });
+        } else {
+            DB::table('rak')->delete();
+        }
 
-        Schema::create('cucian', function (Blueprint $table): void {
-            $table->bigIncrements('id_cucian');
-            $table->string('no_nota')->unique();
-            $table->string('nama_pelanggan');
-            $table->string('kode_lacak')->nullable();
-            $table->string('status_cucian')->default('diproses');
-            $table->string('status_bayar')->default('belum_lunas');
-            $table->timestamp('dihapus_pada')->nullable();
-            $table->timestamps();
-        });
+        if (! $hadLayanan) {
+            Schema::create('layanan', function (Blueprint $table): void {
+                $table->bigIncrements('id_layanan');
+                $table->string('nama_layanan');
+                $table->string('satuan')->default('kg');
+                $table->unsignedInteger('tarif')->default(7000);
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('detail_cucian', function (Blueprint $table): void {
-            $table->bigIncrements('id_detail');
-            $table->unsignedBigInteger('id_cucian');
-            $table->unsignedBigInteger('id_layanan');
-            $table->decimal('jumlah', 8, 2)->default(2);
-            $table->timestamps();
-        });
+        if (! $hadCucian) {
+            Schema::create('cucian', function (Blueprint $table): void {
+                $table->bigIncrements('id_cucian');
+                $table->string('no_nota')->unique();
+                $table->string('nama_pelanggan');
+                $table->string('kode_lacak')->nullable();
+                $table->string('status_cucian')->default('diproses');
+                $table->string('status_bayar')->default('belum_lunas');
+                $table->timestamp('dihapus_pada')->nullable();
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('penempatan_rak', function (Blueprint $table): void {
-            $table->bigIncrements('id_penempatan');
-            $table->unsignedBigInteger('id_cucian');
-            $table->unsignedBigInteger('id_rak');
-            $table->decimal('berat_kg', 8, 2)->default(0);
-            $table->timestamp('masuk_rak_pada')->nullable();
-            $table->timestamp('keluar_rak_pada')->nullable();
-            $table->timestamps();
-        });
+        if (! $hadDetailCucian) {
+            Schema::create('detail_cucian', function (Blueprint $table): void {
+                $table->bigIncrements('id_detail');
+                $table->unsignedBigInteger('id_cucian');
+                $table->unsignedBigInteger('id_layanan');
+                $table->decimal('jumlah', 8, 2)->default(2);
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('permintaan_hapus', function (Blueprint $table): void {
-            $table->bigIncrements('id_permintaan');
-            $table->unsignedBigInteger('id_cucian');
-            $table->string('status_verifikasi')->default('menunggu');
-            $table->timestamps();
-        });
+        if (! $hadPenempatan) {
+            Schema::create('penempatan_rak', function (Blueprint $table): void {
+                $table->bigIncrements('id_penempatan');
+                $table->unsignedBigInteger('id_cucian');
+                $table->unsignedBigInteger('id_rak');
+                $table->decimal('berat_kg', 8, 2)->default(0);
+                $table->timestamp('masuk_rak_pada')->nullable();
+                $table->timestamp('keluar_rak_pada')->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (! $hadPermintaan) {
+            Schema::create('permintaan_hapus', function (Blueprint $table): void {
+                $table->bigIncrements('id_permintaan');
+                $table->unsignedBigInteger('id_cucian');
+                $table->string('status_verifikasi')->default('menunggu');
+                $table->timestamps();
+            });
+        }
 
         try {
-            $rak1Id = DB::table('rak')->insertGetId([
-                'kode_rak' => 'RAK-01',
-                'nama_rak' => 'Kilo Rack A',
-                'kapasitas_kg' => 20,
-                'aktif' => true,
-            ]);
-            $rak5Id = DB::table('rak')->insertGetId([
-                'kode_rak' => 'RAK-05',
-                'nama_rak' => 'Empty Rack E',
-                'kapasitas_kg' => 20,
-                'aktif' => true,
-            ]);
+            $r1 = ['kode_rak' => 'RAK-01', 'kapasitas_kg' => 20, 'aktif' => true];
+            $r5 = ['kode_rak' => 'RAK-05', 'kapasitas_kg' => 20, 'aktif' => true];
+            if (Schema::hasColumn('rak', 'nama_rak')) {
+                $r1['nama_rak'] = 'Kilo Rack A';
+                $r5['nama_rak'] = 'Empty Rack E';
+            }
+            $rak1Id = DB::table('rak')->insertGetId($r1);
+            $rak5Id = DB::table('rak')->insertGetId($r5);
 
-            $layananId = DB::table('layanan')->insertGetId([
+            $layananRow = [
                 'nama_layanan' => 'Regular Full Wash',
                 'satuan' => 'kg',
-                'tarif' => 7000,
-            ]);
+            ];
+            if (Schema::hasColumn('layanan', 'kategori')) {
+                $layananRow['kategori'] = 'kiloan';
+            }
+            if (Schema::hasColumn('layanan', 'tarif_aktif')) {
+                $layananRow['tarif_aktif'] = 7000;
+            }
+            if (Schema::hasColumn('layanan', 'tarif')) {
+                $layananRow['tarif'] = 7000;
+            }
+            $layananId = DB::table('layanan')->insertGetId($layananRow);
 
             $cucian1Id = DB::table('cucian')->insertGetId([
                 'no_nota' => 'RB-101',
@@ -600,12 +680,24 @@ class AuthAndUserManagementTest extends TestCase
             $usersSidebar->assertOk();
             $usersSidebar->assertSee('10.0 / 40 Kg');
         } finally {
-            Schema::dropIfExists('permintaan_hapus');
-            Schema::dropIfExists('penempatan_rak');
-            Schema::dropIfExists('detail_cucian');
-            Schema::dropIfExists('cucian');
-            Schema::dropIfExists('layanan');
-            Schema::dropIfExists('rak');
+            if (! $hadPermintaan) {
+                Schema::dropIfExists('permintaan_hapus');
+            }
+            if (! $hadPenempatan) {
+                Schema::dropIfExists('penempatan_rak');
+            }
+            if (! $hadDetailCucian) {
+                Schema::dropIfExists('detail_cucian');
+            }
+            if (! $hadCucian) {
+                Schema::dropIfExists('cucian');
+            }
+            if (! $hadLayanan) {
+                Schema::dropIfExists('layanan');
+            }
+            if (! $hadRak) {
+                Schema::dropIfExists('rak');
+            }
         }
     }
 
@@ -681,57 +773,96 @@ class AuthAndUserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $pemilik = User::where('email', 'pemilik@boimlaundry.test')->firstOrFail();
 
-        Route::get('/cek-cucian', fn () => 'public')->name('public.tracking');
-        Route::get('/racks', fn () => 'racks')->name('racks.index');
-        Route::get('/services', fn () => 'services')->name('services.index');
-        Route::get('/laundries', fn () => 'laundries')->name('laundries.index');
-        Route::get('/laundries/{id}', fn () => 'laundry-show')->name('laundries.show');
-        Route::get('/storages', fn () => 'storages')->name('storages.index');
-        Route::get('/deletions', fn () => 'deletions')->name('deletions.index');
-        Route::get('/reports', fn () => 'reports')->name('reports.index');
+        if (! Route::has('public.tracking')) {
+            Route::get('/cek-cucian', fn () => 'public')->name('public.tracking');
+        }
+        if (! Route::has('racks.index')) {
+            Route::get('/racks', fn () => 'racks')->name('racks.index');
+        }
+        if (! Route::has('services.index')) {
+            Route::get('/services', fn () => 'services')->name('services.index');
+        }
+        if (! Route::has('laundries.index')) {
+            Route::get('/laundries', fn () => 'laundries')->name('laundries.index');
+        }
+        if (! Route::has('laundries.show')) {
+            Route::get('/laundries/{id}', fn () => 'laundry-show')->name('laundries.show');
+        }
+        if (! Route::has('storages.index')) {
+            Route::get('/storages', fn () => 'storages')->name('storages.index');
+        }
+        if (! Route::has('deletions.index')) {
+            Route::get('/deletions', fn () => 'deletions')->name('deletions.index');
+        }
+        if (! Route::has('reports.index')) {
+            Route::get('/reports', fn () => 'reports')->name('reports.index');
+        }
         Route::getRoutes()->refreshNameLookups();
 
-        Schema::create('rak', function (Blueprint $table): void {
-            $table->bigIncrements('id_rak');
-            $table->string('kode_rak')->unique();
-            $table->decimal('kapasitas_kg', 8, 2)->default(20);
-            $table->boolean('aktif')->default(true);
-        });
+        $hadRak = Schema::hasTable('rak');
+        $hadLayanan = Schema::hasTable('layanan');
+        $hadCucian = Schema::hasTable('cucian');
+        $hadDetailCucian = Schema::hasTable('detail_cucian');
+        $hadPermintaan = Schema::hasTable('permintaan_hapus');
 
-        Schema::create('layanan', function (Blueprint $table): void {
-            $table->bigIncrements('id_layanan');
-            $table->string('nama_layanan');
-            $table->string('satuan')->default('kg');
-        });
+        if (! $hadRak) {
+            Schema::create('rak', function (Blueprint $table): void {
+                $table->bigIncrements('id_rak');
+                $table->string('kode_rak')->unique();
+                $table->decimal('kapasitas_kg', 8, 2)->default(20);
+                $table->boolean('aktif')->default(true);
+            });
+        }
 
-        Schema::create('cucian', function (Blueprint $table): void {
-            $table->bigIncrements('id_cucian');
-            $table->string('nomor_nota')->unique();
-            $table->string('nama_pelanggan');
-            $table->string('kode_lacak')->nullable();
-            $table->string('status_cucian')->default('Diproses');
-            $table->string('status_bayar')->default('Belum Lunas');
-            $table->timestamp('dihapus_pada')->nullable();
-        });
+        if (! $hadLayanan) {
+            Schema::create('layanan', function (Blueprint $table): void {
+                $table->bigIncrements('id_layanan');
+                $table->string('nama_layanan');
+                $table->string('satuan')->default('kg');
+            });
+        }
 
-        Schema::create('detail_cucian', function (Blueprint $table): void {
-            $table->bigIncrements('id_detail_cucian');
-            $table->unsignedBigInteger('id_cucian');
-            $table->unsignedBigInteger('id_layanan');
-            $table->decimal('jumlah_layanan', 8, 2)->default(3.5);
-        });
+        if (! $hadCucian) {
+            Schema::create('cucian', function (Blueprint $table): void {
+                $table->bigIncrements('id_cucian');
+                $table->string('nomor_nota')->unique();
+                $table->string('nama_pelanggan');
+                $table->string('kode_lacak')->nullable();
+                $table->string('status_cucian')->default('Diproses');
+                $table->string('status_bayar')->default('Belum Lunas');
+                $table->timestamp('dihapus_pada')->nullable();
+            });
+        }
 
-        Schema::create('permintaan_hapus', function (Blueprint $table): void {
-            $table->bigIncrements('id_permintaan');
-            $table->unsignedBigInteger('id_cucian');
-            $table->string('status_permintaan')->default('Menunggu Verifikasi');
-        });
+        if (! $hadDetailCucian) {
+            Schema::create('detail_cucian', function (Blueprint $table): void {
+                $table->bigIncrements('id_detail_cucian');
+                $table->unsignedBigInteger('id_cucian');
+                $table->unsignedBigInteger('id_layanan');
+                $table->decimal('jumlah_layanan', 8, 2)->default(3.5);
+            });
+        }
+
+        if (! $hadPermintaan) {
+            Schema::create('permintaan_hapus', function (Blueprint $table): void {
+                $table->bigIncrements('id_permintaan');
+                $table->unsignedBigInteger('id_cucian');
+                $table->string('status_permintaan')->default('Menunggu Verifikasi');
+            });
+        }
 
         try {
-            $layananId = DB::table('layanan')->insertGetId([
+            $aliasLayanan = [
                 'nama_layanan' => 'Express Wash',
                 'satuan' => 'kg',
-            ]);
+            ];
+            if (Schema::hasColumn('layanan', 'kategori')) {
+                $aliasLayanan['kategori'] = 'express';
+            }
+            if (Schema::hasColumn('layanan', 'tarif_aktif')) {
+                $aliasLayanan['tarif_aktif'] = 12000;
+            }
+            $layananId = DB::table('layanan')->insertGetId($aliasLayanan);
             $cucianId = DB::table('cucian')->insertGetId([
                 'nomor_nota' => 'RB-201',
                 'nama_pelanggan' => 'Citra Lestari',
@@ -767,11 +898,21 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertSee('data-tip-payment="Paid"', false);
             $dashboard->assertSee('Delete Approvals (1)');
         } finally {
-            Schema::dropIfExists('permintaan_hapus');
-            Schema::dropIfExists('detail_cucian');
-            Schema::dropIfExists('cucian');
-            Schema::dropIfExists('layanan');
-            Schema::dropIfExists('rak');
+            if (! $hadPermintaan) {
+                Schema::dropIfExists('permintaan_hapus');
+            }
+            if (! $hadDetailCucian) {
+                Schema::dropIfExists('detail_cucian');
+            }
+            if (! $hadCucian) {
+                Schema::dropIfExists('cucian');
+            }
+            if (! $hadLayanan) {
+                Schema::dropIfExists('layanan');
+            }
+            if (! $hadRak) {
+                Schema::dropIfExists('rak');
+            }
         }
     }
 }

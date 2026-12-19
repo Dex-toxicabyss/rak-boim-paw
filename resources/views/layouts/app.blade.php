@@ -918,6 +918,8 @@
         </div>
     </div>
 
+    @stack('modals')
+
     {{-- Floating Dark Tooltips (outside container overflow — Tier 1 Traveling Geometry) --}}
     <div id="dock-tooltip" role="tooltip" class="floating-dark-tooltip font-medium" aria-hidden="true"></div>
     <div id="workspace-hover-tooltip" role="tooltip" class="floating-dark-tooltip font-mono" aria-hidden="true"></div>
