@@ -211,4 +211,59 @@ class LaundryTransactionTest extends TestCase
         $cucian->update(['dihapus_pada' => now()]);
         $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))->assertNotFound();
     }
+
+    public function test_unpaid_receipt_can_be_picked_up_and_paid_later_and_uses_liquid_glass_pagination(): void
+    {
+        $cucian = $this->buatNota();
+
+        // Move to Ready for Pickup while still unpaid
+        $this->actingAs($this->kasir)->put(route('laundries.update', $cucian), [
+            'nama_pelanggan' => 'Daniel',
+            'status_cucian' => Cucian::STATUS_SIAP_DIAMBIL,
+        ])->assertRedirect(route('laundries.show', $cucian));
+
+        $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))
+            ->assertOk()
+            ->assertSee('Unpaid receipt — pay now or settle after handover.');
+
+        // Pickup succeeds even while unpaid
+        $this->actingAs($this->kasir)->patch(route('laundries.pickup', $cucian))
+            ->assertRedirect(route('laundries.show', $cucian));
+
+        $cucian->refresh();
+        $this->assertSame(Cucian::STATUS_SUDAH_DIAMBIL, $cucian->status_cucian);
+        $this->assertSame(Cucian::BAYAR_BELUM_LUNAS, $cucian->status_bayar);
+
+        // Payment form stays visible after pickup so customer can pay later
+        $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))
+            ->assertOk()
+            ->assertSee('Record Payment');
+
+        $this->actingAs($this->kasir)->patch(route('laundries.pay', $cucian), ['uang_diterima' => 59000])
+            ->assertRedirect(route('laundries.show', $cucian));
+
+        $cucian->refresh();
+        $this->assertSame(Cucian::BAYAR_LUNAS, $cucian->status_bayar);
+        $this->assertEquals(59000, (float) $cucian->jumlah_bayar);
+        $this->assertNotNull($cucian->dibayar_pada);
+
+        // Seed extra receipts (> 10) to trigger pagination view and verify no dark-mode/blue classes
+        for ($i = 1; $i <= 11; $i++) {
+            DB::table('cucian')->insert([
+                'no_nota' => sprintf('RB-PG-%03d', $i),
+                'kode_lacak' => sprintf('TRK-PG%03d', $i),
+                'nama_pelanggan' => "Customer {$i}",
+                'diterima_oleh' => $this->kasir->id,
+                'status_cucian' => Cucian::STATUS_DIPROSES,
+                'status_bayar' => Cucian::BAYAR_BELUM_LUNAS,
+            ]);
+        }
+
+        $this->actingAs($this->kasir)->get(route('laundries.index'))
+            ->assertOk()
+            ->assertSee('Pagination Navigation')
+            ->assertSee('obsidian-pill')
+            ->assertDontSee('dark:bg-gray-800')
+            ->assertDontSee('focus:border-blue-300');
+    }
 }
