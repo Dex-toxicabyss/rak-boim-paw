@@ -799,4 +799,28 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // 14. Lightweight client-side filter for multi-service receipt intake table
+    document.querySelectorAll('[data-service-filter]').forEach((filterInput) => {
+        const rows = Array.from(document.querySelectorAll('[data-service-row]'));
+        const emptyRow = document.querySelector('[data-service-empty]');
+
+        filterInput.addEventListener('input', () => {
+            const needle = filterInput.value.trim().toLowerCase();
+            let visibleCount = 0;
+
+            rows.forEach((row) => {
+                const haystack = (row.getAttribute('data-service-row') || '').toLowerCase();
+                const matched = needle === '' || haystack.includes(needle);
+                row.classList.toggle('hidden', !matched);
+                if (matched) {
+                    visibleCount += 1;
+                }
+            });
+
+            if (emptyRow) {
+                emptyRow.classList.toggle('hidden', visibleCount > 0 || rows.length === 0);
+            }
+        });
+    });
 });

@@ -43,16 +43,22 @@
                     @endforeach
                 </div>
 
-                <div class="flex items-center gap-2">
+                <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <input type="search" name="search" value="{{ $search }}"
+                        aria-label="Search receipts by number, customer name, or tracking code"
                         placeholder="Receipt no, name, or tracking code..."
-                        class="glass-input w-64 rounded-full px-4 py-1.5 text-xs font-medium">
+                        class="glass-input min-w-0 flex-1 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-[#52525B] sm:w-64 sm:flex-initial">
                     @if ($status)
                         <input type="hidden" name="status" value="{{ $status }}">
                     @endif
-                    <button type="submit" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
+                    <button type="submit" class="btn-glass liquid-pill shrink-0 px-3.5 py-1.5 text-xs font-semibold">
                         Search
                     </button>
+                    @if ($status || $search !== '')
+                        <a href="{{ route('laundries.index') }}" class="btn-glass liquid-pill shrink-0 px-3.5 py-1.5 text-xs font-semibold">
+                            Reset
+                        </a>
+                    @endif
                 </div>
             </form>
         </section>

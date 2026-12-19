@@ -43,50 +43,71 @@
                 </div>
 
                 <div>
-                    <p class="mb-1.5 text-xs font-semibold text-[#1D1D1F]">Services &amp; Quantity</p>
-                    <div class="liquid-inset overflow-x-auto rounded-2xl p-3">
-                        <table class="w-full text-left text-xs">
-                            <thead>
-                                <tr class="text-[11px] font-semibold text-[#52525B] uppercase">
-                                    <th class="px-2 py-2">Service</th>
-                                    <th class="px-2 py-2">Category</th>
-                                    <th class="px-2 py-2 text-right">Tariff</th>
-                                    <th class="px-2 py-2 text-right">Minimum</th>
-                                    <th class="px-2 py-2 text-right">Quantity</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {{-- Satu baris per layanan. Nama input: jumlah[id_layanan] --}}
-                                @forelse ($daftarLayanan as $layanan)
-                                    @php $namaInput = 'jumlah.'.$layanan->id_layanan; @endphp
-                                    <tr class="border-t border-[#1D1D1F]/8">
-                                        <td class="px-2 py-2 font-semibold text-[#1D1D1F]">
-                                            {{ $layanan->nama_layanan }}
-                                        </td>
-                                        <td class="px-2 py-2 text-[#52525B]">{{ ucfirst($layanan->kategori) }}</td>
-                                        <td class="px-2 py-2 text-right font-mono">
-                                            Rp {{ number_format($layanan->tarif_aktif, 0, ',', '.') }}/{{ $layanan->satuan }}
-                                        </td>
-                                        <td class="px-2 py-2 text-right font-mono">
-                                            {{ (float) $layanan->minimal_jumlah }} {{ $layanan->satuan }}
-                                        </td>
-                                        <td class="px-2 py-2 text-right">
-                                            <input type="number" step="0.01" min="0" placeholder="0"
-                                                name="jumlah[{{ $layanan->id_layanan }}]"
-                                                value="{{ old($namaInput) }}"
-                                                class="glass-input {{ $errors->has($namaInput) ? 'is-invalid' : '' }}
-                                                    w-24 rounded-xl px-3 py-1.5 text-right font-mono text-xs">
-                                        </td>
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs font-semibold text-[#1D1D1F]">Services &amp; Quantity</p>
+                        <input
+                            type="search"
+                            data-service-filter
+                            autocomplete="off"
+                            spellcheck="false"
+                            aria-label="Filter services by name or category"
+                            placeholder="Filter services..."
+                            class="glass-input w-full rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-[#52525B] sm:w-56"
+                        >
+                    </div>
+                    <div class="liquid-inset overflow-hidden rounded-2xl p-2">
+                        <div class="max-h-[420px] overflow-x-auto overflow-y-auto px-1">
+                            <table class="w-full min-w-[540px] text-left text-xs">
+                                <thead class="sticky top-0 z-10 bg-white/90 backdrop-blur-md">
+                                    <tr class="text-[11px] font-semibold text-[#52525B] uppercase">
+                                        <th class="px-2 py-2.5">Service</th>
+                                        <th class="px-2 py-2.5">Category</th>
+                                        <th class="px-2 py-2.5 text-right">Tariff</th>
+                                        <th class="px-2 py-2.5 text-right">Minimum</th>
+                                        <th class="px-2 py-2.5 text-right">Quantity</th>
                                     </tr>
-                                @empty
-                                    <tr>
+                                </thead>
+                                <tbody>
+                                    {{-- Satu baris per layanan. Nama input: jumlah[id_layanan] --}}
+                                    @forelse ($daftarLayanan as $layanan)
+                                        @php $namaInput = 'jumlah.'.$layanan->id_layanan; @endphp
+                                        <tr
+                                            data-service-row="{{ strtolower($layanan->nama_layanan.' '.$layanan->kategori.' '.$layanan->satuan) }}"
+                                            class="border-t border-[#1D1D1F]/8"
+                                        >
+                                            <td class="px-2 py-2 font-semibold text-[#1D1D1F]">
+                                                {{ $layanan->nama_layanan }}
+                                            </td>
+                                            <td class="px-2 py-2 text-[#52525B]">{{ ucfirst($layanan->kategori) }}</td>
+                                            <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                                Rp {{ number_format($layanan->tarif_aktif, 0, ',', '.') }}/{{ $layanan->satuan }}
+                                            </td>
+                                            <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                                {{ (float) $layanan->minimal_jumlah }} {{ $layanan->satuan }}
+                                            </td>
+                                            <td class="px-2 py-2 text-right">
+                                                <input type="number" step="0.01" min="0" max="9999" placeholder="0"
+                                                    name="jumlah[{{ $layanan->id_layanan }}]"
+                                                    value="{{ old($namaInput) }}"
+                                                    class="glass-input {{ $errors->has($namaInput) ? 'is-invalid' : '' }}
+                                                        w-24 rounded-xl px-3 py-1.5 text-right font-mono text-xs">
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="5" class="px-2 py-6 text-center text-[#52525B]">
+                                                No active services yet. Ask the Owner to add services first.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                    <tr data-service-empty class="hidden border-t border-[#1D1D1F]/8">
                                         <td colspan="5" class="px-2 py-6 text-center text-[#52525B]">
-                                            No active services yet. Ask the Owner to add services first.
+                                            No services match your filter.
                                         </td>
                                     </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
 

@@ -79,43 +79,45 @@
         {{-- 2. Rincian layanan --}}
         <section class="liquid-card glass-surface animate-glass-in delay-1 rounded-[24px] p-5">
             <h2 class="mb-3 text-sm font-bold text-[#1D1D1F]">Services</h2>
-            <table class="w-full text-left text-xs">
-                <thead>
-                    <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold text-[#52525B] uppercase">
-                        <th class="px-2 py-2">Service</th>
-                        <th class="px-2 py-2 text-right">Quantity</th>
-                        <th class="px-2 py-2 text-right">Tariff</th>
-                        <th class="px-2 py-2 text-right">Subtotal</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($cucian->details as $detail)
-                        @php $layanan = $detail->layanan; @endphp
-                        <tr class="border-b border-[#1D1D1F]/8">
-                            <td class="px-2 py-2 font-semibold text-[#1D1D1F]">
-                                {{ $layanan->nama_layanan ?? 'Service #'.$detail->id_layanan }}
-                            </td>
-                            <td class="px-2 py-2 text-right font-mono">
-                                {{ (float) $detail->jumlah }} {{ $layanan->satuan ?? '' }}
-                            </td>
-                            <td class="px-2 py-2 text-right font-mono">
-                                Rp {{ number_format($detail->tarif_saat_transaksi, 0, ',', '.') }}
-                            </td>
-                            <td class="px-2 py-2 text-right font-mono">
-                                Rp {{ number_format($detail->subtotal(), 0, ',', '.') }}
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[460px] text-left text-xs">
+                    <thead>
+                        <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold text-[#52525B] uppercase">
+                            <th class="px-2 py-2">Service</th>
+                            <th class="px-2 py-2 text-right">Quantity</th>
+                            <th class="px-2 py-2 text-right">Tariff</th>
+                            <th class="px-2 py-2 text-right">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($cucian->details as $detail)
+                            @php $layanan = $detail->layanan; @endphp
+                            <tr class="border-b border-[#1D1D1F]/8">
+                                <td class="px-2 py-2 font-semibold text-[#1D1D1F]">
+                                    {{ $layanan->nama_layanan ?? 'Service #'.$detail->id_layanan }}
+                                </td>
+                                <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                    {{ (float) $detail->jumlah }} {{ $layanan->satuan ?? '' }}
+                                </td>
+                                <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                    Rp {{ number_format($detail->tarif_saat_transaksi, 0, ',', '.') }}
+                                </td>
+                                <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                    Rp {{ number_format($detail->subtotal(), 0, ',', '.') }}
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="px-2 py-3 text-right font-semibold text-[#1D1D1F]">Total</td>
+                            <td class="whitespace-nowrap px-2 py-3 text-right font-mono font-bold text-[#1D1D1F]">
+                                Rp {{ number_format($total, 0, ',', '.') }}
                             </td>
                         </tr>
-                    @endforeach
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="3" class="px-2 py-3 text-right font-semibold text-[#1D1D1F]">Total</td>
-                        <td class="px-2 py-3 text-right font-mono font-bold text-[#1D1D1F]">
-                            Rp {{ number_format($total, 0, ',', '.') }}
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
+                    </tfoot>
+                </table>
+            </div>
         </section>
 
         {{-- 3. Record Payment & Verify Pickup (Pemilik, Kasir) --}}
@@ -131,13 +133,14 @@
                         </p>
                     @else
                         <form action="{{ route('laundries.pay', $cucian) }}" method="POST"
-                            class="mt-3 flex items-center gap-2">
+                            class="mt-3 flex flex-wrap items-center gap-2">
                             @csrf
                             @method('PATCH')
                             <input type="number" name="uang_diterima" min="0" step="1" required
+                                aria-label="Amount received in Rupiah"
                                 value="{{ old('uang_diterima', $total) }}"
-                                class="glass-input w-40 rounded-xl px-3 py-1.5 font-mono text-xs">
-                            <button type="submit" class="btn-obsidian px-4 py-2 text-xs">Record Payment</button>
+                                class="glass-input min-w-[140px] flex-1 rounded-xl px-3 py-1.5 font-mono text-xs">
+                            <button type="submit" class="btn-obsidian shrink-0 px-4 py-2 text-xs">Record Payment</button>
                         </form>
                     @endif
                 </div>
@@ -146,9 +149,9 @@
                     <h2 class="text-sm font-bold text-[#1D1D1F]">Verify Pickup</h2>
                     @if ($cucian->status_cucian === 'siap_diambil')
                         @if (! $lunas)
-                            <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#92400E]">
-                                <span class="status-dot dot-warning"></span>
-                                <span>Unpaid receipt — collect payment before or during handover.</span>
+                            <p class="mt-2 flex items-start gap-2 text-xs font-medium text-[#92400E]">
+                                <span class="status-dot dot-warning mt-1.5 shrink-0"></span>
+                                <span>Unpaid receipt — pay now or settle after handover.</span>
                             </p>
                         @endif
                         <form action="{{ route('laundries.pickup', $cucian) }}" method="POST" class="mt-3">
