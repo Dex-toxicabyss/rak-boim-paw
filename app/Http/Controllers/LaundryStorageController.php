@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cucian;
+use App\Models\PermintaanHapus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class LaundryStorageController extends Controller
     {
         $this->pastikanNotaAktif($cucian);
 
-        $cucian->load(['details', 'diterimaOleh']);
+        $cucian->load(['details', 'diterimaOleh', 'permintaanHapus']);
 
         // Ambil nama & satuan layanan untuk setiap baris detail.
         $infoLayanan = DB::table('layanan')
@@ -259,6 +260,39 @@ class LaundryStorageController extends Controller
         return redirect()
             ->route('laundries.show', $cucian)
             ->with('success', "Receipt {$cucian->no_nota} was handed over to the customer.");
+    }
+
+    // Kasir mengajukan penghapusan nota (belum benar-benar dihapus).
+    public function requestDelete(Request $request, Cucian $cucian): RedirectResponse
+    {
+        $this->pastikanNotaAktif($cucian);
+
+        $validated = $request->validate([
+            'alasan_pengajuan' => ['required', 'string', 'min:10', 'max:500'],
+        ], [
+            'alasan_pengajuan.required' => 'Please write the reason for deletion.',
+            'alasan_pengajuan.min' => 'The reason must be at least 10 characters.',
+        ]);
+
+        // Cegah pengajuan ganda selama masih ada yang menunggu.
+        $masihMenunggu = $cucian->permintaanHapus()
+            ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
+            ->exists();
+
+        if ($masihMenunggu) {
+            return back()->with('error', 'A deletion request for this receipt is already pending verification.');
+        }
+
+        $cucian->permintaanHapus()->create([
+            'diajukan_oleh' => $request->user()->id,
+            'alasan_pengajuan' => $validated['alasan_pengajuan'],
+            'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
+            'diajukan_pada' => now(),
+        ]);
+
+        return redirect()
+            ->route('laundries.show', $cucian)
+            ->with('success', 'Deletion request submitted. Waiting for Warehouse Manager or Owner verification.');
     }
 
     /**

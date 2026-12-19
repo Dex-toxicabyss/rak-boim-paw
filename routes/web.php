@@ -74,6 +74,11 @@ Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
             Route::patch('/{cucian}/pay', 'pay')->whereNumber('cucian')->name('pay');
             Route::patch('/{cucian}/pickup', 'pickup')->whereNumber('cucian')->name('pickup');
         });
+
+        // Hanya Kasir yang boleh mengajukan penghapusan nota.
+        Route::middleware('role:kasir')->group(function (): void {
+            Route::post('/{cucian}/request-delete', 'requestDelete')->whereNumber('cucian')->name('request-delete');
+        });
     });
 
 // === ZONA ADHWA ===
