@@ -96,7 +96,13 @@ class PublicTrackingController extends Controller
                     $qty = (float) $item->qty;
                     $sub = $rateCol === 'subtotal' ? (float) $item->rate : $qty * (float) $item->rate;
                     $totalBill += $sub;
-                    $unit = strtoupper((string) ($item->satuan ?? 'kg')) === 'PCS' ? 'Pcs' : 'Kg';
+                    $rawUnit = strtoupper((string) ($item->satuan ?? 'kg'));
+                    $unit = match ($rawUnit) {
+                        'PCS', 'SATUAN' => 'Pcs',
+                        'M', 'METER' => 'm',
+                        'TRIP' => 'Trip',
+                        default => 'Kg',
+                    };
                     $services[] = "{$item->nama_layanan} ({$qty} {$unit})";
                 }
             }

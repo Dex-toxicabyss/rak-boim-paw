@@ -66,6 +66,8 @@ class AuthAndUserManagementTest extends TestCase
 
         $hadRak = Schema::hasTable('rak');
         $hadPenempatan = Schema::hasTable('penempatan_rak');
+        $hadCucian = Schema::hasTable('cucian');
+        $hadLayanan = Schema::hasTable('layanan');
         $hadRacks = Schema::hasTable('racks');
         $hadServices = Schema::hasTable('services');
         $hadLaundryItems = Schema::hasTable('laundry_items');
@@ -104,7 +106,12 @@ class AuthAndUserManagementTest extends TestCase
             });
         }
 
-        if (! $hadServices) {
+        if ($hadCucian && $hadLayanan) {
+            DB::table('detail_cucian')->delete();
+            DB::table('permintaan_hapus')->delete();
+            DB::table('cucian')->delete();
+            $serviceId = DB::table('layanan')->value('id_layanan');
+        } elseif (! $hadServices) {
             Schema::create('services', function (Blueprint $table): void {
                 $table->id();
                 $table->string('name');
@@ -114,7 +121,7 @@ class AuthAndUserManagementTest extends TestCase
             });
         }
 
-        if (! $hadLaundryItems) {
+        if (! $hadCucian && ! $hadLaundryItems) {
             Schema::create('laundry_items', function (Blueprint $table): void {
                 $table->id();
                 $table->string('nota_code')->unique();
@@ -146,41 +153,74 @@ class AuthAndUserManagementTest extends TestCase
                 ]);
             }
 
-            $serviceId = DB::table('services')->insertGetId([
-                'name' => 'Wash + Iron (Regular 72h)',
-                'unit' => 'kg',
-                'price' => 8000,
-            ]);
+            if ($hadCucian && $hadLayanan) {
+                $li1Id = DB::table('cucian')->insertGetId([
+                    'no_nota' => 'RB-001',
+                    'kode_lacak' => 'TRK-8821A',
+                    'nama_pelanggan' => 'Budi Santoso',
+                    'diterima_oleh' => $pemilik->id,
+                    'status_cucian' => 'diproses',
+                    'status_bayar' => 'belum_lunas',
+                ]);
+                $li2Id = DB::table('cucian')->insertGetId([
+                    'no_nota' => 'RB-002',
+                    'kode_lacak' => 'TRK-8822B',
+                    'nama_pelanggan' => 'Rina Marlina',
+                    'diterima_oleh' => $pemilik->id,
+                    'status_cucian' => 'siap_diambil',
+                    'status_bayar' => 'lunas',
+                ]);
+                $li3Id = DB::table('cucian')->insertGetId([
+                    'no_nota' => 'RB-003',
+                    'kode_lacak' => 'TRK-8823C',
+                    'nama_pelanggan' => 'Doni Kurniawan',
+                    'diterima_oleh' => $pemilik->id,
+                    'status_cucian' => 'sudah_diambil',
+                    'status_bayar' => 'lunas',
+                    'waktu_diambil' => now(),
+                ]);
+                DB::table('detail_cucian')->insert([
+                    ['id_cucian' => $li1Id, 'id_layanan' => $serviceId, 'jumlah' => 4.5, 'tarif_saat_transaksi' => 8000],
+                    ['id_cucian' => $li2Id, 'id_layanan' => $serviceId, 'jumlah' => 3.0, 'tarif_saat_transaksi' => 8000],
+                    ['id_cucian' => $li3Id, 'id_layanan' => $serviceId, 'jumlah' => 2.5, 'tarif_saat_transaksi' => 8000],
+                ]);
+            } else {
+                $serviceId = DB::table('services')->insertGetId([
+                    'name' => 'Wash + Iron (Regular 72h)',
+                    'unit' => 'kg',
+                    'price' => 8000,
+                ]);
 
-            $li1Id = DB::table('laundry_items')->insertGetId([
-                'nota_code' => 'RB-001',
-                'customer_name' => 'Budi Santoso',
-                'tracking_code' => 'TRK-8821A',
-                'service_id' => $serviceId,
-                'rack_id' => $rack1Id,
-                'weight_or_qty' => 4.5,
-                'status' => 'di_gudang',
-            ]);
-            DB::table('laundry_items')->insert([
-                [
-                    'nota_code' => 'RB-002',
-                    'customer_name' => 'Rina Marlina',
-                    'tracking_code' => 'TRK-8822B',
+                $li1Id = DB::table('laundry_items')->insertGetId([
+                    'nota_code' => 'RB-001',
+                    'customer_name' => 'Budi Santoso',
+                    'tracking_code' => 'TRK-8821A',
                     'service_id' => $serviceId,
                     'rack_id' => $rack1Id,
-                    'weight_or_qty' => 3.0,
-                    'status' => 'siap_diambil',
-                ],
-                [
-                    'nota_code' => 'RB-003',
-                    'customer_name' => 'Doni Kurniawan',
-                    'tracking_code' => 'TRK-8823C',
-                    'service_id' => $serviceId,
-                    'rack_id' => $rack1Id,
-                    'weight_or_qty' => 2.5,
-                    'status' => 'diambil',
-                ],
-            ]);
+                    'weight_or_qty' => 4.5,
+                    'status' => 'di_gudang',
+                ]);
+                DB::table('laundry_items')->insert([
+                    [
+                        'nota_code' => 'RB-002',
+                        'customer_name' => 'Rina Marlina',
+                        'tracking_code' => 'TRK-8822B',
+                        'service_id' => $serviceId,
+                        'rack_id' => $rack1Id,
+                        'weight_or_qty' => 3.0,
+                        'status' => 'siap_diambil',
+                    ],
+                    [
+                        'nota_code' => 'RB-003',
+                        'customer_name' => 'Doni Kurniawan',
+                        'tracking_code' => 'TRK-8823C',
+                        'service_id' => $serviceId,
+                        'rack_id' => $rack1Id,
+                        'weight_or_qty' => 2.5,
+                        'status' => 'diambil',
+                    ],
+                ]);
+            }
 
             if ($hadRak) {
                 DB::table('penempatan_rak')->insert([
@@ -414,6 +454,11 @@ class AuthAndUserManagementTest extends TestCase
         $kasir = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
 
         // Simplified single-panel sidebar, True Apple Monochrome Liquid Glass, Owner Reports link, 100% English UI
+        if (Schema::hasTable('cucian')) {
+            DB::table('detail_cucian')->delete();
+            DB::table('permintaan_hapus')->delete();
+            DB::table('cucian')->delete();
+        }
         $dashResp = $this->actingAs($pemilik)->get(route('dashboard'));
         $dashResp->assertOk();
         $dashResp->assertSee('liquid-dot-grid');
@@ -537,6 +582,10 @@ class AuthAndUserManagementTest extends TestCase
                 $table->timestamp('dihapus_pada')->nullable();
                 $table->timestamps();
             });
+        } else {
+            DB::table('detail_cucian')->delete();
+            DB::table('permintaan_hapus')->delete();
+            DB::table('cucian')->delete();
         }
 
         if (! $hadDetailCucian) {
@@ -595,35 +644,44 @@ class AuthAndUserManagementTest extends TestCase
             }
             $layananId = DB::table('layanan')->insertGetId($layananRow);
 
-            $cucian1Id = DB::table('cucian')->insertGetId([
+            $cucianBase1 = [
                 'no_nota' => 'RB-101',
                 'nama_pelanggan' => 'Andi Wijaya',
                 'kode_lacak' => 'TRK-7711A',
                 'status_cucian' => 'diproses',
                 'status_bayar' => 'lunas',
                 'dihapus_pada' => null,
-            ]);
-            $cucian2Id = DB::table('cucian')->insertGetId([
+            ];
+            $cucianBase2 = [
                 'no_nota' => 'RB-102',
                 'nama_pelanggan' => 'Sari Kusuma',
                 'kode_lacak' => 'TRK-7712B',
                 'status_cucian' => 'siap_diambil',
                 'status_bayar' => 'belum_lunas',
                 'dihapus_pada' => null,
-            ]);
-            $deletedCucianId = DB::table('cucian')->insertGetId([
+            ];
+            $cucianBase3 = [
                 'no_nota' => 'RB-103',
                 'nama_pelanggan' => 'Soft Deleted Row',
                 'kode_lacak' => 'TRK-7713C',
                 'status_cucian' => 'diproses',
                 'status_bayar' => 'lunas',
                 'dihapus_pada' => now(),
-            ]);
+            ];
+            if (Schema::hasColumn('cucian', 'diterima_oleh')) {
+                $cucianBase1['diterima_oleh'] = $pemilik->id;
+                $cucianBase2['diterima_oleh'] = $pemilik->id;
+                $cucianBase3['diterima_oleh'] = $pemilik->id;
+            }
+            $cucian1Id = DB::table('cucian')->insertGetId($cucianBase1);
+            $cucian2Id = DB::table('cucian')->insertGetId($cucianBase2);
+            $deletedCucianId = DB::table('cucian')->insertGetId($cucianBase3);
 
+            $hasTarifCol = Schema::hasColumn('detail_cucian', 'tarif_saat_transaksi');
             DB::table('detail_cucian')->insert([
-                ['id_cucian' => $cucian1Id, 'id_layanan' => $layananId, 'jumlah' => 4.0],
-                ['id_cucian' => $cucian2Id, 'id_layanan' => $layananId, 'jumlah' => 6.0],
-                ['id_cucian' => $deletedCucianId, 'id_layanan' => $layananId, 'jumlah' => 3.0],
+                array_merge(['id_cucian' => $cucian1Id, 'id_layanan' => $layananId, 'jumlah' => 4.0], $hasTarifCol ? ['tarif_saat_transaksi' => 7000] : []),
+                array_merge(['id_cucian' => $cucian2Id, 'id_layanan' => $layananId, 'jumlah' => 6.0], $hasTarifCol ? ['tarif_saat_transaksi' => 7000] : []),
+                array_merge(['id_cucian' => $deletedCucianId, 'id_layanan' => $layananId, 'jumlah' => 3.0], $hasTarifCol ? ['tarif_saat_transaksi' => 7000] : []),
             ]);
 
             DB::table('penempatan_rak')->insert([
@@ -657,10 +715,17 @@ class AuthAndUserManagementTest extends TestCase
                 ],
             ]);
 
-            DB::table('permintaan_hapus')->insert([
+            $permintaanRow = [
                 'id_cucian' => $cucian1Id,
                 'status_verifikasi' => 'menunggu',
-            ]);
+            ];
+            if (Schema::hasColumn('permintaan_hapus', 'diajukan_oleh')) {
+                $permintaanRow['diajukan_oleh'] = $pemilik->id;
+            }
+            if (Schema::hasColumn('permintaan_hapus', 'alasan_pengajuan')) {
+                $permintaanRow['alasan_pengajuan'] = 'Customer cancelled test receipt.';
+            }
+            DB::table('permintaan_hapus')->insert($permintaanRow);
 
             $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
             $dashboard->assertOk();
@@ -863,23 +928,48 @@ class AuthAndUserManagementTest extends TestCase
                 $aliasLayanan['tarif_aktif'] = 12000;
             }
             $layananId = DB::table('layanan')->insertGetId($aliasLayanan);
-            $cucianId = DB::table('cucian')->insertGetId([
-                'nomor_nota' => 'RB-201',
+            if ($hadCucian) {
+                DB::table('detail_cucian')->delete();
+                DB::table('permintaan_hapus')->delete();
+                DB::table('cucian')->delete();
+            }
+            $notaCol = Schema::hasColumn('cucian', 'nomor_nota') ? 'nomor_nota' : 'no_nota';
+            $cucianPayload = [
+                $notaCol => 'RB-201',
                 'nama_pelanggan' => 'Citra Lestari',
                 'kode_lacak' => 'TRK-201Z',
                 'status_cucian' => 'Siap Diambil',
                 'status_bayar' => 'Lunas',
                 'dihapus_pada' => null,
-            ]);
-            DB::table('detail_cucian')->insert([
+            ];
+            if (Schema::hasColumn('cucian', 'diterima_oleh')) {
+                $cucianPayload['diterima_oleh'] = $pemilik->id;
+            }
+            $cucianId = DB::table('cucian')->insertGetId($cucianPayload);
+
+            $qtyCol = Schema::hasColumn('detail_cucian', 'jumlah_layanan') ? 'jumlah_layanan' : 'jumlah';
+            $detailPayload = [
                 'id_cucian' => $cucianId,
                 'id_layanan' => $layananId,
-                'jumlah_layanan' => 3.5,
-            ]);
-            DB::table('permintaan_hapus')->insert([
+                $qtyCol => 3.5,
+            ];
+            if (Schema::hasColumn('detail_cucian', 'tarif_saat_transaksi')) {
+                $detailPayload['tarif_saat_transaksi'] = 12000;
+            }
+            DB::table('detail_cucian')->insert($detailPayload);
+
+            $permStatusCol = Schema::hasColumn('permintaan_hapus', 'status_permintaan') ? 'status_permintaan' : 'status_verifikasi';
+            $permPayload = [
                 'id_cucian' => $cucianId,
-                'status_permintaan' => 'Menunggu Verifikasi',
-            ]);
+                $permStatusCol => 'Menunggu Verifikasi',
+            ];
+            if (Schema::hasColumn('permintaan_hapus', 'diajukan_oleh')) {
+                $permPayload['diajukan_oleh'] = $pemilik->id;
+            }
+            if (Schema::hasColumn('permintaan_hapus', 'alasan_pengajuan')) {
+                $permPayload['alasan_pengajuan'] = 'Pending alias status check.';
+            }
+            DB::table('permintaan_hapus')->insert($permPayload);
 
             $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
             $dashboard->assertOk();
