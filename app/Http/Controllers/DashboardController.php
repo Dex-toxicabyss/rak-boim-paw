@@ -198,7 +198,12 @@ class DashboardController extends Controller
                 : 'TRK-'.str_pad((string) ($row->id ?? 0), 4, '0', STR_PAD_LEFT);
 
             $unit = strtoupper((string) ($row->joined_service_unit ?? 'Kg'));
-            $unitLabel = $unit === 'PCS' ? 'Pcs' : 'Kg';
+            $unitLabel = match ($unit) {
+                'PCS', 'SATUAN' => 'Pcs',
+                'M', 'METER' => 'm',
+                'TRIP' => 'Trip',
+                default => 'Kg',
+            };
             $weightVal = $weightCol !== null ? (float) ($row->{$weightCol} ?? 0) : 0.0;
 
             $rawStatus = $statusCol !== null ? (string) ($row->{$statusCol} ?? 'di_gudang') : 'di_gudang';
@@ -515,7 +520,12 @@ class DashboardController extends Controller
             $extraCount = $group->count() - 1;
             $label = $extraCount > 0 ? $primaryName.' (+'.$extraCount.')' : $primaryName;
             $rawUnit = strtoupper((string) ($first->service_unit ?? 'Kg'));
-            $unitLabel = in_array($rawUnit, ['PCS', 'SATUAN'], true) ? 'Pcs' : 'Kg';
+            $unitLabel = match ($rawUnit) {
+                'PCS', 'SATUAN' => 'Pcs',
+                'M', 'METER' => 'm',
+                'TRIP' => 'Trip',
+                default => 'Kg',
+            };
             $totalQty = (float) $group->sum(fn (object $item): float => (float) ($item->qty_value ?? 0));
 
             $summaries[$parentId] = [
