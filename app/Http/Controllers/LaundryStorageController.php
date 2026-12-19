@@ -133,6 +133,15 @@ class LaundryStorageController extends Controller
                 $cucian->details()->create($item);
             }
 
+            // Pelanggan langsung membayar saat menyerahkan cucian.
+            if ($request->boolean('bayar_sekarang')) {
+                $cucian->update([
+                    'status_bayar' => Cucian::BAYAR_LUNAS,
+                    'jumlah_bayar' => $cucian->load('details')->totalTagihan(),
+                    'dibayar_pada' => now(),
+                ]);
+            }
+
             return $cucian;
         });
 
@@ -189,6 +198,37 @@ class LaundryStorageController extends Controller
         return redirect()
             ->route('laundries.show', $cucian)
             ->with('success', "Receipt {$cucian->no_nota} was updated.");
+    }
+
+    // Mencatat pembayaran sebuah nota.
+    public function pay(Request $request, Cucian $cucian): RedirectResponse
+    {
+        $this->pastikanNotaAktif($cucian);
+
+        if ($cucian->status_bayar === Cucian::BAYAR_LUNAS) {
+            return back()->with('error', 'This receipt is already paid.');
+        }
+
+        $total = $cucian->load('details')->totalTagihan();
+
+        $validated = $request->validate([
+            'uang_diterima' => ['required', 'numeric', 'gte:'.$total],
+        ], [
+            'uang_diterima.required' => 'Please enter the amount received.',
+            'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 0, ',', '.').'.',
+        ]);
+
+        $cucian->update([
+            'status_bayar' => Cucian::BAYAR_LUNAS,
+            'jumlah_bayar' => $total,
+            'dibayar_pada' => now(),
+        ]);
+
+        $kembalian = $validated['uang_diterima'] - $total;
+
+        return redirect()
+            ->route('laundries.show', $cucian)
+            ->with('success', 'Payment recorded. Change: Rp '.number_format($kembalian, 0, ',', '.').'.');
     }
 
     /**

@@ -56,8 +56,6 @@ Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('racks')->n
 
 // === ZONA DYANDRA ===
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
-// === ZONA DYANDRA ===
-// Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
 Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
     ->prefix('laundries')
     ->name('laundries.')
@@ -73,6 +71,7 @@ Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
             Route::post('/', 'store')->name('store');
             Route::get('/{cucian}/edit', 'edit')->whereNumber('cucian')->name('edit');
             Route::put('/{cucian}', 'update')->whereNumber('cucian')->name('update');
+            Route::patch('/{cucian}/pay', 'pay')->whereNumber('cucian')->name('pay');
         });
     });
 
