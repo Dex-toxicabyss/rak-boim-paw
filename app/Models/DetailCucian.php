@@ -31,6 +31,11 @@ class DetailCucian extends Model
         return $this->belongsTo(Cucian::class, 'id_cucian', 'id_cucian');
     }
 
+    public function layanan(): BelongsTo
+    {
+        return $this->belongsTo(Layanan::class, 'id_layanan', 'id_layanan');
+    }
+
     public function subtotal(): float
     {
         return $this->jumlah * $this->tarif_saat_transaksi;

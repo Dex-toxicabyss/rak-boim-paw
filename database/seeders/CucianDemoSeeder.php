@@ -11,7 +11,7 @@ class CucianDemoSeeder extends Seeder
     public function run(): void
     {
         if (! Schema::hasTable('layanan') || DB::table('layanan')->count() === 0) {
-            $this->command->warn('Data layanan belum ada, CucianDemoSeeder dilewati.');
+            $this->command?->warn('Data layanan belum ada, CucianDemoSeeder dilewati.');
 
             return;
         }

@@ -29,8 +29,10 @@ class LaundryStorageController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = $request->input('search');
-        $status = $request->input('status');
+        $rawSearch = $request->query('search', '');
+        $rawStatus = $request->query('status', '');
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $status = is_string($rawStatus) ? $rawStatus : '';
 
         // Hanya nota yang belum dihapus (scope aktif di Model Cucian).
         $query = Cucian::aktif()->with('details');
@@ -69,17 +71,10 @@ class LaundryStorageController extends Controller
     {
         $this->pastikanNotaAktif($cucian);
 
-        $cucian->load(['details', 'diterimaOleh', 'permintaanHapus']);
-
-        // Ambil nama & satuan layanan untuk setiap baris detail.
-        $infoLayanan = DB::table('layanan')
-            ->whereIn('id_layanan', $cucian->details->pluck('id_layanan'))
-            ->get()
-            ->keyBy('id_layanan');
+        $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']);
 
         return view('laundry-storages.show', [
             'cucian' => $cucian,
-            'infoLayanan' => $infoLayanan,
             'daftarStatus' => $this->daftarStatus,
         ]);
     }
@@ -109,7 +104,7 @@ class LaundryStorageController extends Controller
         $validated = $request->validate([
             'nama_pelanggan' => ['required', 'string', 'max:100'],
             'jumlah' => ['required', 'array'],
-            'jumlah.*' => ['nullable', 'numeric', 'min:0'],
+            'jumlah.*' => ['nullable', 'numeric', 'min:0', 'max:9999'],
         ], [
             'nama_pelanggan.required' => 'Customer name is required.',
             'jumlah.required' => 'Please fill in the quantity for at least one service.',
@@ -124,7 +119,7 @@ class LaundryStorageController extends Controller
             $cucian = Cucian::create([
                 'no_nota' => $this->buatNomorNota(),
                 'kode_lacak' => $this->buatKodeLacak(),
-                'nama_pelanggan' => $validated['nama_pelanggan'],
+                'nama_pelanggan' => trim($validated['nama_pelanggan']),
                 'diterima_oleh' => $request->user()->id,
                 'tanggal_masuk' => now(),
                 'status_cucian' => Cucian::STATUS_DIPROSES,
@@ -195,7 +190,10 @@ class LaundryStorageController extends Controller
             'status_cucian.in' => 'Status can only be Processing or Ready for Pickup.',
         ]);
 
-        $cucian->update($validated);
+        $cucian->update([
+            'nama_pelanggan' => trim($validated['nama_pelanggan']),
+            'status_cucian' => $validated['status_cucian'],
+        ]);
 
         return redirect()
             ->route('laundries.show', $cucian)
@@ -266,6 +264,10 @@ class LaundryStorageController extends Controller
     public function requestDelete(Request $request, Cucian $cucian): RedirectResponse
     {
         $this->pastikanNotaAktif($cucian);
+
+        if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+            return back()->with('error', 'Picked-up receipts cannot be requested for deletion.');
+        }
 
         $validated = $request->validate([
             'alasan_pengajuan' => ['required', 'string', 'min:10', 'max:500'],

@@ -90,7 +90,7 @@
                 </thead>
                 <tbody>
                     @foreach ($cucian->details as $detail)
-                        @php $layanan = $infoLayanan[$detail->id_layanan] ?? null; @endphp
+                        @php $layanan = $detail->layanan; @endphp
                         <tr class="border-b border-[#1D1D1F]/8">
                             <td class="px-2 py-2 font-semibold text-[#1D1D1F]">
                                 {{ $layanan->nama_layanan ?? 'Service #'.$detail->id_layanan }}
@@ -134,7 +134,7 @@
                             class="mt-3 flex items-center gap-2">
                             @csrf
                             @method('PATCH')
-                            <input type="number" name="uang_diterima" min="0" step="100" required
+                            <input type="number" name="uang_diterima" min="0" step="1" required
                                 value="{{ old('uang_diterima', $total) }}"
                                 class="glass-input w-40 rounded-xl px-3 py-1.5 font-mono text-xs">
                             <button type="submit" class="btn-obsidian px-4 py-2 text-xs">Record Payment</button>
@@ -145,6 +145,12 @@
                 <div class="liquid-inset rounded-2xl p-4">
                     <h2 class="text-sm font-bold text-[#1D1D1F]">Verify Pickup</h2>
                     @if ($cucian->status_cucian === 'siap_diambil')
+                        @if (! $lunas)
+                            <p class="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#92400E]">
+                                <span class="status-dot dot-warning"></span>
+                                <span>Unpaid receipt — collect payment before or during handover.</span>
+                            </p>
+                        @endif
                         <form action="{{ route('laundries.pickup', $cucian) }}" method="POST" class="mt-3">
                             @csrf
                             @method('PATCH')
@@ -159,8 +165,8 @@
             </section>
         @endif
 
-        {{-- 4. Request Deletion (hanya Kasir) --}}
-        @if (auth()->user()->hasRole('kasir'))
+        {{-- 4. Request Deletion (hanya Kasir & belum diambil) --}}
+        @if (auth()->user()->hasRole('kasir') && $cucian->status_cucian !== 'sudah_diambil')
             <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5">
                 <h2 class="text-sm font-bold text-[#1D1D1F]">Request Deletion</h2>
                 @if ($permintaanMenunggu)
