@@ -56,14 +56,24 @@ Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('racks')->n
 
 // === ZONA DYANDRA ===
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
+// === ZONA DYANDRA ===
+// Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
 Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
     ->prefix('laundries')
     ->name('laundries.')
+    ->controller(LaundryStorageController::class)
     ->group(function (): void {
-        Route::get('/', [LaundryStorageController::class, 'index'])->name('index');
-        Route::get('/{cucian}', [LaundryStorageController::class, 'show'])
-            ->whereNumber('cucian')
-            ->name('show');
+        // Semua peran internal boleh melihat daftar & detail nota.
+        Route::get('/', 'index')->name('index');
+        Route::get('/{cucian}', 'show')->whereNumber('cucian')->name('show');
+
+        // Hanya Pemilik & Kasir yang boleh membuat, mengubah, menerima bayar, dan menyerahkan cucian.
+        Route::middleware('role:pemilik,kasir')->group(function (): void {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{cucian}/edit', 'edit')->whereNumber('cucian')->name('edit');
+            Route::put('/{cucian}', 'update')->whereNumber('cucian')->name('update');
+        });
     });
 
 // === ZONA ADHWA ===
