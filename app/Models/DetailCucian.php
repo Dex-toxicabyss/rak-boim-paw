@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class DetailCucian extends Model
+{
+    protected $table = 'detail_cucian';
+
+    protected $primaryKey = 'id_detail_cucian';
+
+    protected $fillable = [
+        'id_cucian',
+        'id_layanan',
+        'jumlah',
+        'tarif_saat_transaksi',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'jumlah' => 'decimal:2',
+            'tarif_saat_transaksi' => 'decimal:2',
+        ];
+    }
+
+    public function cucian(): BelongsTo
+    {
+        return $this->belongsTo(Cucian::class, 'id_cucian', 'id_cucian');
+    }
+
+    public function subtotal(): float
+    {
+        return $this->jumlah * $this->tarif_saat_transaksi;
+    }
+}

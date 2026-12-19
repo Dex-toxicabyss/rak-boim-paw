@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LaundryStorageController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\RackController;
 use App\Http\Controllers\ServiceCategoryController;
@@ -55,6 +56,30 @@ Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('racks')->n
 
 // === ZONA DYANDRA ===
 // Gudang Cucian, Transaksi Inti, Pembayaran (UC-04), Pengambilan (UC-05) & Ajukan Hapus (UC-06)
+Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
+    ->prefix('laundries')
+    ->name('laundries.')
+    ->controller(LaundryStorageController::class)
+    ->group(function (): void {
+        // Semua peran internal boleh melihat daftar & detail nota.
+        Route::get('/', 'index')->name('index');
+        Route::get('/{cucian}', 'show')->whereNumber('cucian')->name('show');
+
+        // Hanya Pemilik & Kasir yang boleh membuat, mengubah, menerima bayar, dan menyerahkan cucian.
+        Route::middleware('role:pemilik,kasir')->group(function (): void {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{cucian}/edit', 'edit')->whereNumber('cucian')->name('edit');
+            Route::put('/{cucian}', 'update')->whereNumber('cucian')->name('update');
+            Route::patch('/{cucian}/pay', 'pay')->whereNumber('cucian')->name('pay');
+            Route::patch('/{cucian}/pickup', 'pickup')->whereNumber('cucian')->name('pickup');
+        });
+
+        // Hanya Kasir yang boleh mengajukan penghapusan nota.
+        Route::middleware('role:kasir')->group(function (): void {
+            Route::post('/{cucian}/request-delete', 'requestDelete')->whereNumber('cucian')->name('request-delete');
+        });
+    });
 
 // === ZONA ADHWA ===
 // Verifikasi & Hapus Data Cucian (UC-09) & Master Paket Layanan & Tarif (UC-11)
