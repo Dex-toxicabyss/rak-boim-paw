@@ -70,6 +70,9 @@ class CucianDemoSeeder extends Seeder
         ];
 
         foreach ($daftarNota as $urutan => $nota) {
+            if (DB::table('cucian')->where('no_nota', $nota['no_nota'])->exists()) {
+                continue;
+            }
             $tanggal = now()->subDays(6 - $urutan);
 
             // Untuk simpan data nota dan ambil ID Cucian yang baru dibuat
