@@ -6,6 +6,7 @@ use App\Models\Cucian;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -229,6 +230,35 @@ class LaundryStorageController extends Controller
         return redirect()
             ->route('laundries.show', $cucian)
             ->with('success', 'Payment recorded. Change: Rp '.number_format($kembalian, 0, ',', '.').'.');
+    }
+
+    // Memverifikasi pengambilan cucian oleh pelanggan.
+    public function pickup(Cucian $cucian): RedirectResponse
+    {
+        $this->pastikanNotaAktif($cucian);
+
+        if ($cucian->status_cucian !== Cucian::STATUS_SIAP_DIAMBIL) {
+            return back()->with('error', 'Only receipts that are Ready for Pickup can be handed over.');
+        }
+
+        DB::transaction(function () use ($cucian) {
+            $cucian->update([
+                'status_cucian' => Cucian::STATUS_SUDAH_DIAMBIL,
+                'waktu_diambil' => now(),
+            ]);
+
+            // Tutup penempatan rak yang masih aktif (tabel milik Jefri, Gelombang 3).
+            if (Schema::hasTable('penempatan_rak')) {
+                DB::table('penempatan_rak')
+                    ->where('id_cucian', $cucian->id_cucian)
+                    ->whereNull('keluar_rak_pada')
+                    ->update(['keluar_rak_pada' => now()]);
+            }
+        });
+
+        return redirect()
+            ->route('laundries.show', $cucian)
+            ->with('success', "Receipt {$cucian->no_nota} was handed over to the customer.");
     }
 
     /**
