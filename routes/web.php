@@ -6,6 +6,7 @@ use App\Http\Controllers\LaundryStorageController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\RackController;
 use App\Http\Controllers\ServiceCategoryController;
+use App\Http\Controllers\StorageLogController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -94,3 +95,7 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
 
 // === ZONA JEFRI ===
 // Penempatan & Histori Rak (UC-08) & Laporan CSV/PDF (UC-12, UC-13)
+Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->group(function () {
+    Route::get('/storages', [StorageLogController::class, 'index'])->name('storages.index');
+    Route::post('/storages', [StorageLogController::class, 'store'])->name('storages.store');
+});
