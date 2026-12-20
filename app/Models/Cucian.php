@@ -63,6 +63,16 @@ class Cucian extends Model
         return $this->hasMany(PermintaanHapus::class, 'id_cucian', 'id_cucian');
     }
 
+    public function penempatan(): HasMany
+    {
+        return $this->hasMany(PenempatanRak::class, 'id_cucian', 'id_cucian');
+    }
+
+    public function penempatanAktif(): HasMany
+    {
+        return $this->penempatan()->whereNull('keluar_rak_pada');
+    }
+
     public function scopeAktif(Builder $query): Builder
     {
         return $query->whereNull('dihapus_pada');

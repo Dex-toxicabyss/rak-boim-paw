@@ -27,4 +27,15 @@ class Rak extends Model
             'aktif' => 'boolean',
         ];
     }
+
+    public function penempatan()
+    {
+        return $this->hasMany(PenempatanRak::class, 'id_rak', 'id_rak');
+    }
+
+    public function penempatanAktif()
+    {
+        return $this->hasMany(PenempatanRak::class, 'id_rak', 'id_rak')
+            ->whereNull('keluar_rak_pada');
+    }
 }

@@ -73,6 +73,9 @@ class AuthAndUserManagementTest extends TestCase
         $hadLaundryItems = Schema::hasTable('laundry_items');
 
         if ($hadRak) {
+            if ($hadPenempatan) {
+                DB::table('penempatan_rak')->delete();
+            }
             DB::table('rak')->delete();
             $rakCodeCol = Schema::hasColumn('rak', 'kode_rak') ? 'kode_rak' : 'rack_code';
             $rakCapCol = Schema::hasColumn('rak', 'kapasitas_kg') ? 'kapasitas_kg' : 'max_capacity_kg';
@@ -226,6 +229,7 @@ class AuthAndUserManagementTest extends TestCase
                 DB::table('penempatan_rak')->insert([
                     'id_cucian' => $li1Id,
                     'id_rak' => $rack1Id,
+                    'dicatat_oleh' => $pemilik->id,
                     'berat_kg' => 12.0,
                     'keluar_rak_pada' => null,
                 ]);
@@ -455,6 +459,9 @@ class AuthAndUserManagementTest extends TestCase
 
         // Simplified single-panel sidebar, True Apple Monochrome Liquid Glass, Owner Reports link, 100% English UI
         if (Schema::hasTable('cucian')) {
+            if (Schema::hasTable('penempatan_rak')) {
+                DB::table('penempatan_rak')->delete();
+            }
             DB::table('detail_cucian')->delete();
             DB::table('permintaan_hapus')->delete();
             DB::table('cucian')->delete();
@@ -558,6 +565,9 @@ class AuthAndUserManagementTest extends TestCase
                 $table->timestamps();
             });
         } else {
+            if ($hadPenempatan) {
+                DB::table('penempatan_rak')->delete();
+            }
             DB::table('rak')->delete();
         }
 
@@ -583,6 +593,9 @@ class AuthAndUserManagementTest extends TestCase
                 $table->timestamps();
             });
         } else {
+            if ($hadPenempatan) {
+                DB::table('penempatan_rak')->delete();
+            }
             DB::table('detail_cucian')->delete();
             DB::table('permintaan_hapus')->delete();
             DB::table('cucian')->delete();
@@ -688,6 +701,7 @@ class AuthAndUserManagementTest extends TestCase
                 [
                     'id_cucian' => $cucian1Id,
                     'id_rak' => $rak1Id,
+                    'dicatat_oleh' => $pemilik->id,
                     'berat_kg' => 4.0,
                     'masuk_rak_pada' => now(),
                     'keluar_rak_pada' => null,
@@ -695,6 +709,7 @@ class AuthAndUserManagementTest extends TestCase
                 [
                     'id_cucian' => $cucian2Id,
                     'id_rak' => $rak1Id,
+                    'dicatat_oleh' => $pemilik->id,
                     'berat_kg' => 6.0,
                     'masuk_rak_pada' => now(),
                     'keluar_rak_pada' => null,
@@ -702,6 +717,7 @@ class AuthAndUserManagementTest extends TestCase
                 [
                     'id_cucian' => $cucian2Id,
                     'id_rak' => $rak5Id,
+                    'dicatat_oleh' => $pemilik->id,
                     'berat_kg' => 6.0,
                     'masuk_rak_pada' => now()->subHour(),
                     'keluar_rak_pada' => now(),
@@ -709,6 +725,7 @@ class AuthAndUserManagementTest extends TestCase
                 [
                     'id_cucian' => $deletedCucianId,
                     'id_rak' => $rak5Id,
+                    'dicatat_oleh' => $pemilik->id,
                     'berat_kg' => 3.0,
                     'masuk_rak_pada' => now(),
                     'keluar_rak_pada' => null,
@@ -929,6 +946,9 @@ class AuthAndUserManagementTest extends TestCase
             }
             $layananId = DB::table('layanan')->insertGetId($aliasLayanan);
             if ($hadCucian) {
+                if (Schema::hasTable('penempatan_rak')) {
+                    DB::table('penempatan_rak')->delete();
+                }
                 DB::table('detail_cucian')->delete();
                 DB::table('permintaan_hapus')->delete();
                 DB::table('cucian')->delete();

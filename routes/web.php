@@ -5,7 +5,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaundryStorageController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\RackController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceCategoryController;
+use App\Http\Controllers\StorageLogController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,8 +15,8 @@ use Illuminate\Support\Facades\Route;
 // Root Redirect, Auth (UC-01), RoleCheck, Dashboard (UC-02) & Kelola Akun (UC-10)
 Route::get('/', function () {
     return auth()->check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
+     ? redirect()->route('dashboard')
+     : redirect()->route('login');
 });
 
 Route::middleware('guest')->group(function (): void {
@@ -93,4 +95,14 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
 });
 
 // === ZONA JEFRI ===
-// Penempatan & Histori Rak (UC-08) & Laporan CSV/PDF (UC-12, UC-13)
+// Penempatan & Histori Rak (UC-08) & Laporan/Ekspor CSV (UC-12, UC-13)
+Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->group(function () {
+    Route::get('/storages', [StorageLogController::class, 'index'])->name('storages.index');
+    Route::post('/storages', [StorageLogController::class, 'store'])->name('storages.store');
+    Route::post('/storages/{penempatan}/move', [StorageLogController::class, 'move'])->name('storages.move');
+});
+
+Route::middleware(['auth', 'role:pemilik'])->group(function () {
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])->name('reports.export.csv');
+});
