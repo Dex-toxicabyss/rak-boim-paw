@@ -5,6 +5,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LaundryStorageController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\RackController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceCategoryController;
 use App\Http\Controllers\StorageLogController;
 use App\Http\Controllers\UserController;
@@ -98,4 +99,8 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
 Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->group(function () {
     Route::get('/storages', [StorageLogController::class, 'index'])->name('storages.index');
     Route::post('/storages', [StorageLogController::class, 'store'])->name('storages.store');
+
+    Route::middleware(['auth', 'role:pemilik'])->group(function () {
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    });
 });
