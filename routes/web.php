@@ -99,8 +99,10 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
 Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->group(function () {
     Route::get('/storages', [StorageLogController::class, 'index'])->name('storages.index');
     Route::post('/storages', [StorageLogController::class, 'store'])->name('storages.store');
+    Route::post('/storages/{penempatan}/move', [StorageLogController::class, 'move'])->name('storages.move');
+});
 
-    Route::middleware(['auth', 'role:pemilik'])->group(function () {
-        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
-    });
+Route::middleware(['auth', 'role:pemilik'])->group(function () {
+    Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/export/csv', [ReportController::class, 'exportCsv'])->name('reports.export.csv');
 });

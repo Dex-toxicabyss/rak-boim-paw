@@ -24,6 +24,12 @@
             <button type="submit" class="btn-obsidian rounded-xl px-4 py-1.5 text-xs font-medium">
                 Apply Filter
             </button>
+            <a
+                href="{{ route('reports.export.csv', ['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]) }}"
+                class="btn-glass liquid-pill px-4 py-1.5 text-xs font-medium"
+            >
+                Export CSV
+            </a>
         </form>
     </div>
 
