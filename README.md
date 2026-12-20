@@ -1,152 +1,124 @@
-<p align="center">
+<div align="center">
+
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/images/brand/rak-boim-horizontal-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="public/images/brand/rak-boim-horizontal-light.svg">
-    <img src="public/images/brand/rak-boim-horizontal-light.svg" alt="Rak Boim — SIM-Gudang Laundry" width="300">
+    <img src="public/images/brand/rak-boim-horizontal-light.svg" alt="Rak Boim — SIM-Gudang Laundry" width="320">
   </picture>
-</p>
 
-<h1 align="center">Rak Boim — SIM-Gudang Laundry</h1>
+  <h1>Rak Boim — SIM-Gudang Laundry</h1>
 
-<p align="center">
-  <strong>Aplikasi manajemen rak gudang laundry dan pelacakan cucian pelanggan berbasis kode lacak.</strong><br>
-  <sub>Mr. Boim Laundry · True Monochrome Apple Liquid Glass UI · S1 Sistem Informasi Telkom University Jakarta</sub>
-</p>
+  <p>
+    <strong>Sistem informasi gudang laundry dan pelacakan cucian pelanggan berbasis kode lacak.</strong><br>
+    Menggantikan catatan rak fisik di <strong>Mr. Boim Laundry</strong> dengan alur nota, penempatan rak,
+    dan laporan yang rapi serta bisa ditelusuri.
+  </p>
 
-<p align="center">
-  <a href="https://rak-boim-app-production.up.railway.app"><img src="https://img.shields.io/badge/Live_Demo-Railway_Docker-15803D?style=flat-square&logo=railway&logoColor=white" alt="Live Demo Railway Docker"></a>
-  <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-1D1D1F?style=flat-square&logo=laravel&logoColor=FF2D20" alt="Laravel 13"></a>
-  <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.3+-1D1D1F?style=flat-square&logo=php&logoColor=white" alt="PHP 8.3+"></a>
-  <a href="tests/Feature"><img src="https://img.shields.io/badge/PHPUnit-17_passed_(315_assertions)-15803D?style=flat-square&logo=phpunit&logoColor=white" alt="PHPUnit 17 passed, 315 assertions"></a>
-  <a href="https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474"><img src="https://img.shields.io/badge/Figma-Prototype_V2-1D1D1F?style=flat-square&logo=figma&logoColor=white" alt="Figma Prototype V2"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D1D1F?style=flat-square" alt="License: MIT"></a>
-</p>
+  <p>
+    <a href="https://rak-boim-app-production.up.railway.app"><img src="https://img.shields.io/badge/Live_Demo-Railway-1D1D1F?style=for-the-badge&logo=railway&logoColor=white" alt="Live Demo di Railway"></a>
+    <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-1D1D1F?style=for-the-badge&logo=laravel&logoColor=FF2D20" alt="Laravel 13"></a>
+    <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.3+-1D1D1F?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+"></a>
+    <a href="tests/Feature"><img src="https://img.shields.io/badge/PHPUnit-35_passed_(453_assertions)-15803D?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit: 35 passed, 453 assertions"></a>
+    <a href="https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474"><img src="https://img.shields.io/badge/Figma-Prototype_V2-1D1D1F?style=for-the-badge&logo=figma&logoColor=white" alt="Figma Prototype V2"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D1D1F?style=for-the-badge" alt="License: MIT"></a>
+  </p>
 
-<p align="center">
-  <a href="#ringkasan-proyek">Ringkasan</a> ·
-  <a href="#live-demo--status-modul">Live Demo</a> ·
-  <a href="#arsitektur--file-utama">Arsitektur</a> ·
-  <a href="#quick-start">Quick Start</a> ·
-  <a href="#variabel-environment">Environment</a> ·
-  <a href="#akun-demo--keamanan">Akun Demo</a> ·
-  <a href="#troubleshooting--catatan-penting">Troubleshooting</a> ·
-  <a href="#tim-pengembang--alur-git">Tim & Git</a>
-</p>
+  <p>
+    <a href="#quick-start"><strong>Quick Start</strong></a> ·
+    <a href="#fitur"><strong>Fitur</strong></a> ·
+    <a href="#live-demo"><strong>Live Demo</strong></a> ·
+    <a href="#akun-demo"><strong>Akun Demo</strong></a> ·
+    <a href="#arsitektur"><strong>Arsitektur</strong></a> ·
+    <a href="#pengujian"><strong>Pengujian</strong></a> ·
+    <a href="#tim-pengembang-dan-alur-git"><strong>Tim</strong></a>
+  </p>
 
-<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/images/brand/readme-hero-3d-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="public/images/brand/readme-hero-3d-light.svg">
     <img src="public/images/brand/readme-hero-3d-light.svg" alt="Rak Boim — True Monochrome Apple Liquid Glass 3D Preview" width="100%">
   </picture>
-</p>
+
+</div>
 
 ---
 
-## Ringkasan Proyek
+## Daftar Isi
 
-**Rak Boim** menggantikan pencatatan buku fisik di **Mr. Boim Laundry** yang rentan terhadap nota terselip, penumpukan rak melebihi kapasitas, dan penghapusan data tanpa riwayat yang jelas. Aplikasi ini membagi hak akses untuk **Kasir**, **Manajemen Gudang**, dan **Pemilik**, sekaligus menyediakan halaman pelacakan mandiri bagi pelanggan tanpa perlu login menggunakan nomor nota maupun kode lacak.
-
-- **Konteks Proyek:** Tugas Besar Pengembangan Aplikasi Website (PAW) — S1 Sistem Informasi, Telkom University Kampus Jakarta (2026).
-- **Desain & Bahasa:** Antarmuka web dibuat berbahasa Inggris mengikuti [Figma Prototype V2 — True Monochrome Apple Liquid Glass](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474), dengan Tailwind CSS v4, Vite 8, serta CSS dan JavaScript vanilla ringan. Dokumentasi proyek ditulis dalam bahasa Indonesia agar selaras dengan laporan PAW.
-
----
-
-## Live Demo & Status Modul
-
-Branch `main` dideploy otomatis ke **Railway** menggunakan **Docker** ([`Dockerfile`](Dockerfile) dan [`railway.toml`](railway.toml)) dengan database **MySQL**:
-
-| Akses | URL Publik | Status | Keterangan |
-| :--- | :--- | :---: | :--- |
-| **Portal Staf (Login)** | https://rak-boim-app-production.up.railway.app/login | **Live** | Halaman masuk untuk Pemilik, Manajemen Gudang, atau Kasir ([Akun Demo](#akun-demo--keamanan)) |
-| **Lacak Cucian Publik** | https://rak-boim-app-production.up.railway.app/cek-cucian | **Live (UI)** | Pelacakan status cucian pelanggan tanpa login; hasil nota aktif setelah tabel transaksi digabung |
-| **Healthcheck & Halaman Utama** | https://rak-boim-app-production.up.railway.app | **Live** | Mengarahkan otomatis sesuai status login dan menyediakan healthcheck di `/up` |
-
-### Status Modul Saat Ini
-
-| Modul | Status di `main` | Ringkasan Fitur |
-| :--- | :---: | :--- |
-| **Autentikasi & Hak Akses** | **Live** | Login dengan verifikasi kata sandi dan status aktif akun, pembatasan percobaan login (maksimal 6 kali per menit), pembatasan peran per rute, serta perlindungan agar Pemilik tidak menonaktifkan akunnya sendiri |
-| **Dashboard & Monitor Rak** | **Live** | Ringkasan 4 indikator utama, grafik batang horizontal beban 6 rak awal (`RAK-01` sampai `RAK-06`, total kapasitas 100 kg), pilihan tampilan daftar atau papan (`List` / `Board`), dan pencarian cepat (`Ctrl+K`) |
-| **Manajemen Akun (`/users`)** | **Live** | Tambah akun staf, ubah peran, dan aktifkan atau nonaktifkan akun khusus oleh Pemilik |
-| **Master Rak (`/racks`) & `/cek-cucian`** | **Live** | Tambah, ubah, cari, filter, dan aktif/nonaktifkan rak dengan proteksi beban aktif, serta halaman pelacakan publik |
-| **Transaksi, Pindah Rak, Approval Hapus, Layanan & Laporan** | **In Progress** | Sedang dikerjakan pada branch masing-masing anggota tim sebelum digabungkan ke `main` |
+- [Kenapa Rak Boim?](#kenapa-rak-boim)
+- [Fitur](#fitur)
+- [Live Demo](#live-demo)
+- [Quick Start](#quick-start)
+- [Akun Demo](#akun-demo)
+- [Variabel Environment](#variabel-environment)
+- [Arsitektur](#arsitektur)
+- [Pengujian](#pengujian)
+- [Tim Pengembang dan Alur Git](#tim-pengembang-dan-alur-git)
+- [Troubleshooting](#troubleshooting)
+- [Keamanan](#keamanan)
+- [Lisensi](#lisensi)
 
 ---
 
-## Arsitektur & File Utama
+## Kenapa Rak Boim?
 
-```mermaid
-flowchart LR
-    subgraph Aktor
-        W["Warga / Publik"]
-        K["Kasir"]
-        G["Manajemen Gudang"]
-        P["Pemilik"]
-    end
+Proyek Tugas Besar Pengembangan Aplikasi Website (PAW) — S1 Sistem Informasi, Telkom University Kampus Jakarta (2026).
+Antarmuka dibuat berbahasa Inggris mengikuti [Figma Prototype V2 — True Monochrome Apple Liquid Glass](https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474).
 
-    subgraph Guard["Laravel 13 · Routing & RBAC"]
-        PUB["/cek-cucian (Publik)"]
-        AUTH["Auth & Status Aktif"]
-        RC{"Middleware RoleCheck"}
-    end
+- **Peran yang jelas:** Kasir, Manajemen Gudang, dan Pemilik dibatasi lewat middleware `role`.
+- **Rak terkendali:** kapasitas dicek di dalam transaksi dan dikunci; rak tidak bisa dinonaktifkan atau dikecilkan saat masih ada cucian aktif.
+- **Riwayat tidak hilang:** pindah rak menutup baris penempatan lama (`keluar_rak_pada`) dan membuat baris baru, sehingga pergerakan bisa diaudit.
+- **Pelanggan mandiri:** cukup buka `/cek-cucian`, lalu masukkan nomor nota atau kode lacak tanpa login.
+- **Tampilan konsisten:** True Monochrome Apple Liquid Glass dengan Blade, Tailwind CSS v4, Vite 8, dan JavaScript vanilla.
+- **Data uji lengkap:** satu perintah `migrate:fresh --seed` mengisi akun, 6 rak, 36 layanan, 6 nota demo, dan 4 penempatan rak secara idempotent.
 
-    subgraph Modul["Modul Aplikasi"]
-        DASH["Dashboard & Monitor Rak (Live)"]
-        WH["Master Rak /racks (Live)"]
-        OWN_USERS["Manajemen Akun /users (Live)"]
-        TRX["Transaksi & Ajuan Hapus (In Progress)"]
-        ADV["Pindah Rak, Layanan, Approval & Laporan (In Progress)"]
-    end
+---
 
-    W --> PUB
-    K & G & P --> AUTH --> RC
-    RC -- "HTTP 403" --> DENY["Halaman Akses Ditolak"]
-    RC --> DASH
-    RC --> TRX
-    RC -- "Gudang / Pemilik" --> WH
-    RC -- "Gudang / Pemilik" --> ADV
-    RC -- "Pemilik" --> OWN_USERS
-```
+## Fitur
 
-### Matriks Hak Akses per Peran
+Semua modul berikut sudah tergabung di `main`:
 
-| Peran | Perlu Login | Halaman Aktif Saat Ini | Batasan Akses |
-| :--- | :---: | :--- | :--- |
-| **Warga (Publik)** | Tidak | `/cek-cucian` | Tidak dapat membuka halaman staf; nota yang dihapus tidak ditampilkan |
-| **Kasir (`kasir`)** | Ya | `/dashboard` | Tidak dapat menghapus data cucian secara langsung; akses ke `/racks` dan `/users` ditolak (`HTTP 403`) |
-| **Manajemen Gudang (`manajemen_gudang`)** | Ya | `/dashboard`, `/racks` | Akses ke halaman manajemen akun (`/users`) ditolak (`HTTP 403`) |
-| **Pemilik (`pemilik`)** | Ya | `/dashboard`, `/racks`, `/users` | Tidak dapat menonaktifkan atau menurunkan peran akunnya sendiri |
+| Modul | Rute | Ringkasan |
+| :--- | :--- | :--- |
+| **Autentikasi & Hak Akses** | `/login`, `/logout` | Login dengan verifikasi kata sandi dan status aktif akun, pembatasan percobaan login (6 kali/menit), pembatasan peran per rute, dan proteksi agar Pemilik tidak menonaktifkan atau menurunkan peran akunnya sendiri |
+| **Dashboard & Monitor Rak** | `/dashboard` | 4 indikator utama (Active Laundry, Unclaimed, Picked Up, Pending Deletes), tampilan daftar atau papan, pencarian cepat (`Ctrl+K`), serta grafik beban dan kapasitas seluruh rak |
+| **Manajemen Akun** | `/users` | Tambah akun staf, ubah peran, ubah data, dan aktifkan/nonaktifkan akun khusus oleh Pemilik |
+| **Master Rak** | `/racks` | Tambah, ubah, cari, filter, dan aktif/nonaktifkan rak; kapasitas 1–500 kg per rak dengan proteksi beban aktif |
+| **Transaksi Cucian** | `/laundries` | Nota multi-layanan dengan snapshot tarif, validasi jumlah minimum, bayar sekarang atau nanti, verifikasi pembayaran, serah terima, dan pengajuan hapus oleh Kasir |
+| **Master Layanan & Tarif** | `/services` | Tambah, ubah, cari, filter, dan toggle aktif untuk 36 paket layanan (kiloan, express, satuan) |
+| **Penempatan & Histori Rak** | `/storages` | Tempatkan nota ke rak aktif dengan validasi kapasitas transaksional; pindah rak menyimpan riwayat; status nota otomatis menjadi `siap_diambil` |
+| **Laporan Operasional** | `/reports`, `/reports/export/csv` | Filter rentang tanggal tervalidasi (default bulan berjalan), ringkasan penempatan/berat/beban aktif, utilisasi rak, histori pergerakan, dan ekspor CSV |
+| **Lacak Cucian Publik** | `/cek-cucian` | Pelacakan tanpa login via nomor nota atau kode lacak: status, rak aktif, layanan, status pembayaran, dan waktu pengambilan; nota terhapus disembunyikan |
 
-<details>
-<summary><strong>Daftar File Inti & Pemetaan Folder Proyek</strong></summary>
+> **Catatan:** pengajuan hapus oleh Kasir sudah aktif dan tersimpan di tabel `permintaan_hapus`. Layar verifikasi/eksekusi persetujuan oleh Pemilik atau Manajemen Gudang belum digabung ke `main`.
 
-| Path | Peran |
-| :--- | :--- |
-| [`routes/web.php`](routes/web.php) | Pengaturan rute publik dan pembagian zona tiap anggota tim |
-| [`bootstrap/app.php`](bootstrap/app.php) | Pendaftaran middleware `role` dan konfigurasi proxy Railway |
-| [`app/Http/Middleware/RoleCheck.php`](app/Http/Middleware/RoleCheck.php) | Pengecekan peran dan status aktif pengguna di setiap halaman terproteksi |
-| [`app/Http/Controllers/DashboardController.php`](app/Http/Controllers/DashboardController.php) | Pengolahan statistik dashboard dan kapasitas rak secara defensif terhadap tabel yang belum tersedia |
-| [`app/Http/Controllers/PublicTrackingController.php`](app/Http/Controllers/PublicTrackingController.php) | Pencarian status cucian pelanggan berdasarkan kode lacak atau nomor nota |
-| [`database/migrations/`](database/migrations) | Struktur tabel `users`, `cache`, `jobs`, dan `rak` |
-| [`database/seeders/DatabaseSeeder.php`](database/seeders/DatabaseSeeder.php) | Pengisian 4 akun demo dan pemanggilan [`RakSeeder.php`](database/seeders/RakSeeder.php) untuk 6 rak awal |
-| [`resources/views/`](resources/views) | Tampilan Blade aktif (`auth/`, `layouts/`, `users/`, `racks/`, `public/`, `errors/403.blade.php`, `dashboard.blade.php`) dan 5 folder persiapan modul lanjutan (`laundry-storages/`, `deletion-requests/`, `service-categories/`, `storage-logs/`, `reports/`) |
-| [`resources/views/components/brand-logo.blade.php`](resources/views/components/brand-logo.blade.php) | Komponen ikon mesin cuci minimalis serta ikon tab browser [`public/favicon.svg`](public/favicon.svg) |
+---
 
-</details>
+## Live Demo
+
+Branch `main` dideploy ke [Railway](https://rak-boim-app-production.up.railway.app) memakai [Dockerfile](Dockerfile) dan [railway.toml](railway.toml) dengan database MySQL.
+
+| Akses | URL | Keterangan |
+| :--- | :--- | :--- |
+| **Portal Staf** | https://rak-boim-app-production.up.railway.app/login | Halaman masuk Pemilik, Manajemen Gudang, dan Kasir |
+| **Lacak Cucian Publik** | https://rak-boim-app-production.up.railway.app/cek-cucian | Pelacakan pelanggan tanpa login |
+| **Healthcheck** | https://rak-boim-app-production.up.railway.app/up | Status kesehatan aplikasi |
 
 ---
 
 ## Quick Start
 
 ### Prasyarat
-- **PHP minimal versi 8.3** (dengan ekstensi PDO SQLite/MySQL, mbstring, intl, bcmath, gd, dan zip) serta **Composer**
-- **Node.js minimal versi 20 LTS** (disarankan versi 22 LTS seperti di konfigurasi Docker) serta **NPM**
-- **SQLite** (bawaan default) atau **MySQL minimal versi 8.0** (opsional)
 
-### 1. Menjalankan Secara Lokal
+- **PHP 8.3+** dengan ekstensi `pdo_sqlite`/`pdo_mysql`, `mbstring`, `intl`, `bcmath`, `gd`, dan `zip`
+- **Composer 2**
+- **Node.js 20+** (disarankan 22) dan **NPM**
+- **SQLite** (default) atau **MySQL 8.0+**
 
-**Linux / macOS / Git Bash:**
+### 1. Jalankan di Lokal
+
+**Linux / macOS / Git Bash**
+
 ```bash
 git clone https://github.com/Dex-toxicabyss/rak-boim-paw.git
 cd rak-boim-paw
@@ -163,122 +135,205 @@ php artisan migrate:fresh --seed
 php artisan serve
 ```
 
-**Windows PowerShell (ganti langkah persiapan `.env` dan SQLite):**
+**Windows PowerShell**
+
 ```powershell
+git clone https://github.com/Dex-toxicabyss/rak-boim-paw.git
+cd rak-boim-paw
+
+composer install
+npm install
+npm run build
+
 Copy-Item .env.example .env
 php artisan key:generate
+
 New-Item -ItemType File -Force database/database.sqlite
 php artisan migrate:fresh --seed
+
 php artisan serve
 ```
 
-**Hasil yang diharapkan:** Server aktif di **`http://127.0.0.1:8000`**. Membuka alamat utama otomatis mengarahkan ke halaman login (`/login`), sementara `/up` dan `/cek-cucian` langsung aktif.
+Buka **`http://127.0.0.1:8000`**. Alamat utama `/` akan mengarah ke `/login` (atau `/dashboard` jika sudah masuk), sedangkan `/up` dan `/cek-cucian` langsung aktif.
 
-### 2. Menjalankan via Docker
+Seeder akan mengisi:
 
-[`Dockerfile`](Dockerfile) memaketkan build aset frontend dan runtime PHP 8.4-FPM + Nginx pada port `8080`. Saat dijalankan, [`docker/entrypoint.sh`](docker/entrypoint.sh) otomatis melakukan migrasi database dan mengisi data demo jika tabel `users` masih kosong:
+- 4 akun demo (3 aktif + 1 nonaktif untuk pengujian blokir)
+- 6 rak (`RAK-01` s.d. `RAK-06`, total kapasitas 100 kg)
+- 36 paket layanan dan tarif
+- 6 nota demo (`RB-DEMO-0001` s.d. `RB-DEMO-0006`)
+- 4 penempatan aktif di `RAK-01` s.d. `RAK-04` dengan beban 50%, 85%, 100%, dan 40% untuk menguji monitor rak
+
+### 2. Jalankan via Docker
+
+[Dockerfile](Dockerfile) memaketkan aset frontend dan runtime PHP 8.4-FPM + Nginx pada port `8080`. Saat boot, [docker/entrypoint.sh](docker/entrypoint.sh) menjalankan migrasi dan otomatis melakukan seeding jika tabel `users` masih kosong atau `APP_FORCE_SEED=true`.
 
 ```bash
-# 1. Build image Docker
 docker build -t rak-boim-app .
-
-# 2. Jalankan memakai SQLite bawaan container untuk uji coba cepat
 docker run --rm -p 8080:8080 -e DB_CONNECTION=sqlite rak-boim-app
 ```
 
-Setelah container berjalan, buka **`http://127.0.0.1:8080`**. Untuk penggunaan produksi, sertakan variabel `APP_KEY` yang tetap dan kredensial MySQL sesuai tabel di bawah.
+Buka **`http://127.0.0.1:8080`**. Untuk MySQL atau produksi, sertakan `APP_KEY` tetap dan kredensial database melalui variabel environment di bawah.
+
+---
+
+## Akun Demo
+
+Semua akun memakai kata sandi **`password123`**.
+
+| Peran | Email | Skenario Pengujian |
+| :--- | :--- | :--- |
+| **Pemilik** | `pemilik@boimlaundry.test` | Akses penuh: Dashboard, `/racks`, `/services`, `/storages`, `/reports`, dan `/users` |
+| **Manajemen Gudang** | `gudang@boimlaundry.test` | Dashboard, `/racks`, `/storages`, dan melihat `/laundries`; `/users`, `/services`, `/reports` ditolak `403` |
+| **Kasir** | `kasir@boimlaundry.test` | Dashboard dan transaksi `/laundries` (termasuk ajukan hapus); `/racks`, `/storages`, `/services`, `/reports`, `/users` ditolak `403` |
+| **Nonaktif** | `nonaktif@boimlaundry.test` | Akun kasir nonaktif untuk menguji penolakan saat login |
+
+> Kredensial di atas hanya untuk demo dan pengujian akademik. Baca [Keamanan](#keamanan) sebelum dipakai di luar lingkungan uji.
 
 ---
 
 ## Variabel Environment
 
-Daftar variabel konfigurasi utama sesuai [`.env.example`](.env.example), [`AppServiceProvider.php`](app/Providers/AppServiceProvider.php), dan [`docker/entrypoint.sh`](docker/entrypoint.sh):
+Konfigurasi utama yang dipakai sesuai [`.env.example`](.env.example), [`AppServiceProvider.php`](app/Providers/AppServiceProvider.php), dan [`docker/entrypoint.sh`](docker/entrypoint.sh):
 
 | Variabel | Wajib | Default / Contoh | Fungsi |
 | :--- | :---: | :--- | :--- |
-| `APP_KEY` | Ya (Produksi) | Dihasilkan `php artisan key:generate` | Kunci enkripsi sesi dan cookie aplikasi (pada uji Docker lokal tanpa nilai, container membuat kunci sementara saat boot) |
-| `APP_URL` | Ya (Produksi) | `https://rak-boim-app-production.up.railway.app` | Alamat utama aplikasi; jika diawali `https://`, redirect dan URL aset dipaksa memakai HTTPS |
-| `DB_CONNECTION` | Ya | `sqlite` (lokal) atau `mysql` (produksi) | Jenis koneksi database yang dipakai aplikasi |
-| `DB_HOST` | Jika MySQL | `127.0.0.1` | Alamat host server MySQL |
-| `DB_PORT` | Jika MySQL | `3306` | Port koneksi server MySQL |
-| `DB_DATABASE` | Jika MySQL | `rak_boim` | Nama database tujuan |
-| `DB_USERNAME` | Jika MySQL | `root` | Nama pengguna untuk login database MySQL |
-| `DB_PASSWORD` | Jika MySQL | *(kosong di lokal)* | Kata sandi database MySQL (di Railway dihubungkan langsung dari service MySQL) |
-| `PORT` | Opsional | `8080` | Port server web Nginx di dalam container Docker |
-| `APP_FORCE_SEED` | Opsional | `false` | Jika diset `true`, seeder demo dijalankan ulang saat boot container walaupun data akun sudah ada |
+| `APP_KEY` | Ya (Produksi) | Hasil `php artisan key:generate` | Kunci enkripsi sesi dan cookie (Docker membuat kunci sementara bila kosong) |
+| `APP_URL` | Ya (Produksi) | `https://rak-boim-app-production.up.railway.app` | URL utama aplikasi; jika diawali `https://`, redirect dan aset dipaksa HTTPS |
+| `DB_CONNECTION` | Ya | `sqlite` (lokal) atau `mysql` (produksi) | Driver database |
+| `DB_HOST` | Jika MySQL | `127.0.0.1` | Host server MySQL |
+| `DB_PORT` | Jika MySQL | `3306` | Port MySQL |
+| `DB_DATABASE` | Jika MySQL | `rak_boim` | Nama database |
+| `DB_USERNAME` | Jika MySQL | `root` | Pengguna MySQL |
+| `DB_PASSWORD` | Jika MySQL | *(kosong di lokal)* | Kata sandi MySQL |
+| `PORT` | Opsional | `8080` | Port Nginx di dalam container Docker |
+| `APP_FORCE_SEED` | Opsional | `false` | Jika `true`, seeder dijalankan ulang saat container boot meski akun sudah ada |
 
 ---
 
-## Akun Demo & Keamanan
+## Arsitektur
 
-Akun uji berikut diisi otomatis secara idempotent lewat [`database/seeders/DatabaseSeeder.php`](database/seeders/DatabaseSeeder.php) (beserta 6 rak awal lewat [`database/seeders/RakSeeder.php`](database/seeders/RakSeeder.php)):
+Rak Boim adalah aplikasi Laravel 13 (MVC) dengan Blade, Tailwind CSS v4, dan Vite 8. JavaScript hanya dipakai untuk interaksi ringan (sidebar, command palette, dropdown, animasi hitungan), tanpa framework SPA. Controller memakai pengecekan skema defensif agar halaman tetap aman saat tabel dari modul lain belum tersedia.
 
-| Peran | Email | Password | Skenario Pengujian |
-| :--- | :--- | :--- | :--- |
-| **Pemilik** | `pemilik@boimlaundry.test` | `password123` | Akses penuh termasuk Manajemen Akun (`/users`) dan Master Rak (`/racks`) |
-| **Manajemen Gudang** | `gudang@boimlaundry.test` | `password123` | Akses Dashboard dan Master Rak (`/racks`), tetapi `/users` ditolak (`HTTP 403`) |
-| **Kasir** | `kasir@boimlaundry.test` | `password123` | Akses Dashboard ringkas; `/racks` dan `/users` ditolak (`HTTP 403`) |
-| **Nonaktif (Uji Blokir)** | `nonaktif@boimlaundry.test` | `password123` | Akun kasir berstatus nonaktif untuk menguji penolakan saat login |
+```mermaid
+flowchart LR
+    PUB["Pelanggan Publik"] --> TRACK["/cek-cucian"]
+    K["Kasir"] --> AUTH["Login + RoleCheck"]
+    G["Manajemen Gudang"] --> AUTH
+    P["Pemilik"] --> AUTH
 
-> [!CAUTION]
-> **Keamanan Kredensial & Berkas Sensitif:**
-> 1. Seluruh akun di atas hanya untuk **keperluan demo dan pengujian akademik**. Jangan menyimpan data pribadi atau transaksi pelanggan asli pada server demo ini, dan **wajib ganti `APP_KEY`, `DB_PASSWORD`, serta ubah atau nonaktifkan akun seeder** sebelum dipakai untuk operasional toko yang sebenarnya.
-> 2. Jangan pernah meng-commit `.env`, file environment produksi, `*.key`, `auth.json`, berkas `.sqlite` berisi data asli, maupun token Railway/GitHub. Pastikan [`.gitignore`](.gitignore) dan [`.dockerignore`](.dockerignore) selalu menjaga berkas sensitif berada di luar Git dan image container.
+    AUTH -- "Semua peran" --> DASH["/dashboard"]
+    AUTH -- "Semua peran" --> TRX["/laundries"]
+    AUTH -- "Pemilik & Gudang" --> RACK["/racks"]
+    AUTH -- "Pemilik & Gudang" --> STOR["/storages"]
+    AUTH -- "Pemilik" --> SVC["/services"]
+    AUTH -- "Pemilik" --> USR["/users"]
+    AUTH -- "Pemilik" --> REP["/reports + CSV"]
+```
+
+### Matriks Hak Akses
+
+| Modul | Pemilik | Manajemen Gudang | Kasir | Publik |
+| :--- | :---: | :---: | :---: | :---: |
+| Dashboard `/dashboard` | Ya | Ya | Ya | Tidak |
+| Lihat & detail nota `/laundries` | Ya | Ya | Ya | Tidak |
+| Buat/ubah/bayar/serah terima `/laundries` | Ya | 403 | Ya | Tidak |
+| Ajukan hapus nota | 403 | 403 | Ya | Tidak |
+| Master Rak `/racks` | Ya | Ya | 403 | Tidak |
+| Master Layanan `/services` | Ya | 403 | 403 | Tidak |
+| Penempatan & Histori `/storages` | Ya | Ya | 403 | Tidak |
+| Laporan & CSV `/reports` | Ya | 403 | 403 | Tidak |
+| Manajemen Akun `/users` | Ya | 403 | 403 | Tidak |
+| Lacak Cucian `/cek-cucian` | Ya | Ya | Ya | Ya (tanpa login) |
+
+Pengguna yang belum login diarahkan ke `/login`. Pengguna dengan peran yang tidak sesuai mendapat `HTTP 403`.
+
+### Tabel Inti
+
+| Tabel | Peran |
+| :--- | :--- |
+| `users` | Akun staf dengan peran `pemilik`, `manajemen_gudang`, atau `kasir`, plus status aktif |
+| `rak` | Master rak: kode, nama, kapasitas kg, status aktif |
+| `layanan` | Master paket layanan: kategori, satuan, tarif aktif, minimal jumlah, durasi, status aktif |
+| `cucian` | Nota cucian: nomor nota, kode lacak, pelanggan, status cucian/pembayaran, waktu ambil, soft delete |
+| `detail_cucian` | Rincian layanan per nota dengan snapshot `tarif_saat_transaksi` |
+| `permintaan_hapus` | Pengajuan penghapusan nota oleh Kasir beserta status verifikasi |
+| `penempatan_rak` | Riwayat penempatan & perpindahan rak: berat, pencatat, `masuk_rak_pada`, `keluar_rak_pada` |
+
+<details>
+<summary><strong>Struktur folder utama</strong></summary>
+
+| Path | Isi |
+| :--- | :--- |
+| [`routes/web.php`](routes/web.php) | Rute publik dan rute staf per zona modul |
+| [`bootstrap/app.php`](bootstrap/app.php) | Alias middleware `role` dan konfigurasi proxy Railway |
+| [`app/Http/Middleware/RoleCheck.php`](app/Http/Middleware/RoleCheck.php) | Pengecekan peran dan status aktif pengguna |
+| [`app/Http/Controllers/`](app/Http/Controllers) | Controller Auth, Dashboard, User, Rack, LaundryStorage, PublicTracking, ServiceCategory, StorageLog, Report |
+| [`app/Models/`](app/Models) | Model User, Rak, Layanan, Cucian, DetailCucian, PermintaanHapus, PenempatanRak |
+| [`database/migrations/`](database/migrations) | Skema tabel inti dan tabel framework |
+| [`database/seeders/`](database/seeders) | DatabaseSeeder, RakSeeder, LayananSeeder, CucianDemoSeeder, PenempatanRakSeeder |
+| [`resources/views/`](resources/views) | Tampilan Blade per modul (`auth`, `layouts`, `dashboard`, `users`, `racks`, `laundry-storages`, `service-categories`, `storage-logs`, `reports`, `public`) |
+| [`resources/css/app.css`](resources/css/app.css) | Design system True Monochrome Apple Liquid Glass |
+| [`tests/Feature/`](tests/Feature) | Test fitur per modul |
+
+</details>
 
 ---
 
-## Troubleshooting & Catatan Penting
-
-### 1. Tautan *View deployment* di GitHub Deployments menampilkan halaman "Lost" di Railway
-- **Penyebab:** GitHub App Railway mengarahkan tautan *deployment* ke dashboard proyek internal Railway yang memerlukan akun pemilik proyek.
-- **Solusi:** Gunakan URL publik aplikasi (**https://rak-boim-app-production.up.railway.app**) untuk mengakses web secara langsung tanpa perlu login ke Railway.
-
-### 2. Pencarian di `/cek-cucian` pada server demo menampilkan *"Tracking code not found"*
-- **Penyebab:** Tabel transaksi `cucian` belum digabung ke branch `main` (menunggu PR modul transaksi), sehingga controller pelacakan berjalan dalam mode aman.
-- **Solusi:** Perilaku tersebut normal pada kondisi `main` saat ini. Pengujian fitur pelacakan dengan data simulasi nota sudah terverifikasi lewat `php artisan test`.
-
-### 3. Mengakses `/users` atau `/racks` mengembalikan `403 Forbidden`
-- **Penyebab:** Middleware pembatas hak akses memblokir peran yang tidak berwenang (Kasir diblokir dari `/racks` dan `/users`; Manajemen Gudang diblokir dari `/users`).
-- **Solusi:** Login menggunakan akun `pemilik@boimlaundry.test` untuk mengakses seluruh halaman administrasi, atau gunakan `gudang@boimlaundry.test` khusus untuk pengelolaan rak.
-
----
-
-## Pengujian Otomatis
+## Pengujian
 
 ```bash
 php artisan test
 ```
 
-<details>
-<summary><strong>Detail Cakupan Test Suite — 17 tests, 315 assertions (SQLite :memory:)</strong></summary>
+Test berjalan di SQLite `:memory:` sesuai [`phpunit.xml`](phpunit.xml). Cek format kode dengan `vendor/bin/pint --test`.
 
-1. **[`tests/Feature/AuthAndUserManagementTest.php`](tests/Feature/AuthAndUserManagementTest.php) (11 tests):** idempotensi seeder (4 akun), login dan redirect 3 peran aktif, penolakan kata sandi salah dan akun nonaktif, pembatasan percobaan login (`HTTP 429`), proteksi `HTTP 403` pada `/users`, CRUD akun staf oleh Pemilik, pencegahan menonaktifkan akun sendiri, Dashboard mode defensif, serta verifikasi elemen antarmuka.
-2. **[`tests/Feature/RackAndTrackingTest.php`](tests/Feature/RackAndTrackingTest.php) (4 tests):** proteksi `HTTP 403` kasir di `/racks`, CRUD, filter, dan toggle rak kosong oleh Manajemen Gudang, pencegahan penonaktifan dan penurunan kapasitas rak saat ada beban aktif, serta pelacakan publik `/cek-cucian` yang menyembunyikan nota terhapus.
-3. **[`tests/Feature/ExampleTest.php`](tests/Feature/ExampleTest.php) & [`tests/Unit/ExampleTest.php`](tests/Unit/ExampleTest.php) (2 tests):** verifikasi dasar respons aplikasi dan unit test dasar.
-
-</details>
+| Berkas Test | Jumlah | Cakupan Utama |
+| :--- | :---: | :--- |
+| [`AuthAndUserManagementTest.php`](tests/Feature/AuthAndUserManagementTest.php) | 11 | Seeder idempotent, login dan redirect peran, rate limit, penolakan akun nonaktif, CRUD akun oleh Pemilik, proteksi akun sendiri, Dashboard, route alias, dan elemen UI |
+| [`LaundryTransactionTest.php`](tests/Feature/LaundryTransactionTest.php) | 7 | Nota multi-layanan + snapshot tarif, minimal jumlah, alur bayar dan ambil, pengajuan hapus khusus Kasir, pembayaran belakangan, edge case query, dan soft delete `404` |
+| [`RackAndTrackingTest.php`](tests/Feature/RackAndTrackingTest.php) | 4 | Kasir `403` di `/racks`, CRUD/filter/toggle rak oleh Manajemen Gudang, proteksi beban aktif, dan pelacakan publik yang menyembunyikan nota terhapus |
+| [`ServiceCategoryTest.php`](tests/Feature/ServiceCategoryTest.php) | 2 | Kasir dan Gudang `403`, seeder 36 layanan idempotent, serta CRUD dan toggle oleh Pemilik |
+| [`StorageAndReportFeatureTest.php`](tests/Feature/StorageAndReportFeatureTest.php) | 9 | Hak akses `/storages` dan `/reports`, ekspor CSV, seeder penempatan, penempatan/pindah rak dengan riwayat, guard rak nonaktif/duplikat/kapasitas/nota diambil atau terhapus, validasi tanggal laporan, dan filter rak |
+| `ExampleTest.php` (Feature + Unit) | 2 | Verifikasi dasar respons aplikasi dan unit test dasar |
+| **Total** | **35** | **453 assertions** |
 
 ---
 
-## Tim Pengembang & Alur Git
+## Tim Pengembang dan Alur Git
 
-| Anggota | Branch Git | Tanggung Jawab Modul | Status di Repo |
+| Anggota | Branch | Tanggung Jawab | Status |
 | :--- | :--- | :--- | :--- |
-| **Raffata** | `feature/raffata-auth-dashboard` | Design System Liquid Glass, Logo SVG, Layouts, Seeder, Auth, Dashboard, dan `/users` | Merged ke `main` |
-| **Syahdan** | `feature/syahdan-racks` | Master Rak (`/racks`) dan Halaman Lacak Publik (`/cek-cucian`) | Merged ke `main` |
-| **Dyandra** | `feature/dyandra-storages` | Transaksi Cucian (`cucian`), Pembayaran, Serah Terima, dan Ajukan Hapus | Branch aktif di `origin`, dalam pengembangan |
-| **Jefri** | `feature/jefri-logs-reports` | Penempatan/Pindah Rak (`penempatan_rak`), Histori Rak, dan Laporan/Ekspor | Branch aktif di `origin`, dalam pengembangan |
-| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions` (target branch) | Master Layanan & Tarif (`layanan`) serta Verifikasi/Eksekusi Hapus | Belum di-push ke `origin` |
+| **Raffata** | `feature/raffata-auth-dashboard`, `fix/ui-polish-and-pay-later` | Design system Liquid Glass, logo SVG, layout, seeder, Auth, RBAC, Dashboard, `/users`, dan UI polish | Merged ke `main` |
+| **Syahdan** | `feature/syahdan-racks` | Master Rak `/racks` dan halaman lacak publik `/cek-cucian` | Merged ke `main` |
+| **Dyandra** | `feature/dyandra-storages` | Transaksi cucian `/laundries`, pembayaran, serah terima, dan pengajuan hapus | Merged ke `main` |
+| **Jefri** | `feature/jefri-reports`, `fix/jefri-storages-reports` | Penempatan & histori rak `/storages`, laporan operasional `/reports`, dan ekspor CSV | Merged ke `main` |
+| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions` | Master layanan & tarif `/services` (merged); verifikasi/eksekusi hapus | Sebagian, verifikasi hapus belum digabung |
 
-<details>
-<summary><strong>Panduan Kontribusi & Rollback Git</strong></summary>
+**Alur kerja singkat:**
 
-1. Sinkronkan `main` sebelum mulai bekerja: `git checkout main && git pull origin main`.
-2. Bekerja hanya pada branch fitur dan folder modul masing-masing, serta lindungi tautan lintas modul dengan `Route::has(...)`.
-3. Pecah perubahan menjadi commit kecil dengan format *Conventional Commits*, lalu pastikan `npm run build`, `vendor/bin/pint --test`, dan `php artisan test` lulus sebelum membuka PR ke `main`.
-4. Untuk membatalkan 1 commit lokal sebelum push: `git reset --soft HEAD~1`; jika sudah terlanjur push: `git revert <hash>`.
+1. Buat branch fitur dari `main`, pecah perubahan menjadi commit kecil dengan format *Conventional Commits*, lalu buka PR ke `main`.
+2. Sebelum PR, pastikan `php artisan test`, `vendor/bin/pint --test`, dan `npm run build` lulus.
+3. Batalkan commit lokal dengan `git reset --soft HEAD~1`; untuk commit yang sudah ter-push gunakan `git revert <hash>`.
 
-</details>
+---
+
+## Troubleshooting
+
+| Gejala | Penyebab | Solusi |
+| :--- | :--- | :--- |
+| Tautan *View deployment* di GitHub Deployments menampilkan halaman "Lost" | GitHub App Railway mengarah ke dashboard internal yang butuh akun pemilik proyek | Buka langsung URL publik https://rak-boim-app-production.up.railway.app |
+| `/cek-cucian` menampilkan *"Tracking code not found"* | Data nota demo belum ada di database | Jalankan `php artisan migrate:fresh --seed` atau `php artisan db:seed`, lalu coba `RB-DEMO-0001` atau `TRK-DM0001` |
+| `403 Forbidden` di `/users`, `/racks`, `/reports`, atau `/services` | Peran akun tidak berwenang | Cek [Matriks Hak Akses](#matriks-hak-akses) dan login dengan akun yang sesuai |
+| Sesi Docker selalu logout setelah container restart | `APP_KEY` kosong sehingga entrypoint membuat kunci sementara baru setiap boot | Set `APP_KEY` permanen di environment produksi |
+
+---
+
+## Keamanan
+
+- Akun demo di README hanya untuk keperluan akademik. Ganti `APP_KEY`, `DB_PASSWORD`, dan ubah atau nonaktifkan akun seeder sebelum operasional toko.
+- Jangan pernah meng-commit `.env`, `auth.json`, `*.key`, file SQLite berisi data asli, atau token Railway/GitHub. Pastikan [`.gitignore`](.gitignore) dan [`.dockerignore`](.dockerignore) tetap menjaga file sensitif di luar Git dan image container.
+- Akun nonaktif otomatis di-logout oleh `RoleCheck`; login dibatasi 6 percobaan per menit; Pemilik tidak bisa menonaktifkan atau menurunkan perannya sendiri.
 
 ---
 
@@ -286,4 +341,4 @@ php artisan test
 
 Dirilis di bawah [MIT License](LICENSE).
 
-<sub>Terakhir ditinjau: 18 Desember 2026</sub>
+<sub>Terakhir ditinjau: 20 Desember 2026</sub>
