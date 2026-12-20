@@ -116,6 +116,7 @@ class RackAndTrackingTest extends TestCase
             DB::table('penempatan_rak')->insert([
                 'id_cucian' => $cucianId,
                 'id_rak' => $rack->id_rak,
+                'dicatat_oleh' => $owner->id,
                 'berat_kg' => 12.5,
                 'keluar_rak_pada' => null,
             ]);
