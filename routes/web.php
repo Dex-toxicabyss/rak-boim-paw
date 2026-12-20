@@ -10,13 +10,14 @@ use App\Http\Controllers\ServiceCategoryController;
 use App\Http\Controllers\StorageLogController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 // === ZONA RAFFATA ===
 // Root Redirect, Auth (UC-01), RoleCheck, Dashboard (UC-02) & Kelola Akun (UC-10)
 Route::get('/', function () {
-    return auth()->check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
+   return Auth::check()
+    ? redirect()->route('dashboard')
+    : redirect()->route('login');
 });
 
 Route::middleware('guest')->group(function (): void {
