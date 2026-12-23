@@ -112,6 +112,32 @@ class DeletionRequestController extends Controller
     }
 
     /**
+     * Hapus langsung (soft-delete) nota untuk koreksi kesalahan input internal oleh Owner/Warehouse Manager.
+     */
+    public function directDelete(Cucian $cucian): RedirectResponse
+    {
+        if ($cucian->dihapus_pada !== null) {
+            return back()->withErrors(['status' => 'This receipt has already been deleted.']);
+        }
+
+        DB::transaction(function () use ($cucian): void {
+            $now = now();
+
+            $this->softDeleteReceiptAndReleaseRack((int) $cucian->id_cucian, $now);
+
+            PermintaanHapus::where('id_cucian', $cucian->id_cucian)
+                ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
+                ->update([
+                    'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                    'diputuskan_oleh' => auth()->id(),
+                    'diputuskan_pada' => $now,
+                ]);
+        });
+
+        return back()->with('success', "Receipt {$cucian->no_nota} was soft-deleted and released from any active rack.");
+    }
+
+    /**
      * Tandai dihapus_pada pada cucian dan tutup penempatan_rak aktif secara defensif.
      */
     private function softDeleteReceiptAndReleaseRack(int $cucianId, mixed $timestamp): void
