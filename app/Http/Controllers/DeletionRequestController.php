@@ -7,7 +7,6 @@ use App\Models\PermintaanHapus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class DeletionRequestController extends Controller
@@ -63,21 +62,26 @@ class DeletionRequestController extends Controller
      */
     public function approve(PermintaanHapus $permintaan): RedirectResponse
     {
-        if ($permintaan->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
-            return back()->withErrors(['status' => 'This deletion request has already been processed.']);
-        }
+        $approved = DB::transaction(function () use ($permintaan): bool {
+            $locked = PermintaanHapus::query()
+                ->whereKey($permintaan->getKey())
+                ->lockForUpdate()
+                ->first();
 
-        DB::transaction(function () use ($permintaan): void {
+            if ($locked === null || $locked->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
+                return false;
+            }
+
             $now = now();
 
-            $permintaan->update([
+            $locked->update([
                 'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
                 'diputuskan_oleh' => auth()->id(),
                 'diputuskan_pada' => $now,
             ]);
 
-            PermintaanHapus::where('id_cucian', $permintaan->id_cucian)
-                ->where('id_permintaan', '!=', $permintaan->id_permintaan)
+            PermintaanHapus::where('id_cucian', $locked->id_cucian)
+                ->where('id_permintaan', '!=', $locked->id_permintaan)
                 ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
                 ->update([
                     'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
@@ -85,8 +89,14 @@ class DeletionRequestController extends Controller
                     'diputuskan_pada' => $now,
                 ]);
 
-            $this->softDeleteReceiptAndReleaseRack((int) $permintaan->id_cucian, $now);
+            $this->softDeleteReceiptAndReleaseRack((int) $locked->id_cucian, $now);
+
+            return true;
         });
+
+        if (! $approved) {
+            return back()->withErrors(['status' => 'This deletion request has already been processed.']);
+        }
 
         $nota = $permintaan->cucian?->no_nota ?? "#{$permintaan->id_cucian}";
 
@@ -98,15 +108,28 @@ class DeletionRequestController extends Controller
      */
     public function reject(PermintaanHapus $permintaan): RedirectResponse
     {
-        if ($permintaan->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
+        $rejected = DB::transaction(function () use ($permintaan): bool {
+            $locked = PermintaanHapus::query()
+                ->whereKey($permintaan->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($locked === null || $locked->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
+                return false;
+            }
+
+            $locked->update([
+                'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
+                'diputuskan_oleh' => auth()->id(),
+                'diputuskan_pada' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $rejected) {
             return back()->withErrors(['status' => 'This deletion request has already been processed.']);
         }
-
-        $permintaan->update([
-            'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
-            'diputuskan_oleh' => auth()->id(),
-            'diputuskan_pada' => now(),
-        ]);
 
         return back()->with('success', 'Deletion request was rejected; the receipt remains active.');
     }
@@ -116,43 +139,52 @@ class DeletionRequestController extends Controller
      */
     public function directDelete(Cucian $cucian): RedirectResponse
     {
-        if ($cucian->dihapus_pada !== null) {
-            return back()->withErrors(['status' => 'This receipt has already been deleted.']);
-        }
+        $deleted = DB::transaction(function () use ($cucian): bool {
+            $locked = Cucian::query()
+                ->whereKey($cucian->getKey())
+                ->lockForUpdate()
+                ->first();
 
-        DB::transaction(function () use ($cucian): void {
+            if ($locked === null || $locked->dihapus_pada !== null) {
+                return false;
+            }
+
             $now = now();
 
-            $this->softDeleteReceiptAndReleaseRack((int) $cucian->id_cucian, $now);
+            $this->softDeleteReceiptAndReleaseRack((int) $locked->id_cucian, $now);
 
-            PermintaanHapus::where('id_cucian', $cucian->id_cucian)
+            PermintaanHapus::where('id_cucian', $locked->id_cucian)
                 ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
                 ->update([
                     'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
                     'diputuskan_oleh' => auth()->id(),
                     'diputuskan_pada' => $now,
                 ]);
+
+            return true;
         });
+
+        if (! $deleted) {
+            return back()->withErrors(['status' => 'This receipt has already been deleted.']);
+        }
 
         return back()->with('success', "Receipt {$cucian->no_nota} was soft-deleted and released from any active rack.");
     }
 
     /**
-     * Tandai dihapus_pada pada cucian dan tutup penempatan_rak aktif secara defensif.
+     * Tandai dihapus_pada pada cucian (sekali saja, tanpa menimpa jejak waktu hapus lama) dan tutup penempatan_rak aktif.
      */
     private function softDeleteReceiptAndReleaseRack(int $cucianId, mixed $timestamp): void
     {
-        Cucian::where('id_cucian', $cucianId)->update([
-            'dihapus_pada' => $timestamp,
-        ]);
+        Cucian::where('id_cucian', $cucianId)
+            ->whereNull('dihapus_pada')
+            ->update([
+                'dihapus_pada' => $timestamp,
+            ]);
 
-        if (Schema::hasTable('penempatan_rak') && Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
-            $cucianFk = Schema::hasColumn('penempatan_rak', 'id_cucian') ? 'id_cucian' : 'cucian_id';
-
-            DB::table('penempatan_rak')
-                ->where($cucianFk, $cucianId)
-                ->whereNull('keluar_rak_pada')
-                ->update(['keluar_rak_pada' => $timestamp]);
-        }
+        DB::table('penempatan_rak')
+            ->where('id_cucian', $cucianId)
+            ->whereNull('keluar_rak_pada')
+            ->update(['keluar_rak_pada' => $timestamp]);
     }
 }

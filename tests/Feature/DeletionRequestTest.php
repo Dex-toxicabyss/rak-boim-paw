@@ -7,8 +7,6 @@ use App\Models\PermintaanHapus;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class DeletionRequestTest extends TestCase
@@ -59,18 +57,16 @@ class DeletionRequestTest extends TestCase
             'diajukan_pada' => now(),
         ]);
 
-        if (Schema::hasTable('penempatan_rak') && Schema::hasTable('rak')) {
-            $rackId = DB::table('rak')->value('id_rak');
-            if ($rackId) {
-                DB::table('penempatan_rak')->insert([
-                    'id_cucian' => $cucianApprove->id_cucian,
-                    'id_rak' => $rackId,
-                    'dicatat_oleh' => $gudang->id,
-                    'berat_kg' => 4.5,
-                    'keluar_rak_pada' => null,
-                ]);
-            }
-        }
+        $rackId = DB::table('rak')->value('id_rak');
+        $this->assertNotNull($rackId, 'Seeder must create at least one rack for placement assertions.');
+
+        DB::table('penempatan_rak')->insert([
+            'id_cucian' => $cucianApprove->id_cucian,
+            'id_rak' => $rackId,
+            'dicatat_oleh' => $gudang->id,
+            'berat_kg' => 4.5,
+            'keluar_rak_pada' => null,
+        ]);
 
         $this->actingAs($gudang)->post(route('deletions.approve', $approveReq))->assertRedirect();
 
@@ -79,18 +75,17 @@ class DeletionRequestTest extends TestCase
         $this->assertSame($gudang->id, $approveReq->fresh()->diputuskan_oleh);
         $this->assertNotNull($cucianApprove->fresh()->dihapus_pada);
 
-        if (Schema::hasTable('penempatan_rak') && Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
-            $this->assertDatabaseMissing('penempatan_rak', [
-                'id_cucian' => $cucianApprove->id_cucian,
-                'keluar_rak_pada' => null,
-            ]);
-        }
+        $this->assertDatabaseMissing('penempatan_rak', [
+            'id_cucian' => $cucianApprove->id_cucian,
+            'keluar_rak_pada' => null,
+        ]);
 
-        if (Route::has('public.tracking')) {
-            $this->get(route('public.tracking', ['kode' => $cucianApprove->kode_lacak]))
-                ->assertOk()
-                ->assertSee('Tracking code not found');
-        }
+        $this->get(route('public.tracking', ['kode' => $cucianApprove->kode_lacak]))
+            ->assertOk()
+            ->assertSee('Tracking code not found');
+
+        // Re-approving an already processed request must be rejected, not re-stamped.
+        $this->actingAs($gudang)->post(route('deletions.approve', $approveReq))->assertSessionHasErrors('status');
 
         $this->actingAs($gudang)->post(route('deletions.reject', $rejectReq))->assertRedirect();
 
@@ -98,6 +93,10 @@ class DeletionRequestTest extends TestCase
         $this->assertNull($cucianReject->fresh()->dihapus_pada);
 
         $this->actingAs($gudang)->delete(route('deletions.direct', $cucianReject))->assertRedirect();
+        $this->assertNotNull($cucianReject->fresh()->dihapus_pada);
+
+        // Deleting an already deleted receipt must be rejected, not re-stamped.
+        $this->actingAs($gudang)->delete(route('deletions.direct', $cucianReject))->assertSessionHasErrors('status');
         $this->assertNotNull($cucianReject->fresh()->dihapus_pada);
     }
 }

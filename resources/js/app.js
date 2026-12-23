@@ -695,6 +695,34 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // 12c. Two-Step Armed Submit for destructive inline actions (Direct Soft-Delete rows)
+    document.querySelectorAll('[data-arm-submit]').forEach((button) => {
+        const idleLabel = button.getAttribute('data-arm-idle-label') || button.textContent.trim();
+        const armLabel = button.getAttribute('data-arm-label') || 'Confirm?';
+        let armTimer = null;
+
+        const disarm = () => {
+            button.dataset.armed = 'false';
+            button.textContent = idleLabel;
+            button.classList.remove('is-armed');
+        };
+
+        button.addEventListener('click', (event) => {
+            if (button.dataset.armed === 'true') {
+                window.clearTimeout(armTimer);
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            button.dataset.armed = 'true';
+            button.textContent = armLabel;
+            button.classList.add('is-armed');
+
+            armTimer = window.setTimeout(disarm, 5000);
+        });
+    });
+
     // 13. Tier 3: Global Command Palette (#cmdk-modal)
     if (cmdkModal) {
         const cmdkInput = document.getElementById('cmdk-search-input');

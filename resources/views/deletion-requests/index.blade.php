@@ -232,6 +232,8 @@
                 </h2>
                 <p class="mt-1 text-xs text-[#52525B]">
                     Select an active receipt to soft-delete immediately and release any active rack placement.
+                    Each row needs two presses: <span class="font-semibold text-[#1D1D1F]">Soft-Delete</span>, then
+                    <span class="font-semibold text-[#991B1B]">Confirm Delete</span>.
                 </p>
 
                 <div class="mt-4 max-h-60 space-y-2 overflow-y-auto pr-1">
@@ -243,7 +245,13 @@
                                 <p class="truncate font-mono font-bold text-[#1D1D1F]">{{ $receipt->no_nota }}</p>
                                 <p class="truncate text-[11px] text-[#52525B]">{{ $receipt->nama_pelanggan }}</p>
                             </div>
-                            <button type="submit" class="btn-obsidian btn-danger-solid shrink-0 cursor-pointer px-3 py-1.5 text-[11px] font-semibold">
+                            <button
+                                type="submit"
+                                data-arm-submit
+                                data-arm-idle-label="Soft-Delete"
+                                data-arm-label="Confirm Delete"
+                                class="btn-obsidian btn-danger-solid shrink-0 cursor-pointer px-3 py-1.5 text-[11px] font-semibold"
+                            >
                                 Soft-Delete
                             </button>
                         </form>
