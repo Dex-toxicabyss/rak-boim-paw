@@ -6,6 +6,8 @@ use App\Models\Cucian;
 use App\Models\PermintaanHapus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class DeletionRequestController extends Controller
@@ -57,6 +59,41 @@ class DeletionRequestController extends Controller
     }
 
     /**
+     * Setujui permintaan hapus dalam transaksi: tandai disetujui, soft-delete nota, & lepaskan beban rak aktif.
+     */
+    public function approve(PermintaanHapus $permintaan): RedirectResponse
+    {
+        if ($permintaan->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
+            return back()->withErrors(['status' => 'This deletion request has already been processed.']);
+        }
+
+        DB::transaction(function () use ($permintaan): void {
+            $now = now();
+
+            $permintaan->update([
+                'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                'diputuskan_oleh' => auth()->id(),
+                'diputuskan_pada' => $now,
+            ]);
+
+            PermintaanHapus::where('id_cucian', $permintaan->id_cucian)
+                ->where('id_permintaan', '!=', $permintaan->id_permintaan)
+                ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
+                ->update([
+                    'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                    'diputuskan_oleh' => auth()->id(),
+                    'diputuskan_pada' => $now,
+                ]);
+
+            $this->softDeleteReceiptAndReleaseRack((int) $permintaan->id_cucian, $now);
+        });
+
+        $nota = $permintaan->cucian?->no_nota ?? "#{$permintaan->id_cucian}";
+
+        return back()->with('success', "Deletion request approved. Receipt {$nota} was archived and released from racks.");
+    }
+
+    /**
      * Tolak permintaan hapus dari Kasir (nota cucian tetap aktif di gudang).
      */
     public function reject(PermintaanHapus $permintaan): RedirectResponse
@@ -72,5 +109,24 @@ class DeletionRequestController extends Controller
         ]);
 
         return back()->with('success', 'Deletion request was rejected; the receipt remains active.');
+    }
+
+    /**
+     * Tandai dihapus_pada pada cucian dan tutup penempatan_rak aktif secara defensif.
+     */
+    private function softDeleteReceiptAndReleaseRack(int $cucianId, mixed $timestamp): void
+    {
+        Cucian::where('id_cucian', $cucianId)->update([
+            'dihapus_pada' => $timestamp,
+        ]);
+
+        if (Schema::hasTable('penempatan_rak') && Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
+            $cucianFk = Schema::hasColumn('penempatan_rak', 'id_cucian') ? 'id_cucian' : 'cucian_id';
+
+            DB::table('penempatan_rak')
+                ->where($cucianFk, $cucianId)
+                ->whereNull('keluar_rak_pada')
+                ->update(['keluar_rak_pada' => $timestamp]);
+        }
     }
 }

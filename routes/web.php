@@ -98,6 +98,7 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
 Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('deletions')->name('deletions.')->group(function (): void {
     Route::get('/', [DeletionRequestController::class, 'index'])->name('index');
     Route::post('/{permintaan}/reject', [DeletionRequestController::class, 'reject'])->name('reject');
+    Route::post('/{permintaan}/approve', [DeletionRequestController::class, 'approve'])->name('approve');
 });
 
 // === ZONA JEFRI ===
