@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeletionRequestController;
 use App\Http\Controllers\LaundryStorageController;
 use App\Http\Controllers\PublicTrackingController;
 use App\Http\Controllers\RackController;
@@ -92,6 +93,11 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
     Route::get('/{service}/edit', [ServiceCategoryController::class, 'edit'])->name('edit');
     Route::put('/{service}', [ServiceCategoryController::class, 'update'])->name('update');
     Route::patch('/{service}/toggle', [ServiceCategoryController::class, 'toggleStatus'])->name('toggle');
+});
+
+Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('deletions')->name('deletions.')->group(function (): void {
+    Route::get('/', [DeletionRequestController::class, 'index'])->name('index');
+    Route::post('/{permintaan}/reject', [DeletionRequestController::class, 'reject'])->name('reject');
 });
 
 // === ZONA JEFRI ===
