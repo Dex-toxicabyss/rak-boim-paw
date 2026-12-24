@@ -206,7 +206,7 @@
 
     $sidebarLoadPct = (int) ($sidebarCapacity['percentage'] ?? 0);
 @endphp
-<body class="titanium-backdrop text-[#1D1D1F] antialiased">
+<body class="titanium-backdrop text-ink antialiased">
     <a href="#main-content" class="skip-link">Skip to workspace</a>
     {{-- Sculpted Monochrome Chrome Wave Backdrop --}}
     <div class="titanium-mesh fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -232,7 +232,7 @@
                         aria-label="Open navigation menu"
                         class="btn-glass liquid-pill inline-flex h-9 w-9 items-center justify-center rounded-full lg:hidden"
                     >
-                        <svg class="h-4 w-4 text-[#1D1D1F]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                        <svg class="h-4 w-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                             <path d="M4 7h16M4 12h16M4 17h16" />
                         </svg>
                     </button>
@@ -241,9 +241,9 @@
                         <x-brand-logo :size="36" />
                     </a>
 
-                    <span class="hidden h-5 w-px bg-[#1D1D1F]/12 md:inline-block" aria-hidden="true"></span>
+                    <span class="hidden h-5 w-px bg-ink/12 md:inline-block" aria-hidden="true"></span>
 
-                    <span class="hidden text-xs font-medium text-[#52525B] md:inline-block">
+                    <span class="hidden text-xs font-medium text-muted md:inline-block">
                         @yield('topbar_context', 'Welcome back, ' . ($user?->name ?? 'Staff'))
                     </span>
                 </div>
@@ -254,7 +254,7 @@
                         type="button"
                         data-cmdk-open
                         aria-label="Open Command Palette"
-                        class="btn-glass liquid-pill hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#52525B] sm:inline-flex"
+                        class="btn-glass liquid-pill hidden cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-muted sm:inline-flex"
                     >
                         <span>Quick Jump</span>
                         <kbd class="t-kbd">Ctrl+K</kbd>
@@ -272,10 +272,10 @@
                             <span class="obsidian-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white">
                                 {{ $roleBadge }}
                             </span>
-                            <span class="hidden text-xs font-semibold text-[#1D1D1F] sm:inline-block">
+                            <span class="hidden text-xs font-semibold text-ink sm:inline-block">
                                 {{ $user?->name ?? 'Guest' }}
                             </span>
-                            <svg class="t-chevron h-3.5 w-3.5 text-[#52525B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="t-chevron h-3.5 w-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="m6 9 6 6 6-6" />
                             </svg>
                         </button>
@@ -286,9 +286,9 @@
                             aria-label="Account actions"
                             class="t-dropdown-menu liquid-card glass-surface rounded-2xl p-2 shadow-xl"
                         >
-                            <div class="mb-1.5 rounded-xl bg-[#1D1D1F]/[0.04] px-3 py-2">
-                                <p class="truncate text-xs font-bold text-[#1D1D1F]">{{ $user?->name ?? 'Guest' }}</p>
-                                <p class="truncate font-mono text-[10px] text-[#52525B]">{{ $user?->email ?? '' }}</p>
+                            <div class="mb-1.5 rounded-xl bg-ink/[0.04] px-3 py-2">
+                                <p class="truncate text-xs font-bold text-ink">{{ $user?->name ?? 'Guest' }}</p>
+                                <p class="truncate font-mono text-[10px] text-muted">{{ $user?->email ?? '' }}</p>
                             </div>
 
                             <div class="space-y-0.5">
@@ -298,21 +298,21 @@
                                 </button>
                                 <a href="{{ $dashboardUrl }}" role="menuitem" class="t-dropdown-item t-arrow-nudge">
                                     <span>Dashboard Overview</span>
-                                    <span class="t-arrow-icon font-mono text-[10px] text-[#52525B]" aria-hidden="true">&rarr;</span>
+                                    <span class="t-arrow-icon font-mono text-[10px] text-muted" aria-hidden="true">&rarr;</span>
                                 </a>
                                 @if ($user?->hasRole('pemilik') && $usersUrl !== '#')
                                     <a href="{{ $usersUrl }}" role="menuitem" class="t-dropdown-item t-arrow-nudge">
                                         <span>Manage Staff Accounts</span>
-                                        <span class="t-arrow-icon font-mono text-[10px] text-[#52525B]" aria-hidden="true">&rarr;</span>
+                                        <span class="t-arrow-icon font-mono text-[10px] text-muted" aria-hidden="true">&rarr;</span>
                                     </a>
                                 @endif
                             </div>
 
-                            <div class="my-1.5 h-px bg-[#1D1D1F]/10"></div>
+                            <div class="my-1.5 h-px bg-ink/10"></div>
 
                             <form action="{{ $logoutUrl }}" method="POST">
                                 @csrf
-                                <button type="submit" role="menuitem" class="t-dropdown-item cursor-pointer text-[#B91C1C] hover:bg-[#D70015]/8">
+                                <button type="submit" role="menuitem" class="t-dropdown-item cursor-pointer text-[#B91C1C] hover:bg-danger/8">
                                     <span>Sign Out</span>
                                     <span class="font-mono text-[10px]" aria-hidden="true">Esc</span>
                                 </button>
@@ -324,7 +324,7 @@
 
             <div class="relative flex flex-col gap-5 lg:flex-row lg:items-start">
                 {{-- Mobile Drawer Backdrop --}}
-                <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-[#1D1D1F]/25 backdrop-blur-xs lg:hidden"></div>
+                <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-ink/25 backdrop-blur-xs lg:hidden"></div>
 
                 {{-- Single-Panel Collapsible True Liquid Glass Sidebar (72px <-> 252px, rounded-[28px], p-3) --}}
                 <aside
@@ -342,7 +342,7 @@
                                 data-dock-label="Expand Sidebar (Ctrl+B)"
                                 aria-expanded="false"
                                 aria-label="Expand sidebar"
-                                class="sidebar-nav-item liquid-pill flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-[#1D1D1F]"
+                                class="sidebar-nav-item liquid-pill flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-ink"
                             >
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="m9 18 6-6-6-6" />
@@ -355,7 +355,7 @@
                                 data-dock-item
                                 data-dock-label="Search Receipt / Tracking Code (Ctrl+K)"
                                 aria-label="Search receipt or tracking code"
-                                class="sidebar-nav-item flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-[#1D1D1F]/[0.05] text-[#52525B] hover:bg-white/70 hover:text-[#1D1D1F]"
+                                class="sidebar-nav-item flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-ink/[0.05] text-muted hover:bg-white/70 hover:text-ink"
                             >
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="11" cy="11" r="7" />
@@ -372,7 +372,7 @@
                                 class="liquid-pill flex h-9 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3"
                             >
                                 <label for="sidebar-search" class="sr-only">Search receipt or tracking code</label>
-                                <svg class="h-3.5 w-3.5 shrink-0 text-[#52525B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="h-3.5 w-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                     <circle cx="11" cy="11" r="7" />
                                     <path d="m20 20-3.5-3.5" />
                                 </svg>
@@ -382,13 +382,13 @@
                                     name="q"
                                     value="{{ request('q') }}"
                                     placeholder="Search..."
-                                    class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
+                                    class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-ink placeholder:text-muted focus:outline-none"
                                 >
                                 <button
                                     type="button"
                                     data-cmdk-open
                                     aria-label="Open Command Palette"
-                                    class="shrink-0 cursor-pointer rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#1D1D1F] transition hover:bg-white"
+                                    class="shrink-0 cursor-pointer rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink transition hover:bg-white"
                                 >
                                     Ctrl+K
                                 </button>
@@ -400,7 +400,7 @@
                                 aria-expanded="false"
                                 aria-label="Collapse sidebar"
                                 title="Collapse sidebar (Ctrl+B)"
-                                class="liquid-pill flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-2xl text-[#1D1D1F]"
+                                class="liquid-pill flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-2xl text-ink"
                             >
                                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="m15 18-6-6 6-6" />
@@ -503,7 +503,7 @@
                                         </svg>
                                         @if ($pendingDeleteCount > 0)
                                             <span
-                                                class="sidebar-pending-dot t-badge-pulse absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-[#D70015] ring-2 ring-white"
+                                                class="sidebar-pending-dot t-badge-pulse absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-danger ring-2 ring-white"
                                                 aria-hidden="true"
                                             ></span>
                                         @endif
@@ -511,7 +511,7 @@
                                     <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-1 text-xs">
                                         <span class="truncate">Delete Approvals</span>
                                         @if ($pendingDeleteCount > 0)
-                                            <span class="sidebar-pending-count t-badge-pulse items-center justify-center rounded-full bg-[#D70015] px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                                            <span class="sidebar-pending-count t-badge-pulse items-center justify-center rounded-full bg-danger px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
                                                 {{ $pendingDeleteCount }}
                                             </span>
                                         @endif
@@ -594,31 +594,31 @@
                         </div>
 
                         {{-- Expanded-only MONITORING 3 Live Rows (Aligned on same 12px left axis) --}}
-                        <div class="sidebar-recessed mt-3 border-t border-[#1D1D1F]/8 px-3 pt-3">
-                            <p class="font-mono text-[9px] font-bold tracking-widest text-[#52525B] uppercase">
+                        <div class="sidebar-recessed mt-3 border-t border-ink/8 px-3 pt-3">
+                            <p class="font-mono text-[9px] font-bold tracking-widest text-muted uppercase">
                                 MONITORING
                             </p>
                             <div class="mt-2 space-y-1.5 text-[11px]">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
+                                    <span class="inline-flex items-center gap-2 font-medium text-ink">
                                         <span class="status-dot dot-success"></span>
                                         <span class="whitespace-nowrap">Ready for Pickup</span>
                                     </span>
-                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $readyPickupCount }}</span>
+                                    <span class="font-mono font-bold text-ink">{{ $readyPickupCount }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
+                                    <span class="inline-flex items-center gap-2 font-medium text-ink">
                                         <span class="status-dot dot-warning"></span>
                                         <span class="whitespace-nowrap">Racks &gt;80%/Full</span>
                                     </span>
-                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $highLoadRacksCount }}</span>
+                                    <span class="font-mono font-bold text-ink">{{ $highLoadRacksCount }}</span>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-2 font-medium text-[#1D1D1F]">
+                                    <span class="inline-flex items-center gap-2 font-medium text-ink">
                                         <span class="status-dot dot-danger"></span>
                                         <span class="whitespace-nowrap">Pending Deletes</span>
                                     </span>
-                                    <span class="font-mono font-bold text-[#1D1D1F]">{{ $pendingDeleteCount }}</span>
+                                    <span class="font-mono font-bold text-ink">{{ $pendingDeleteCount }}</span>
                                 </div>
                             </div>
                         </div>
@@ -628,26 +628,26 @@
                     <div class="mt-3 space-y-2.5">
                         <div class="sidebar-recessed sidebar-recessed-bordered liquid-pill rounded-2xl px-3 py-2.5">
                             <div class="mb-1.5 space-y-0.5 text-[11px]">
-                                <span class="block font-semibold text-[#52525B]">Warehouse Capacity</span>
-                                <span class="block font-mono text-[10px] font-bold text-[#1D1D1F]">
+                                <span class="block font-semibold text-muted">Warehouse Capacity</span>
+                                <span class="block font-mono text-[10px] font-bold text-ink">
                                     {{ number_format((float) $sidebarCapacity['current_load_kg'], 1) }} / {{ number_format((float) $sidebarCapacity['max_capacity_kg'], 0) }} Kg
                                 </span>
                             </div>
-                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-[#1D1D1F]/10">
+                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
                                 @if ($sidebarLoadPct > 0)
-                                    <div class="animate-bar-x h-full rounded-full bg-[#1D1D1F]" style="width: {{ $sidebarLoadPct }}%"></div>
+                                    <div class="animate-bar-x h-full rounded-full bg-ink" style="width: {{ $sidebarLoadPct }}%"></div>
                                 @endif
                             </div>
                         </div>
 
-                        <div class="border-t border-[#1D1D1F]/10 pt-2.5">
+                        <div class="border-t border-ink/10 pt-2.5">
                             <form id="global-logout-form" action="{{ $logoutUrl }}" method="POST">
                                 @csrf
                                 <button
                                     type="submit"
                                     data-dock-item
                                     data-dock-label="Sign Out"
-                                    class="sidebar-nav-item sidebar-logout-btn btn-danger-soft flex h-10 cursor-pointer items-center rounded-xl border border-transparent text-[#52525B]"
+                                    class="sidebar-nav-item sidebar-logout-btn btn-danger-soft flex h-10 cursor-pointer items-center rounded-xl border border-transparent text-muted"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -666,7 +666,7 @@
                 {{-- Main Workspace --}}
                 <main id="main-content" tabindex="-1" class="min-w-0 flex-1 space-y-5">
                     @if (session('success') || session('status'))
-                        <div role="status" class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+                        <div role="status" class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-ink">
                             <svg class="t-success-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M5 13l4 4L19 7" />
                             </svg>
@@ -675,7 +675,7 @@
                     @endif
 
                     @if (session('error'))
-                        <div role="alert" data-error-shake class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl border border-[#D70015]/25 px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+                        <div role="alert" data-error-shake class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl border border-danger/25 px-4 py-3 text-xs font-medium text-ink">
                             <span class="status-dot dot-danger"></span>
                             <span>{{ session('error') }}</span>
                         </div>
@@ -708,21 +708,21 @@
                     data-modal-autofocus
                     autocomplete="off"
                     placeholder="Jump to module, user management, or action..."
-                    class="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#1D1D1F] placeholder:text-[#52525B] focus:outline-none"
+                    class="min-w-0 flex-1 bg-transparent text-xs font-medium text-ink placeholder:text-muted focus:outline-none"
                 >
                 <button
                     type="button"
                     data-modal-close
                     aria-label="Close command palette"
-                    class="t-kbd cursor-pointer hover:text-[#1D1D1F]"
+                    class="t-kbd cursor-pointer hover:text-ink"
                 >
                     Esc
                 </button>
             </div>
 
             <div class="mt-3 flex items-center justify-between px-1">
-                <span class="font-mono text-[10px] font-semibold tracking-wider text-[#52525B] uppercase">Quick Navigation</span>
-                <span class="font-mono text-[10px] text-[#52525B]">{{ $roleBadge }}</span>
+                <span class="font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">Quick Navigation</span>
+                <span class="font-mono text-[10px] text-muted">{{ $roleBadge }}</span>
             </div>
 
             <div id="cmdk-list" class="mt-2 max-h-72 space-y-1 overflow-y-auto pr-0.5">
@@ -735,8 +735,8 @@
                     class="t-cmdk-item is-selected cursor-pointer"
                 >
                     <div>
-                        <p class="text-xs font-semibold text-[#1D1D1F]">Dashboard Overview</p>
-                        <p class="text-[11px] text-[#52525B]">Warehouse KPIs, rack load monitor &amp; active receipts</p>
+                        <p class="text-xs font-semibold text-ink">Dashboard Overview</p>
+                        <p class="text-[11px] text-muted">Warehouse KPIs, rack load monitor &amp; active receipts</p>
                     </div>
                     <kbd class="t-kbd">G D</kbd>
                 </button>
@@ -751,8 +751,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Laundry Storage</p>
-                            <p class="text-[11px] text-[#52525B]">Manage receipts, payments, pickup verification &amp; requests</p>
+                            <p class="text-xs font-semibold text-ink">Laundry Storage</p>
+                            <p class="text-[11px] text-muted">Manage receipts, payments, pickup verification &amp; requests</p>
                         </div>
                         <kbd class="t-kbd">G L</kbd>
                     </button>
@@ -768,8 +768,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Rack Inventory</p>
-                            <p class="text-[11px] text-[#52525B]">Inspect rack capacities, active status &amp; loads</p>
+                            <p class="text-xs font-semibold text-ink">Rack Inventory</p>
+                            <p class="text-[11px] text-muted">Inspect rack capacities, active status &amp; loads</p>
                         </div>
                         <kbd class="t-kbd">G R</kbd>
                     </button>
@@ -785,8 +785,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Storage History</p>
-                            <p class="text-[11px] text-[#52525B]">Chronological Rack In, Transfer &amp; Rack Out trail</p>
+                            <p class="text-xs font-semibold text-ink">Storage History</p>
+                            <p class="text-[11px] text-muted">Chronological Rack In, Transfer &amp; Rack Out trail</p>
                         </div>
                         <kbd class="t-kbd">G H</kbd>
                     </button>
@@ -802,10 +802,10 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Delete Approvals</p>
-                            <p class="text-[11px] text-[#52525B]">Review cashier deletion requests ({{ $pendingDeleteCount }} pending)</p>
+                            <p class="text-xs font-semibold text-ink">Delete Approvals</p>
+                            <p class="text-[11px] text-muted">Review cashier deletion requests ({{ $pendingDeleteCount }} pending)</p>
                         </div>
-                        <span class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-[#1D1D1F]">
+                        <span class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-ink">
                             <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger t-badge-pulse' : 'dot-success' }}"></span>
                             <span>{{ $pendingDeleteCount }} Pending</span>
                         </span>
@@ -822,8 +822,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Services &amp; Pricing</p>
-                            <p class="text-[11px] text-[#52525B]">Manage official laundry service catalog and rates</p>
+                            <p class="text-xs font-semibold text-ink">Services &amp; Pricing</p>
+                            <p class="text-[11px] text-muted">Manage official laundry service catalog and rates</p>
                         </div>
                         <kbd class="t-kbd">G S</kbd>
                     </button>
@@ -839,8 +839,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">User Management</p>
-                            <p class="text-[11px] text-[#52525B]">Manage Owner, Warehouse Manager, and Cashier accounts</p>
+                            <p class="text-xs font-semibold text-ink">User Management</p>
+                            <p class="text-[11px] text-muted">Manage Owner, Warehouse Manager, and Cashier accounts</p>
                         </div>
                         <kbd class="t-kbd">G U</kbd>
                     </button>
@@ -856,8 +856,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Add Staff Account</p>
-                            <p class="text-[11px] text-[#52525B]">Create a new Warehouse Manager or Cashier account</p>
+                            <p class="text-xs font-semibold text-ink">Add Staff Account</p>
+                            <p class="text-[11px] text-muted">Create a new Warehouse Manager or Cashier account</p>
                         </div>
                         <kbd class="t-kbd">+ Staff</kbd>
                     </button>
@@ -873,8 +873,8 @@
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-[#1D1D1F]">Reports</p>
-                            <p class="text-[11px] text-[#52525B]">Warehouse metrics and transaction exports</p>
+                            <p class="text-xs font-semibold text-ink">Reports</p>
+                            <p class="text-[11px] text-muted">Warehouse metrics and transaction exports</p>
                         </div>
                         <kbd class="t-kbd">G P</kbd>
                     </button>
@@ -889,8 +889,8 @@
                     class="t-cmdk-item cursor-pointer"
                 >
                     <div>
-                        <p class="text-xs font-semibold text-[#1D1D1F]">Toggle Sidebar Width</p>
-                        <p class="text-[11px] text-[#52525B]">Switch between 72px dock mode and 252px expanded view</p>
+                        <p class="text-xs font-semibold text-ink">Toggle Sidebar Width</p>
+                        <p class="text-[11px] text-muted">Switch between 72px dock mode and 252px expanded view</p>
                     </div>
                     <kbd class="t-kbd">Ctrl+B</kbd>
                 </button>
@@ -905,19 +905,19 @@
                 >
                     <div>
                         <p class="text-xs font-semibold text-[#B91C1C]">Sign Out</p>
-                        <p class="text-[11px] text-[#52525B]">End active session and return to login screen</p>
+                        <p class="text-[11px] text-muted">End active session and return to login screen</p>
                     </div>
                     <kbd class="t-kbd">Exit</kbd>
                 </button>
             </div>
 
-            <div id="cmdk-empty" class="hidden py-6 text-center text-xs font-medium text-[#52525B]">
+            <div id="cmdk-empty" class="hidden py-6 text-center text-xs font-medium text-muted">
                 No matching modules or actions found.
             </div>
 
-            <div class="mt-3 flex items-center justify-between border-t border-[#1D1D1F]/10 pt-2.5 font-mono text-[10px] text-[#52525B]">
+            <div class="mt-3 flex items-center justify-between border-t border-ink/10 pt-2.5 font-mono text-[10px] text-muted">
                 <span>↑↓ Navigate · Enter Open · Esc Close</span>
-                <span class="font-semibold text-[#1D1D1F]">Rak Boim Command Palette</span>
+                <span class="font-semibold text-ink">Rak Boim Command Palette</span>
             </div>
         </div>
     </div>

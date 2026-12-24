@@ -27,15 +27,15 @@
                 </svg>
             </div>
 
-            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Access Restricted</h1>
+            <h1 class="text-xl font-bold tracking-tight text-ink">Access Restricted</h1>
             <p class="mt-2 text-sm leading-relaxed text-[#4B4B50]">
                 {{ isset($exception) && $exception->getMessage() ? $exception->getMessage() : 'Your account role does not have permission to access this module.' }}
             </p>
 
             @if ($user)
-                <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-[#52525B]">
+                <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted">
                     <span>Signed in as:</span>
-                    <span class="font-semibold text-[#1D1D1F]">{{ $user->name }}</span>
+                    <span class="font-semibold text-ink">{{ $user->name }}</span>
                     <span class="obsidian-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-white">
                         {{ $user->roleLabel() }}
                     </span>

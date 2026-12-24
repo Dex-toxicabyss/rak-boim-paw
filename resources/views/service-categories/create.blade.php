@@ -14,24 +14,19 @@
 
         <section class="liquid-card glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6">
-                <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Add Service Package</h1>
-                <p class="mt-1 text-xs text-[#52525B]">
+                <h1 class="text-xl font-bold tracking-tight text-ink">Add Service Package</h1>
+                <p class="mt-1 text-xs text-muted">
                     Define pricing tier, billing unit, minimum order quantity, and turnaround hours.
                 </p>
             </div>
 
-            @if ($errors->any())
-                <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
-                    <span class="status-dot dot-danger mt-1"></span>
-                    <span>{{ $errors->first() }}</span>
-                </div>
-            @endif
+            <x-validation-summary />
 
             <form action="{{ route('services.store') }}" method="POST" class="space-y-4">
                 @csrf
 
                 <div>
-                    <label for="nama_layanan" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="nama_layanan" class="mb-1.5 block text-xs font-semibold text-ink">
                         Service Name
                     </label>
                     <input
@@ -43,13 +38,13 @@
                         maxlength="100"
                         autocomplete="off"
                         placeholder="e.g., Express 2-Hour Wash"
-                        class="glass-input {{ $errors->has('nama_layanan') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 text-sm font-medium placeholder:text-[#52525B]"
+                        class="glass-input {{ $errors->has('nama_layanan') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 text-sm font-medium placeholder:text-muted"
                     >
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                        <label for="kategori" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="kategori" class="mb-1.5 block text-xs font-semibold text-ink">
                             Category
                         </label>
                         <select
@@ -67,7 +62,7 @@
                     </div>
 
                     <div>
-                        <label for="satuan" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="satuan" class="mb-1.5 block text-xs font-semibold text-ink">
                             Billing Unit
                         </label>
                         <select
@@ -87,7 +82,7 @@
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
-                        <label for="tarif_aktif" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="tarif_aktif" class="mb-1.5 block text-xs font-semibold text-ink">
                             Active Rate (Rp)
                         </label>
                         <input
@@ -99,12 +94,12 @@
                             value="{{ old('tarif_aktif') }}"
                             required
                             placeholder="12000"
-                            class="glass-input {{ $errors->has('tarif_aktif') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-[#52525B]"
+                            class="glass-input {{ $errors->has('tarif_aktif') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-muted"
                         >
                     </div>
 
                     <div>
-                        <label for="minimal_jumlah" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="minimal_jumlah" class="mb-1.5 block text-xs font-semibold text-ink">
                             Minimum Qty
                         </label>
                         <input
@@ -120,7 +115,7 @@
                     </div>
 
                     <div>
-                        <label for="durasi_jam" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="durasi_jam" class="mb-1.5 block text-xs font-semibold text-ink">
                             Duration (Hours)
                         </label>
                         <input
@@ -136,7 +131,7 @@
                     </div>
                 </div>
 
-                <div class="mt-6 flex items-center justify-end gap-3 border-t border-[#1D1D1F]/10 pt-5">
+                <div class="mt-6 flex items-center justify-end gap-3 border-t border-ink/10 pt-5">
                     <a href="{{ route('services.index') }}" class="btn-glass liquid-pill px-5 py-2.5 text-xs font-semibold">
                         Cancel
                     </a>

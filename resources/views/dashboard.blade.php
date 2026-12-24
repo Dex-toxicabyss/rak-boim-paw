@@ -6,9 +6,9 @@
     @php
         $capPct = (int) ($warehouseCapacity['percentage'] ?? 0);
         $capBarColor = match (true) {
-            $capPct >= 100 => 'bg-[#D70015]',
-            $capPct > 80 => 'bg-[#D97706]',
-            default => 'bg-[#1D1D1F]',
+            $capPct >= 100 => 'bg-danger',
+            $capPct > 80 => 'bg-warning',
+            default => 'bg-ink',
         };
         $deleteReqUrl = match (true) {
             \Illuminate\Support\Facades\Route::has('persetujuan-hapus.index') => route('persetujuan-hapus.index'),
@@ -23,65 +23,65 @@
     {{-- Row 1: 4 Separate Liquid Glass KPI Cards --}}
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Primary Operational KPIs">
         <article class="liquid-card glass-surface glass-kpi-primary glass-card-hover animate-glass-in flex flex-col justify-between rounded-[24px] p-5">
-            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
                 <span class="status-dot dot-obsidian"></span>
                 Active Laundry
             </span>
             <p
-                class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
+                class="mt-3 font-mono text-3xl font-bold tracking-tight text-ink"
                 data-countup="{{ $kpis['total_active'] }}"
             >
                 {{ $kpis['total_active'] }}
             </p>
-            <span class="mt-2 text-xs text-[#52525B]">Currently on storage racks</span>
+            <span class="mt-2 text-xs text-muted">Currently on storage racks</span>
         </article>
 
         <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-5">
-            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
                 <span class="status-dot dot-warning"></span>
                 Unclaimed
             </span>
             <p
-                class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
+                class="mt-3 font-mono text-3xl font-bold tracking-tight text-ink"
                 data-countup="{{ $kpis['unclaimed'] }}"
             >
                 {{ $kpis['unclaimed'] }}
             </p>
-            <span class="mt-2 text-xs text-[#52525B]">Awaiting customer pickup</span>
+            <span class="mt-2 text-xs text-muted">Awaiting customer pickup</span>
         </article>
 
         <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[24px] p-5">
-            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
                 <span class="status-dot dot-success"></span>
                 Picked Up
             </span>
             <p
-                class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
+                class="mt-3 font-mono text-3xl font-bold tracking-tight text-ink"
                 data-countup="{{ $kpis['claimed'] }}"
             >
                 {{ $kpis['claimed'] }}
             </p>
-            <span class="mt-2 text-xs text-[#52525B]">Handed over to customer</span>
+            <span class="mt-2 text-xs text-muted">Handed over to customer</span>
         </article>
 
         <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-3 flex flex-col justify-between rounded-[24px] p-5">
-            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
                 <span class="status-dot dot-danger"></span>
                 Pending Deletes
             </span>
             <p
-                class="mt-3 font-mono text-3xl font-bold tracking-tight text-[#1D1D1F]"
+                class="mt-3 font-mono text-3xl font-bold tracking-tight text-ink"
                 data-countup="{{ $kpis['pending_delete'] }}"
             >
                 {{ $kpis['pending_delete'] }}
             </p>
             @if ($deleteReqUrl && $user->hasRole('pemilik', 'manajemen_gudang'))
-                <a href="{{ $deleteReqUrl }}" class="t-arrow-nudge mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#1D1D1F] hover:underline">
+                <a href="{{ $deleteReqUrl }}" class="t-arrow-nudge mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline">
                     <span>Cashier requests</span>
                     <span class="t-arrow-icon" aria-hidden="true">&rarr;</span>
                 </a>
             @else
-                <span class="mt-2 text-xs text-[#52525B]">Cashier delete requests</span>
+                <span class="mt-2 text-xs text-muted">Cashier delete requests</span>
             @endif
         </article>
     </section>
@@ -90,13 +90,13 @@
     <section class="grid grid-cols-1 gap-4 xl:grid-cols-12" aria-label="Warehouse Overview and Rack Loads">
         <div class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-5 xl:col-span-6">
             <div>
-                <span class="text-[11px] font-semibold tracking-wide text-[#52525B]">
+                <span class="text-[11px] font-semibold tracking-wide text-muted">
                     {{ $roleHeadline['eyebrow'] }}
                 </span>
-                <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">
+                <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">
                     {{ $roleHeadline['title'] }}
                 </h1>
-                <p class="mt-1.5 text-xs leading-relaxed text-[#52525B]">
+                <p class="mt-1.5 text-xs leading-relaxed text-muted">
                     {{ $roleHeadline['description'] }}
                 </p>
 
@@ -122,10 +122,10 @@
                 </div>
             </div>
 
-            <div class="mt-5 border-t border-[#1D1D1F]/10 pt-4">
+            <div class="mt-5 border-t border-ink/10 pt-4">
                 <div class="mb-2 flex items-center justify-between text-xs">
-                    <span class="font-medium text-[#52525B]">Warehouse Capacity</span>
-                    <span class="font-mono font-semibold text-[#1D1D1F]">
+                    <span class="font-medium text-muted">Warehouse Capacity</span>
+                    <span class="font-mono font-semibold text-ink">
                         {{ number_format((float) $warehouseCapacity['current_load_kg'], 1) }}
                         /
                         {{ number_format((float) $warehouseCapacity['max_capacity_kg'], 0) }} Kg
@@ -134,7 +134,7 @@
                 </div>
 
                 <div
-                    class="h-2.5 w-full overflow-hidden rounded-full bg-[#1D1D1F]/8"
+                    class="h-2.5 w-full overflow-hidden rounded-full bg-ink/8"
                     role="progressbar"
                     aria-valuenow="{{ $capPct }}"
                     aria-valuemin="0"
@@ -155,12 +155,12 @@
         <div class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-start gap-5 rounded-[24px] p-5 xl:col-span-6">
             <div class="flex items-center justify-between gap-2">
                 <div>
-                    <h2 class="text-sm font-bold text-[#1D1D1F]">Rack Load Monitor</h2>
-                    <p class="mt-0.5 text-[11px] text-[#52525B]">
+                    <h2 class="text-sm font-bold text-ink">Rack Load Monitor</h2>
+                    <p class="mt-0.5 text-[11px] text-muted">
                         {{ $hasRacksTable ? 'Live horizontal load across 6 rack slots' : 'Standby mode (rack table pending migration)' }}
                     </p>
                 </div>
-                <span class="liquid-pill glass-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                <span class="liquid-pill glass-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-ink">
                     {{ $hasRacksTable ? $racks->count() . ' Active Slots' : '6 Standby Slots' }}
                 </span>
             </div>
@@ -170,26 +170,26 @@
                     @php
                         $pct = (int) ($rack['percentage'] ?? 0);
                         $pctClass = match (true) {
-                            $pct >= 100 => 'text-[#D70015]',
-                            $pct > 80 => 'text-[#D97706]',
-                            $pct === 0 => 'text-[#52525B]',
-                            default => 'text-[#1D1D1F]',
+                            $pct >= 100 => 'text-danger',
+                            $pct > 80 => 'text-warning',
+                            $pct === 0 => 'text-muted',
+                            default => 'text-ink',
                         };
                         $fillClass = match (true) {
-                            $pct >= 100 => 'bg-[#D70015]',
-                            $pct > 80 => 'bg-[#D97706]',
-                            default => 'bg-[#1D1D1F]',
+                            $pct >= 100 => 'bg-danger',
+                            $pct > 80 => 'bg-warning',
+                            default => 'bg-ink',
                         };
                     @endphp
                     <div
                         class="grid grid-cols-[54px_1fr_40px] items-center gap-3"
                         title="{{ $rack['rack_code'] }}: {{ $rack['current_load_kg'] }} / {{ $rack['max_capacity_kg'] }} Kg"
                     >
-                        <span class="font-mono text-[11px] font-bold text-[#52525B]">
+                        <span class="font-mono text-[11px] font-bold text-muted">
                             {{ $rack['rack_code'] }}
                         </span>
 
-                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-[#1D1D1F]/8">
+                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-ink/8">
                             @if ($pct > 0)
                                 <div
                                     class="animate-bar-x {{ $fillClass }} h-full rounded-full"
@@ -211,12 +211,12 @@
     <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Laundry Workspace">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-base font-bold tracking-tight text-[#1D1D1F]">
+                <h2 class="text-base font-bold tracking-tight text-ink">
                     Laundry Workspace
                 </h2>
-                <p class="mt-0.5 text-xs text-[#52525B]">
+                <p class="mt-0.5 text-xs text-muted">
                     @if ($search !== '')
-                        Search results for "<span class="font-mono font-semibold text-[#1D1D1F]">{{ $search }}</span>"
+                        Search results for "<span class="font-mono font-semibold text-ink">{{ $search }}</span>"
                     @else
                         Active receipts and recent pickups with tracking codes and rack positions.
                     @endif
@@ -230,7 +230,7 @@
                     </a>
                 @endif
 
-                <span class="liquid-pill glass-pill inline-flex h-9 items-center rounded-full px-3.5 font-mono text-[11px] font-medium text-[#52525B]">
+                <span class="liquid-pill glass-pill inline-flex h-9 items-center rounded-full px-3.5 font-mono text-[11px] font-medium text-muted">
                     <span data-view-count="list">{{ $activeItems->count() }} items shown</span>
                     <span data-view-count="board" class="hidden">{{ $boardItemsCount }} items shown</span>
                 </span>
@@ -270,10 +270,10 @@
         <div data-view-panel="list">
             @if ($activeItems->isEmpty())
                 <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
-                    <p class="text-sm font-semibold text-[#1D1D1F]">
+                    <p class="text-sm font-semibold text-ink">
                         {{ $hasLaundryTable ? 'No active laundry matches your filter.' : 'Laundry transactions are not yet available.' }}
                     </p>
-                    <p class="mt-1 text-xs text-[#52525B]">
+                    <p class="mt-1 text-xs text-muted">
                         {{ $hasLaundryTable ? 'Add a new receipt or adjust your search query.' : 'Dashboard is operating in defensive standby mode awaiting warehouse table migration.' }}
                     </p>
                 </div>
@@ -281,7 +281,7 @@
                 <div class="overflow-x-auto">
                     <table role="table" class="responsive-table w-full min-w-[720px] border-collapse text-left text-sm">
                         <thead>
-                            <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                            <tr class="border-b border-ink/10 text-[11px] font-semibold tracking-wider text-muted uppercase">
                                 <th class="whitespace-nowrap px-3 py-3">Receipt No.</th>
                                 <th class="whitespace-nowrap px-3 py-3">Customer &amp; Tracking Code</th>
                                 <th class="whitespace-nowrap px-3 py-3">Services</th>
@@ -290,7 +290,7 @@
                                 <th class="whitespace-nowrap px-3 py-3">Status</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#1D1D1F]/8">
+                        <tbody class="divide-y divide-ink/8">
                             @foreach ($activeItems as $item)
                                 <tr
                                     data-hover-tooltip
@@ -303,7 +303,7 @@
                                     style="--stagger-index: {{ $loop->index }}"
                                     class="cascade-item cursor-pointer transition hover:bg-white/65 focus:bg-white/65 focus:outline-none"
                                 >
-                                    <td data-label="Receipt" class="whitespace-nowrap px-3 py-3.5 font-mono font-bold text-[#1D1D1F]">
+                                    <td data-label="Receipt" class="whitespace-nowrap px-3 py-3.5 font-mono font-bold text-ink">
                                         @if (! empty($item['detail_url']))
                                             <a href="{{ $item['detail_url'] }}" class="receipt-link underline underline-offset-4">{{ $item['nota_code'] }}</a>
                                         @else
@@ -311,19 +311,19 @@
                                         @endif
                                     </td>
                                     <td data-label="Customer & Tracking" class="px-3 py-3.5">
-                                        <div class="font-semibold text-[#1D1D1F]">{{ $item['customer_name'] }}</div>
-                                        <div class="mt-0.5 font-mono text-[11px] text-[#52525B]">
+                                        <div class="font-semibold text-ink">{{ $item['customer_name'] }}</div>
+                                        <div class="mt-0.5 font-mono text-[11px] text-muted">
                                             {{ $item['tracking_code'] }}
                                         </div>
                                     </td>
                                     <td data-label="Services" class="px-3 py-3.5 text-[#4B4B50]">
                                         {{ $item['service_name'] }}
                                     </td>
-                                    <td data-label="Weight / Qty" class="whitespace-nowrap px-3 py-3.5 font-mono font-medium text-[#1D1D1F]">
+                                    <td data-label="Weight / Qty" class="whitespace-nowrap px-3 py-3.5 font-mono font-medium text-ink">
                                         {{ $item['weight_label'] }}
                                     </td>
                                     <td data-label="Rack" class="px-3 py-3.5">
-                                        <span class="liquid-pill glass-pill inline-flex rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#1D1D1F]">
+                                        <span class="liquid-pill glass-pill inline-flex rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-ink">
                                             {{ $item['rack_code'] }}
                                         </span>
                                     </td>
@@ -347,11 +347,11 @@
                 @foreach ($boardCols as $col)
                     <div class="liquid-card glass-surface flex flex-col rounded-2xl p-3.5">
                         <div class="mb-3 flex items-center justify-between gap-2 px-1">
-                            <span class="inline-flex items-center gap-2 text-xs font-bold text-[#1D1D1F]">
+                            <span class="inline-flex items-center gap-2 text-xs font-bold text-ink">
                                 <span class="status-dot {{ $col['dot'] }}"></span>
                                 <span>{{ $col['label'] }}</span>
                             </span>
-                            <span class="liquid-pill glass-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold text-[#1D1D1F]">
+                            <span class="liquid-pill glass-pill rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold text-ink">
                                 {{ $col['items']->count() }}
                             </span>
                         </div>
@@ -370,27 +370,27 @@
                                     class="liquid-card glass-surface glass-card-hover cascade-item cursor-pointer rounded-2xl p-3.5 focus:outline-none"
                                 >
                                     <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <span class="font-mono text-[11px] font-bold text-[#1D1D1F]">
+                                        <span class="font-mono text-[11px] font-bold text-ink">
                                             @if (! empty($card['detail_url']))
                                                 <a href="{{ $card['detail_url'] }}" class="receipt-link underline underline-offset-4">{{ $card['nota_code'] }}</a>
                                             @else
                                                 {{ $card['nota_code'] }}
                                             @endif
                                         </span>
-                                        <span class="rounded-md bg-[#1D1D1F]/[0.06] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1D1D1F]">
+                                        <span class="rounded-md bg-ink/[0.06] px-2 py-0.5 font-mono text-[10px] font-bold text-ink">
                                             {{ $card['rack_code'] }}
                                         </span>
                                     </div>
 
-                                    <p class="mt-1.5 text-xs font-semibold text-[#1D1D1F]">
+                                    <p class="mt-1.5 text-xs font-semibold text-ink">
                                         {{ $card['customer_name'] }}
                                     </p>
-                                    <p class="mt-0.5 truncate font-mono text-[10px] text-[#52525B]">
+                                    <p class="mt-0.5 truncate font-mono text-[10px] text-muted">
                                         {{ $card['tracking_code'] }} &middot; {{ $card['service_name'] }}
                                     </p>
 
-                                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1D1D1F]/6 pt-1.5">
-                                        <span class="font-mono text-[10px] font-bold text-[#1D1D1F]">
+                                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-ink/6 pt-1.5">
+                                        <span class="font-mono text-[10px] font-bold text-ink">
                                             {{ $card['weight_label'] }}
                                         </span>
                                         <span class="status-pill liquid-pill py-0.5 text-[10px]">
@@ -400,7 +400,7 @@
                                     </div>
                                 </article>
                             @empty
-                                <div class="flex flex-1 min-h-[84px] items-center justify-center rounded-xl border border-dashed border-[#1D1D1F]/14 bg-white/35 px-3 py-5 text-center text-[11px] text-[#52525B]">
+                                <div class="flex flex-1 min-h-[84px] items-center justify-center rounded-xl border border-dashed border-ink/14 bg-white/35 px-3 py-5 text-center text-[11px] text-muted">
                                     No receipts in {{ $col['label'] }}.
                                 </div>
                             @endforelse

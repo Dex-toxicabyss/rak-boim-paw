@@ -9,11 +9,11 @@
         <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <span class="text-[11px] font-semibold tracking-wide text-[#52525B]">
+                    <span class="text-[11px] font-semibold tracking-wide text-muted">
                         Front Desk · Laundry Receipts
                     </span>
-                    <h1 class="mt-0.5 text-xl font-bold tracking-tight text-[#1D1D1F]">Laundry Receipts</h1>
-                    <p class="mt-1 text-xs text-[#52525B]">
+                    <h1 class="mt-0.5 text-xl font-bold tracking-tight text-ink">Laundry Receipts</h1>
+                    <p class="mt-1 text-xs text-muted">
                         Search receipts by receipt number, customer name, or tracking code.
                     </p>
                 </div>
@@ -47,7 +47,7 @@
                     <input type="search" name="search" value="{{ $search }}"
                         aria-label="Search receipts by number, customer name, or tracking code"
                         placeholder="Receipt no, name, or tracking code..."
-                        class="glass-input min-w-0 flex-1 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-[#52525B] sm:w-64 sm:flex-initial">
+                        class="glass-input min-w-0 flex-1 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted sm:w-64 sm:flex-initial">
                     @if ($status)
                         <input type="hidden" name="status" value="{{ $status }}">
                     @endif
@@ -67,7 +67,7 @@
         <section class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-5">
             @if ($daftarCucian->isEmpty())
                 <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
-                    <p class="text-sm font-semibold text-[#1D1D1F]">No receipts match the current filter.</p>
+                    <p class="text-sm font-semibold text-ink">No receipts match the current filter.</p>
                     <a href="{{ route('laundries.index') }}" class="btn-glass liquid-pill mt-3 px-4 py-2 text-xs">
                         Reset Filter
                     </a>
@@ -76,7 +76,7 @@
                 <div class="overflow-x-auto">
                     <table role="table" class="responsive-table w-full min-w-[760px] border-collapse text-left text-sm">
                         <thead>
-                            <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold text-[#52525B] uppercase">
+                            <tr class="border-b border-ink/10 text-[11px] font-semibold text-muted uppercase">
                                 <th class="px-3 py-3">Receipt</th>
                                 <th class="px-3 py-3">Customer</th>
                                 <th class="px-3 py-3">Received</th>
@@ -86,7 +86,7 @@
                                 <th class="px-3 py-3 text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#1D1D1F]/8">
+                        <tbody class="divide-y divide-ink/8">
                             @foreach ($daftarCucian as $cucian)
                                 @php
                                     $lunas = $cucian->status_bayar === 'lunas';
@@ -94,18 +94,18 @@
                                 @endphp
                                 <tr class="transition hover:bg-white/60">
                                     <td data-label="Receipt" class="px-3 py-3.5">
-                                        <div class="font-mono font-semibold text-[#1D1D1F]">{{ $cucian->no_nota }}</div>
-                                        <div class="mt-0.5 font-mono text-[11px] text-[#52525B]">
+                                        <div class="font-mono font-semibold text-ink">{{ $cucian->no_nota }}</div>
+                                        <div class="mt-0.5 font-mono text-[11px] text-muted">
                                             {{ $cucian->kode_lacak }}
                                         </div>
                                     </td>
-                                    <td data-label="Customer" class="px-3 py-3.5 font-semibold text-[#1D1D1F]">
+                                    <td data-label="Customer" class="px-3 py-3.5 font-semibold text-ink">
                                         {{ $cucian->nama_pelanggan }}
                                     </td>
-                                    <td data-label="Received" class="px-3 py-3.5 text-[#52525B]">
+                                    <td data-label="Received" class="px-3 py-3.5 text-muted">
                                         {{ $cucian->tanggal_masuk?->format('d M Y H:i') }}
                                     </td>
-                                    <td data-label="Total" class="px-3 py-3.5 text-right font-mono text-[#1D1D1F]">
+                                    <td data-label="Total" class="px-3 py-3.5 text-right font-mono text-ink">
                                         Rp {{ number_format($cucian->totalTagihan(), 0, ',', '.') }}
                                     </td>
                                     <td data-label="Payment" class="px-3 py-3.5">

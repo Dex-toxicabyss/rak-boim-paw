@@ -100,6 +100,52 @@ class LaundryTransactionTest extends TestCase
         $this->assertDatabaseCount('cucian', 0);
     }
 
+    public function test_invalid_receipt_preserves_customer_and_all_selected_quantities(): void
+    {
+        $this->actingAs($this->kasir)->from(route('laundries.create'))->post(route('laundries.store'), [
+            'nama_pelanggan' => 'Review Customer',
+            'jumlah' => [$this->idCuciSetrika => 1.5, $this->idBedcover => 1],
+        ])->assertRedirect(route('laundries.create'))
+            ->assertSessionHasErrors([
+                'jumlah.'.$this->idCuciSetrika => 'Minimum quantity for Test Cuci Setrika is 2 kg.',
+            ])
+            ->assertSessionHasInput('nama_pelanggan', 'Review Customer')
+            ->assertSessionHasInput('jumlah.'.$this->idCuciSetrika, 1.5)
+            ->assertSessionHasInput('jumlah.'.$this->idBedcover, 1);
+        $this->assertDatabaseCount('cucian', 0);
+    }
+
+    public function test_correction_guidance_matches_cashier_and_owner_permissions(): void
+    {
+        $cucian = $this->buatNota();
+
+        $this->get(route('laundries.edit', $cucian))->assertOk()
+            ->assertSee('request deletion from the receipt')
+            ->assertDontSee('review this receipt in Deletions');
+
+        $owner = User::factory()->create(['role' => User::ROLE_PEMILIK]);
+        $this->actingAs($owner)->get(route('laundries.edit', $cucian))->assertOk()
+            ->assertSee('review this receipt in Deletions')
+            ->assertSee(route('deletions.index', ['tab' => 'direct', 'search' => $cucian->no_nota]))
+            ->assertDontSee('request deletion from the receipt');
+    }
+
+    public function test_pickup_review_identifies_customer_payment_and_consequence_without_mutation(): void
+    {
+        $cucian = $this->buatNota();
+        $cucian->update(['status_cucian' => Cucian::STATUS_SIAP_DIAMBIL]);
+
+        $this->get(route('laundries.show', $cucian))->assertOk()
+            ->assertSee('Confirm pickup?')
+            ->assertSee($cucian->no_nota)
+            ->assertSee('Daniel')
+            ->assertSee('Unpaid — payment is still due')
+            ->assertSee('You cannot undo pickup from this screen.');
+
+        $this->assertSame(Cucian::STATUS_SIAP_DIAMBIL, $cucian->fresh()->status_cucian);
+        $this->assertNull($cucian->fresh()->waktu_diambil);
+    }
+
     public function test_payment_and_pickup_flow(): void
     {
         $cucian = $this->buatNota();

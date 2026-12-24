@@ -9,13 +9,13 @@
         <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <span class="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                    <span class="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
                         Warehouse Flow · Rack Assignment
                     </span>
-                    <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">
+                    <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">
                         Rack Placement &amp; History
                     </h1>
-                    <p class="mt-1 text-xs text-[#52525B]">
+                    <p class="mt-1 text-xs text-muted">
                         Assign ready laundry to active racks, transfer items, and track movement logs.
                     </p>
                 </div>
@@ -26,19 +26,19 @@
             </div>
 
             <div class="mt-3.5 flex flex-wrap items-center gap-2">
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                     <span class="status-dot dot-obsidian"></span>
                     <span>Total Logs: {{ $summary['total'] }}</span>
                 </span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                     <span class="status-dot dot-success"></span>
                     <span>Active in Rack: {{ $summary['active'] }}</span>
                 </span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                     <span class="status-dot dot-warning"></span>
                     <span>Released: {{ $summary['released'] }}</span>
                 </span>
-                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                     <span class="status-dot dot-success"></span>
                     <span>Active Racks: {{ $summary['active_racks'] }}</span>
                 </span>
@@ -46,30 +46,25 @@
         </section>
 
         @if (session('success'))
-            <div role="status" class="liquid-card glass-surface animate-glass-in delay-1 flex items-start gap-2.5 rounded-2xl border border-[#15803D]/20 px-4 py-3 text-xs font-medium text-[#1D1D1F]">
+            <div role="status" class="liquid-card glass-surface animate-glass-in delay-1 flex items-start gap-2.5 rounded-2xl border border-success/20 px-4 py-3 text-xs font-medium text-ink">
                 <span class="status-dot dot-success mt-1"></span>
                 <span>{{ session('success') }}</span>
             </div>
         @endif
 
-        @if ($errors->any())
-            <div role="alert" data-error-shake class="liquid-card glass-surface animate-glass-in delay-1 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 px-4 py-3 text-xs font-medium text-[#991B1B]">
-                <span class="status-dot dot-danger mt-1"></span>
-                <span>{{ $errors->first() }}</span>
-            </div>
-        @endif
+        <x-validation-summary />
 
         {{-- Place Laundry into Rack --}}
         <section class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-5">
             <div class="mb-4">
-                <h2 class="text-sm font-bold text-[#1D1D1F]">Place Laundry into Rack</h2>
-                <p class="mt-0.5 text-xs text-[#52525B]">
+                <h2 class="text-sm font-bold text-ink">Place Laundry into Rack</h2>
+                <p class="mt-0.5 text-xs text-muted">
                     Only receipts that are not picked up and not already stored in a rack are listed here.
                 </p>
             </div>
 
             @if ($cucians->isEmpty() || $activeRacks->isEmpty())
-                <div class="liquid-inset rounded-2xl px-4 py-4 text-xs text-[#52525B]">
+                <div class="liquid-inset rounded-2xl px-4 py-4 text-xs text-muted">
                     No eligible receipts or active racks are available for placement right now.
                 </div>
             @else
@@ -77,7 +72,7 @@
                     @csrf
 
                     <div>
-                        <label for="id_cucian" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="id_cucian" class="mb-1.5 block text-xs font-semibold text-ink">
                             Laundry Receipt
                         </label>
                         <select name="id_cucian" id="id_cucian" required class="glass-input w-full cursor-pointer rounded-2xl px-3 py-2.5 text-xs font-medium">
@@ -91,7 +86,7 @@
                     </div>
 
                     <div>
-                        <label for="id_rak" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="id_rak" class="mb-1.5 block text-xs font-semibold text-ink">
                             Destination Rack
                         </label>
                         <select name="id_rak" id="id_rak" required class="glass-input w-full cursor-pointer rounded-2xl px-3 py-2.5 text-xs font-medium">
@@ -105,7 +100,7 @@
                     </div>
 
                     <div>
-                        <label for="berat_kg" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                        <label for="berat_kg" class="mb-1.5 block text-xs font-semibold text-ink">
                             Verified Weight (kg)
                         </label>
                         <input
@@ -134,8 +129,8 @@
         <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5">
             <div class="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                    <h2 class="text-sm font-bold text-[#1D1D1F]">Placement &amp; Transfer Logs</h2>
-                    <p class="mt-0.5 text-xs text-[#52525B]">
+                    <h2 class="text-sm font-bold text-ink">Placement &amp; Transfer Logs</h2>
+                    <p class="mt-0.5 text-xs text-muted">
                         Every rack move keeps the previous placement row as a released history entry.
                     </p>
                 </div>
@@ -173,13 +168,13 @@
 
             @if ($logs->isEmpty())
                 <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
-                    <p class="text-sm font-semibold text-[#1D1D1F]">No rack placement logs found.</p>
-                    <p class="mt-1 text-xs text-[#52525B]">Adjust the filters or place a receipt into an active rack.</p>
+                    <p class="text-sm font-semibold text-ink">No rack placement logs found.</p>
+                    <p class="mt-1 text-xs text-muted">Adjust the filters or place a receipt into an active rack.</p>
                 </div>
             @else
                 <div class="overflow-x-auto">
                     <table class="w-full min-w-[860px] text-left text-xs">
-                        <thead class="border-b border-[#1D1D1F]/10 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#52525B]">
+                        <thead class="border-b border-ink/10 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                             <tr>
                                 <th class="pb-3 pr-4">Receipt</th>
                                 <th class="pb-3 px-3">Rack</th>
@@ -190,32 +185,32 @@
                                 <th class="pb-3 pl-3 text-right">Transfer</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-[#1D1D1F]/8">
+                        <tbody class="divide-y divide-ink/8">
                             @foreach ($logs as $log)
                                 <tr
                                     style="--stagger-index: {{ min($loop->index, 11) }};"
                                     class="cascade-item transition hover:bg-white/40"
                                 >
                                     <td class="py-3 pr-4">
-                                        <div class="font-mono text-xs font-semibold text-[#1D1D1F]">
+                                        <div class="font-mono text-xs font-semibold text-ink">
                                             {{ $log->cucian?->no_nota ?? '-' }}
                                         </div>
-                                        <div class="mt-0.5 text-[11px] text-[#52525B]">
+                                        <div class="mt-0.5 text-[11px] text-muted">
                                             {{ $log->cucian?->nama_pelanggan ?? 'Unknown' }}
                                         </div>
                                     </td>
                                     <td class="whitespace-nowrap px-3 py-3">
-                                        <span class="inline-flex items-center rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                                        <span class="inline-flex items-center rounded-full border border-ink/8 bg-ink/[0.045] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
                                             {{ $log->rak?->kode_rak ?? '-' }}
                                         </span>
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-[#1D1D1F]">
+                                    <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
                                         {{ number_format((float) $log->berat_kg, 2) }} kg
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 text-[#52525B]">
+                                    <td class="whitespace-nowrap px-3 py-3 text-muted">
                                         {{ $log->pencatat?->name ?? '-' }}
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-[#52525B]">
+                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-muted">
                                         {{ $log->masuk_rak_pada?->format('Y-m-d H:i') ?? '-' }}
                                     </td>
                                     <td class="whitespace-nowrap px-3 py-3">
@@ -229,7 +224,7 @@
                                                 <span class="status-dot dot-obsidian"></span>
                                                 <span>Released</span>
                                             </span>
-                                            <div class="mt-1 font-mono text-[10px] text-[#52525B]">
+                                            <div class="mt-1 font-mono text-[10px] text-muted">
                                                 {{ $log->keluar_rak_pada->format('Y-m-d H:i') }}
                                             </div>
                                         @endif
@@ -254,7 +249,7 @@
                                                 </button>
                                             </form>
                                         @else
-                                            <span class="text-[#52525B]">-</span>
+                                            <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                 </tr>

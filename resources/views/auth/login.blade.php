@@ -14,24 +14,24 @@
         </div>
 
         <div class="mb-6">
-            <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Sign in to Rak Boim</h1>
-            <p class="mt-1 text-xs leading-relaxed text-[#52525B]">
+            <h1 class="text-xl font-bold tracking-tight text-ink">Sign in to Rak Boim</h1>
+            <p class="mt-1 text-xs leading-relaxed text-muted">
                 Use an active Owner, Warehouse Manager, or Cashier account to manage laundry storage operations.
             </p>
         </div>
 
         @if ($errors->any())
-            <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
+            <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-danger-ink">
                 <span class="status-dot dot-danger mt-1"></span>
                 <span>{{ $errors->first() }}</span>
             </div>
         @elseif (session('error'))
-            <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
+            <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-danger-ink">
                 <span class="status-dot dot-danger mt-1"></span>
                 <span>{{ session('error') }}</span>
             </div>
         @elseif (session('status'))
-            <div role="status" class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#15803D]/25 bg-emerald-50/85 px-4 py-3 text-xs font-medium text-[#166534]">
+            <div role="status" class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-success/25 bg-emerald-50/85 px-4 py-3 text-xs font-medium text-[#166534]">
                 <svg class="t-success-check mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M5 13l4 4L19 7" />
                 </svg>
@@ -43,7 +43,7 @@
             @csrf
 
             <div>
-                <label for="email" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label for="email" class="mb-1.5 block text-xs font-semibold text-ink">
                     Staff Email
                 </label>
                 <input
@@ -55,12 +55,12 @@
                     autofocus
                     autocomplete="email"
                     placeholder="name@boimlaundry.test"
-                    class="glass-input {{ $errors->has('email') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-3 text-sm font-medium placeholder:text-[#52525B]"
+                    class="glass-input {{ $errors->has('email') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-3 text-sm font-medium placeholder:text-muted"
                 >
             </div>
 
             <div>
-                <label for="password" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label for="password" class="mb-1.5 block text-xs font-semibold text-ink">
                     Password
                 </label>
                 <div class="relative">
@@ -71,14 +71,14 @@
                         required
                         autocomplete="current-password"
                         placeholder="Enter your password"
-                        class="glass-input {{ ($errors->has('password') || $errors->has('email')) ? 'is-invalid' : '' }} w-full rounded-2xl py-3 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
+                        class="glass-input {{ ($errors->has('password') || $errors->has('email')) ? 'is-invalid' : '' }} w-full rounded-2xl py-3 pl-4 pr-11 text-sm font-medium placeholder:text-muted"
                     >
                     <button
                         type="button"
                         data-toggle-password="password"
                         aria-label="Show or hide password"
                         aria-pressed="false"
-                        class="t-icon-swap absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
+                        class="t-icon-swap absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-muted transition hover:text-ink"
                     >
                         <svg data-eye-open class="is-active-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
@@ -113,7 +113,7 @@
             </button>
         </form>
 
-        <p class="mt-6 text-sm text-[#52525B]">
+        <p class="mt-6 text-sm text-muted">
             Need access or a password reset? Contact the laundry owner.
         </p>
     </div>

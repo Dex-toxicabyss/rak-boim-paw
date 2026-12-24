@@ -11,9 +11,11 @@ export default defineConfig({
             fonts: [
                 bunny('Plus Jakarta Sans', {
                     weights: [400, 500, 600, 700],
+                    optimizedFallbacks: false,
                 }),
                 bunny('JetBrains Mono', {
                     weights: [400, 500, 600, 700],
+                    optimizedFallbacks: false,
                 }),
             ],
         }),

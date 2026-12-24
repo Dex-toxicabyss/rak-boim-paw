@@ -40,9 +40,9 @@
 
     @if ($showText)
         <div class="flex flex-col leading-tight">
-            <span class="text-[15px] font-bold tracking-tight text-[#1D1D1F]">Rak Boim</span>
+            <span class="text-[15px] font-bold tracking-tight text-ink">Rak Boim</span>
             @if ($subtitle)
-                <span class="text-[11px] font-medium text-[#52525B]">{{ $subtitle }}</span>
+                <span class="text-[11px] font-medium text-muted">{{ $subtitle }}</span>
             @endif
         </div>
     @endif

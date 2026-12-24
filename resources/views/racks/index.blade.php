@@ -8,10 +8,10 @@
     <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">
+                <h1 class="text-xl font-bold tracking-tight text-ink">
                     Rack Inventory Master ({{ $summary['total'] }} Slots)
                 </h1>
-                <p class="mt-1 text-xs text-[#52525B]">
+                <p class="mt-1 text-xs text-muted">
                     Monitor capacity, active status, and available warehouse rack slots.
                 </p>
             </div>
@@ -22,18 +22,18 @@
         </div>
 
         <div class="mt-3.5 flex flex-wrap items-center gap-2">
-            <span class="inline-flex h-7 items-center rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+            <span class="inline-flex h-7 items-center rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                 Capacity: {{ number_format($summary['total_load_kg'], 1) }} / {{ number_format($summary['total_capacity_kg'], 0) }} Kg
             </span>
-            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                 <span class="status-dot dot-success"></span>
                 <span>Active: {{ $summary['active'] }}</span>
             </span>
-            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                 <span class="status-dot dot-danger"></span>
                 <span>Inactive: {{ $summary['inactive'] }}</span>
             </span>
-            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#1D1D1F]/8 bg-[#1D1D1F]/[0.045] px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
                 <span class="status-dot {{ $summary['high_load'] > 0 ? 'dot-warning' : 'dot-success' }}"></span>
                 <span>&gt;80% / Full: {{ $summary['high_load'] }}</span>
             </span>
@@ -74,7 +74,7 @@
                     @foreach ($statusTabs as $key => $label)
                         <a
                             href="{{ route('racks.index', array_filter(['filter' => $filter === 'all' ? null : $filter, 'status' => $key === 'all' ? null : $key, 'q' => $search])) }}"
-                            class="{{ $statusFilter === $key ? 'obsidian-pill text-white' : 'text-[#52525B] hover:text-[#1D1D1F]' }} rounded-full px-3 py-1 text-[11px] font-semibold transition"
+                            class="{{ $statusFilter === $key ? 'obsidian-pill text-white' : 'text-muted hover:text-ink' }} rounded-full px-3 py-1 text-[11px] font-semibold transition"
                         >
                             {{ $label }}
                         </a>
@@ -96,7 +96,7 @@
                         spellcheck="false"
                         aria-label="Search racks by code or label"
                         placeholder="Search code or label..."
-                        class="glass-input w-52 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-[#52525B] sm:w-56"
+                        class="glass-input w-52 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-muted sm:w-56"
                     >
                     <button type="submit" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
                         Search
@@ -111,19 +111,14 @@
         </div>
     </section>
 
-    @if ($errors->any())
-        <div role="alert" data-error-shake class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl border border-[#D70015]/25 px-4 py-3 text-xs font-medium text-[#991B1B]">
-            <span class="status-dot dot-danger"></span>
-            <span>{{ $errors->first() }}</span>
-        </div>
-    @endif
+    <x-validation-summary />
 
     {{-- Row 3: 6-Slot Bento Rack Card Grid --}}
     <section aria-label="Rack Slots List">
         @if ($raks->isEmpty())
             <div class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-6">
                 <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
-                    <p class="text-sm font-semibold text-[#1D1D1F]">No storage racks match the active filter.</p>
+                    <p class="text-sm font-semibold text-ink">No storage racks match the active filter.</p>
                     <a href="{{ route('racks.index') }}" class="btn-glass liquid-pill mt-3 px-4 py-2 text-xs">
                         Reset Filters
                     </a>
@@ -139,15 +134,15 @@
                         $hasLoad = $loadKg > 0;
 
                         $barColor = match (true) {
-                            $pct >= 100 => 'bg-[#D70015]',
-                            $pct > 80 => 'bg-[#D97706]',
-                            default => 'bg-[#1D1D1F]',
+                            $pct >= 100 => 'bg-danger',
+                            $pct > 80 => 'bg-warning',
+                            default => 'bg-ink',
                         };
 
                         $loadTextColor = match (true) {
-                            $pct >= 100 => 'text-[#D70015]',
-                            $pct > 80 => 'text-[#D97706]',
-                            default => 'text-[#52525B]',
+                            $pct >= 100 => 'text-danger',
+                            $pct > 80 => 'text-warning',
+                            default => 'text-muted',
                         };
 
                         $capacityDot = match (true) {
@@ -176,7 +171,7 @@
                         <div>
                             <div class="flex items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
-                                    <span class="liquid-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#1D1D1F]">
+                                    <span class="liquid-pill rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink">
                                         {{ $rak->kode_rak }}
                                     </span>
                                     <span class="status-pill liquid-pill">
@@ -191,7 +186,7 @@
                                 </span>
                             </div>
 
-                            <h2 class="mt-3 text-base font-bold tracking-tight text-[#1D1D1F]">
+                            <h2 class="mt-3 text-base font-bold tracking-tight text-ink">
                                 {{ $rak->nama_rak }}
                             </h2>
 
@@ -200,14 +195,14 @@
                                 <span>{{ $pct }}%</span>
                             </div>
 
-                            <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#1D1D1F]/10">
+                            <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-ink/10">
                                 @if ($pct > 0)
                                     <div class="animate-bar-x h-full rounded-full {{ $barColor }}" style="width: {{ $pct }}%"></div>
                                 @endif
                             </div>
                         </div>
 
-                        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-[#1D1D1F]/8 pt-3.5">
+                        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/8 pt-3.5">
                             <a href="{{ route('racks.edit', $rak) }}" class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
                                 Edit
                             </a>
@@ -220,7 +215,7 @@
                                 <span
                                     aria-disabled="true"
                                     title="Rack history becomes available once Storage Logs module is connected"
-                                    class="liquid-pill inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-medium text-[#52525B] opacity-60"
+                                    class="liquid-pill inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-medium text-muted opacity-60"
                                 >
                                     History
                                 </span>
@@ -232,7 +227,7 @@
                                     disabled
                                     aria-disabled="true"
                                     title="Cannot deactivate while active laundry is stored on this rack"
-                                    class="liquid-pill ml-auto inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-semibold text-[#52525B] opacity-60"
+                                    class="liquid-pill ml-auto inline-flex cursor-not-allowed items-center rounded-full px-3 py-1.5 text-xs font-semibold text-muted opacity-60"
                                 >
                                     Locked
                                 </button>
@@ -269,20 +264,20 @@
             >
                 <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
                     <div class="flex items-start gap-3">
-                        <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D70015]/30 font-mono text-sm font-bold text-[#D70015]" aria-hidden="true">
+                        <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-danger/30 font-mono text-sm font-bold text-danger" aria-hidden="true">
                             !
                         </span>
                         <div>
-                            <h3 id="rack-toggle-title-{{ $rak->id_rak }}" class="text-base font-bold text-[#1D1D1F]">
+                            <h3 id="rack-toggle-title-{{ $rak->id_rak }}" class="text-base font-bold text-ink">
                                 {{ $rak->aktif ? "Deactivate {$rak->kode_rak}?" : "Activate {$rak->kode_rak}?" }}
                             </h3>
-                            <p class="mt-0.5 text-[11px] font-medium text-[#52525B]">
+                            <p class="mt-0.5 text-[11px] font-medium text-muted">
                                 Rack Availability Guard &middot; {{ $rak->nama_rak }}
                             </p>
                         </div>
                     </div>
 
-                    <p class="mt-3 text-xs leading-relaxed text-[#52525B]">
+                    <p class="mt-3 text-xs leading-relaxed text-muted">
                         {{ $rak->aktif
                             ? 'Deactivated racks cannot be selected for new laundry placements until reactivated.'
                             : 'Activating this rack makes its full capacity immediately available for warehouse placements.' }}

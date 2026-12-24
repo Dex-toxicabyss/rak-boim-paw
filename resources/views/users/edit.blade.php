@@ -14,10 +14,10 @@
         <section class="liquid-card glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <span class="font-mono text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                    <span class="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
                         UPDATE ACCOUNT &middot; ID #{{ $userItem->id }}
                     </span>
-                    <h1 class="mt-1 text-xl font-bold tracking-tight text-[#1D1D1F]">
+                    <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">
                         Edit {{ $userItem->name }}
                     </h1>
                 </div>
@@ -28,19 +28,14 @@
                 </span>
             </div>
 
-            @if ($errors->any())
-                <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
-                    <span class="status-dot dot-danger mt-1"></span>
-                    <span>{{ $errors->first() }}</span>
-                </div>
-            @endif
+            <x-validation-summary />
 
             <form action="{{ route('users.update', $userItem) }}" method="POST" class="space-y-4">
                 @csrf
                 @method('PUT')
 
                 <div>
-                    <label for="name" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="name" class="mb-1.5 block text-xs font-semibold text-ink">
                         Full Name
                     </label>
                     <input
@@ -55,7 +50,7 @@
                 </div>
 
                 <div>
-                    <label for="email" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="email" class="mb-1.5 block text-xs font-semibold text-ink">
                         Login Email
                     </label>
                     <input
@@ -70,14 +65,14 @@
                 </div>
 
                 <div>
-                    <label for="role" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="role" class="mb-1.5 block text-xs font-semibold text-ink">
                         Operational Role
                     </label>
                     @if ($isSelf)
                         <input type="hidden" name="role" value="{{ $userItem->role }}">
                         <div class="liquid-inset flex items-center justify-between rounded-2xl px-4 py-2.5 text-xs">
-                            <span class="font-semibold text-[#1D1D1F]">Owner</span>
-                            <span class="font-mono text-[11px] text-[#52525B]">
+                            <span class="font-semibold text-ink">Owner</span>
+                            <span class="font-mono text-[11px] text-muted">
                                 Locked for your signed-in account
                             </span>
                         </div>
@@ -98,7 +93,7 @@
                 </div>
 
                 <div>
-                    <label for="edit-password" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="edit-password" class="mb-1.5 block text-xs font-semibold text-ink">
                         New Password (Optional)
                     </label>
                     <div class="relative">
@@ -108,14 +103,14 @@
                             type="password"
                             minlength="8"
                             placeholder="Leave blank to keep current password"
-                            class="glass-input {{ $errors->has('password') ? 'is-invalid' : '' }} w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-[#52525B]"
+                            class="glass-input {{ $errors->has('password') ? 'is-invalid' : '' }} w-full rounded-2xl py-2.5 pl-4 pr-11 text-sm font-medium placeholder:text-muted"
                         >
                         <button
                             type="button"
                             data-toggle-password="edit-password"
                             aria-label="Show password"
                             aria-pressed="false"
-                            class="t-icon-swap absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-[#52525B] transition hover:text-[#1D1D1F]"
+                            class="t-icon-swap absolute inset-y-0 right-2 flex items-center rounded-xl px-2 text-muted transition hover:text-ink"
                         >
                             <svg data-eye-open class="is-active-icon h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
@@ -131,7 +126,7 @@
                     </div>
                 </div>
 
-                <div class="mt-6 flex items-center justify-end gap-3 border-t border-[#1D1D1F]/10 pt-5">
+                <div class="mt-6 flex items-center justify-end gap-3 border-t border-ink/10 pt-5">
                     <a href="{{ route('users.index') }}" class="btn-glass liquid-pill px-5 py-2.5 text-xs font-semibold">
                         Cancel
                     </a>

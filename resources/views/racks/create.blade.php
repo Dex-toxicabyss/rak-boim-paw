@@ -14,24 +14,19 @@
 
         <section class="liquid-card glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6">
-                <h1 class="text-xl font-bold tracking-tight text-[#1D1D1F]">Add Storage Rack</h1>
-                <p class="mt-1 text-xs text-[#52525B]">
+                <h1 class="text-xl font-bold tracking-tight text-ink">Add Storage Rack</h1>
+                <p class="mt-1 text-xs text-muted">
                     Assign a unique rack code, descriptive label, and maximum load capacity in kilograms.
                 </p>
             </div>
 
-            @if ($errors->any())
-                <div role="alert" data-error-shake class="t-toast mb-5 flex items-start gap-2.5 rounded-2xl border border-[#D70015]/25 bg-red-50/85 px-4 py-3 text-xs font-medium text-[#991B1B]">
-                    <span class="status-dot dot-danger mt-1"></span>
-                    <span>{{ $errors->first() }}</span>
-                </div>
-            @endif
+            <x-validation-summary />
 
             <form action="{{ route('racks.store') }}" method="POST" class="space-y-4">
                 @csrf
 
                 <div>
-                    <label for="kode_rak" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="kode_rak" class="mb-1.5 block text-xs font-semibold text-ink">
                         Rack Code (Unique)
                     </label>
                     <input
@@ -44,12 +39,12 @@
                         autocomplete="off"
                         spellcheck="false"
                         placeholder="e.g., RAK-07"
-                        class="glass-input {{ $errors->has('kode_rak') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium uppercase placeholder:normal-case placeholder:text-[#52525B]"
+                        class="glass-input {{ $errors->has('kode_rak') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium uppercase placeholder:normal-case placeholder:text-muted"
                     >
                 </div>
 
                 <div>
-                    <label for="nama_rak" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="nama_rak" class="mb-1.5 block text-xs font-semibold text-ink">
                         Rack Label
                     </label>
                     <input
@@ -60,12 +55,12 @@
                         required
                         maxlength="100"
                         placeholder="e.g., Reserve Shelf G"
-                        class="glass-input {{ $errors->has('nama_rak') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 text-sm font-medium placeholder:text-[#52525B]"
+                        class="glass-input {{ $errors->has('nama_rak') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 text-sm font-medium placeholder:text-muted"
                     >
                 </div>
 
                 <div>
-                    <label for="kapasitas_kg" class="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                    <label for="kapasitas_kg" class="mb-1.5 block text-xs font-semibold text-ink">
                         Maximum Capacity (Kg)
                     </label>
                     <input
@@ -78,11 +73,11 @@
                         value="{{ old('kapasitas_kg') }}"
                         required
                         placeholder="20.00"
-                        class="glass-input {{ $errors->has('kapasitas_kg') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-[#52525B]"
+                        class="glass-input {{ $errors->has('kapasitas_kg') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-muted"
                     >
                 </div>
 
-                <div class="mt-6 flex items-center justify-end gap-3 border-t border-[#1D1D1F]/10 pt-5">
+                <div class="mt-6 flex items-center justify-end gap-3 border-t border-ink/10 pt-5">
                     <a href="{{ route('racks.index') }}" class="btn-glass liquid-pill px-5 py-2.5 text-xs font-semibold">
                         Cancel
                     </a>

@@ -8,13 +8,13 @@
     <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
-                <span class="text-[11px] font-semibold tracking-wide text-[#52525B]">
+                <span class="text-[11px] font-semibold tracking-wide text-muted">
                     Access Control · Owner Exclusive
                 </span>
-                <h1 class="mt-0.5 text-xl font-bold tracking-tight text-[#1D1D1F]">
+                <h1 class="mt-0.5 text-xl font-bold tracking-tight text-ink">
                     Account &amp; Role Management
                 </h1>
-                <p class="mt-1 text-xs text-[#52525B]">
+                <p class="mt-1 text-xs text-muted">
                     Manage Owner, Warehouse Manager, and Cashier accounts. Signed-in accounts cannot deactivate themselves.
                 </p>
             </div>
@@ -25,7 +25,7 @@
         </div>
 
         <div class="mt-3.5 flex flex-wrap items-center gap-2">
-            <span class="liquid-pill glass-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-[#1D1D1F]">
+            <span class="liquid-pill glass-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-ink">
                 Total: {{ $summary['total'] }}
             </span>
             <span class="status-pill liquid-pill h-7 px-3 font-mono text-[11px] font-semibold">
@@ -67,7 +67,7 @@
                     name="q"
                     value="{{ $search }}"
                     placeholder="Search name or email..."
-                    class="glass-input w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-[#52525B]"
+                    class="glass-input w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted"
                 >
                 @if ($roleFilter !== '')
                     <input type="hidden" name="role" value="{{ $roleFilter }}">
@@ -83,14 +83,14 @@
     <section class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-5" aria-label="User Accounts List">
         @if ($users->isEmpty())
             <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
-                <p class="text-sm font-semibold text-[#1D1D1F]">No user accounts match the current filter.</p>
+                <p class="text-sm font-semibold text-ink">No user accounts match the current filter.</p>
                 <a href="{{ route('users.index') }}" class="btn-glass liquid-pill mt-3 px-4 py-2 text-xs">Reset Filter</a>
             </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] border-collapse text-left text-xs">
                     <thead>
-                        <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
+                        <tr class="border-b border-ink/10 text-[11px] font-semibold tracking-wider text-muted uppercase">
                             <th class="whitespace-nowrap px-3 py-3">Name &amp; Login Email</th>
                             <th class="whitespace-nowrap px-3 py-3">Role</th>
                             <th class="whitespace-nowrap px-3 py-3">Workstation</th>
@@ -98,7 +98,7 @@
                             <th class="whitespace-nowrap px-3 py-3 text-right">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#1D1D1F]/8">
+                    <tbody class="divide-y divide-ink/8">
                         @foreach ($users as $userItem)
                             @php
                                 $isSelf = $userItem->id === auth()->id();
@@ -114,12 +114,12 @@
                             >
                                 <td class="px-3 py-3.5">
                                     <div class="flex items-center gap-2.5">
-                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1D1D1F]/10 font-mono text-[11px] font-bold text-[#1D1D1F]">
+                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink/10 font-mono text-[11px] font-bold text-ink">
                                             {{ strtoupper(substr($userItem->name, 0, 2)) }}
                                         </span>
                                         <div>
-                                            <div class="font-semibold text-[#1D1D1F]">{{ $userItem->name }}</div>
-                                            <div class="mt-0.5 font-mono text-[11px] text-[#52525B]">
+                                            <div class="font-semibold text-ink">{{ $userItem->name }}</div>
+                                            <div class="mt-0.5 font-mono text-[11px] text-muted">
                                                 {{ $userItem->email }}
                                             </div>
                                         </div>
@@ -133,7 +133,7 @@
                                     </span>
                                 </td>
 
-                                <td class="px-3 py-3.5 text-[#52525B]">
+                                <td class="px-3 py-3.5 text-muted">
                                     {{ $workstation }}
                                 </td>
 
@@ -203,14 +203,14 @@
     >
         <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
             <div class="flex items-start gap-3">
-                <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D70015]/30 font-mono text-sm font-bold text-[#D70015]" aria-hidden="true">
+                <span class="liquid-pill flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-danger/30 font-mono text-sm font-bold text-danger" aria-hidden="true">
                     !
                 </span>
                 <div class="min-w-0 flex-1">
-                    <h2 id="confirm-status-title" data-confirm-title class="text-base font-bold tracking-tight text-[#1D1D1F]">
+                    <h2 id="confirm-status-title" data-confirm-title class="text-base font-bold tracking-tight text-ink">
                         Deactivate Staff Account?
                     </h2>
-                    <p class="mt-0.5 text-[11px] font-medium text-[#52525B]">
+                    <p class="mt-0.5 text-[11px] font-medium text-muted">
                         Account Access Guard &middot; Owner Confirmation
                     </p>
                 </div>
@@ -218,19 +218,19 @@
 
             <div class="liquid-inset mt-4 rounded-2xl p-3.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span data-confirm-name class="truncate text-xs font-bold text-[#1D1D1F]">Staff Account</span>
+                    <span data-confirm-name class="truncate text-xs font-bold text-ink">Staff Account</span>
                     <span data-confirm-role class="obsidian-pill rounded-full px-2.5 py-0.5 font-mono text-[9px] font-bold tracking-wider text-white uppercase">
                         STAFF
                     </span>
                 </div>
-                <p data-confirm-email class="mt-1 truncate font-mono text-[11px] text-[#52525B]"></p>
+                <p data-confirm-email class="mt-1 truncate font-mono text-[11px] text-muted"></p>
                 <div class="mt-2.5 flex items-center gap-2 text-xs">
                     <span data-confirm-next-dot class="status-dot dot-danger"></span>
                     <span data-confirm-next-label class="font-semibold text-[#B91C1C]">Inactive (Sign-in blocked)</span>
                 </div>
             </div>
 
-            <p data-confirm-copy class="mt-3 text-xs leading-relaxed text-[#52525B]">
+            <p data-confirm-copy class="mt-3 text-xs leading-relaxed text-muted">
                 Deactivated accounts are immediately prevented from signing in across all sessions.
             </p>
 

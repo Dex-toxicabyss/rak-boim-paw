@@ -13,7 +13,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
 </head>
-<body class="titanium-backdrop text-[#1D1D1F] antialiased">
+<body class="titanium-backdrop text-ink antialiased">
     {{-- Sculpted Monochrome Chrome Wave Backdrop --}}
     <div class="titanium-mesh fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
         <div class="liquid-dot-grid"></div>
@@ -31,7 +31,7 @@
             {{ $slot ?? '' }}
         </main>
 
-        <footer class="mt-6 text-center text-xs font-medium text-[#52525B]">
+        <footer class="mt-6 text-center text-xs font-medium text-muted">
             &copy; {{ date('Y') }} Rak Boim &middot; Mr. Boim Laundry Warehouse Management System
         </footer>
     </div>

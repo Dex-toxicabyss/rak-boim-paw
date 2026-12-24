@@ -8,11 +8,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (prefersReducedMotion || !container) {
             return;
         }
-        container.querySelectorAll('.cascade-item').forEach((item) => {
-            item.classList.remove('cascade-item');
-            void item.offsetWidth;
-            item.classList.add('cascade-item');
-        });
+        const items = Array.from(container.querySelectorAll('.cascade-item'));
+        items.forEach((item) => item.classList.remove('cascade-item'));
+        void container.offsetWidth;
+        items.forEach((item) => item.classList.add('cascade-item'));
     };
 
     // 1. Numeric count-up animation (600ms ease-out cubic)
@@ -296,21 +295,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (sidebar) {
         const dockItems = Array.from(sidebar.querySelectorAll('[data-dock-item]'));
 
-        sidebar.addEventListener('pointermove', (event) => {
+        let dockFrame = null;
+        let pointerY = 0;
+        const renderDock = () => {
+            dockFrame = null;
             if (window.innerWidth < 1024 || root.classList.contains('sidebar-expanded')) {
                 return;
             }
-            if (!prefersReducedMotion) {
-                sidebar.classList.add('is-dock-hovering');
-            }
-
             let closestItem = null;
             let minDist = Infinity;
+            const measurements = dockItems.map((item) => ({ item, rect: item.getBoundingClientRect() }));
+            const sbRect = sidebar.getBoundingClientRect();
+            const transforms = [];
 
-            dockItems.forEach((item) => {
-                const rect = item.getBoundingClientRect();
+            measurements.forEach(({ item, rect }) => {
                 const centerY = rect.top + rect.height / 2;
-                const dist = Math.abs(event.clientY - centerY);
+                const dist = Math.abs(pointerY - centerY);
 
                 if (dist < minDist) {
                     minDist = dist;
@@ -321,15 +321,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     const gaussian = Math.exp(-(dist * dist) / (2 * 44 * 44));
                     const scale = 1 + 0.18 * gaussian;
                     const shiftX = (scale - 1) * 14;
-                    item.style.transform = `translateX(${shiftX.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+                    transforms.push([item, `translateX(${shiftX.toFixed(1)}px) scale(${scale.toFixed(3)})`]);
                 }
             });
 
             if (dockTooltip && closestItem && minDist < 28) {
                 const label = closestItem.item.getAttribute('data-dock-label') || '';
                 if (label !== '') {
-                    const sbRect = sidebar.getBoundingClientRect();
-                    dockTooltip.textContent = label;
+                    if (dockTooltip.textContent !== label) {
+                        dockTooltip.textContent = label;
+                    }
                     const tipRect = dockTooltip.getBoundingClientRect();
                     const topPos = Math.min(
                         window.innerHeight - tipRect.height - 12,
@@ -340,9 +341,28 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (dockTooltip) {
                 dockTooltip.classList.remove('is-visible');
             }
-        });
+            if (!prefersReducedMotion) {
+                sidebar.classList.add('is-dock-hovering');
+                transforms.forEach(([item, transform]) => { item.style.transform = transform; });
+            }
+        };
 
-        sidebar.addEventListener('pointerleave', resetDockMagnification);
+        sidebar.addEventListener('pointermove', (event) => {
+            pointerY = event.clientY;
+            if (dockFrame === null) {
+                dockFrame = requestAnimationFrame(renderDock);
+            }
+        });
+        const cancelDock = () => {
+            if (dockFrame !== null) {
+                cancelAnimationFrame(dockFrame);
+                dockFrame = null;
+            }
+            resetDockMagnification();
+        };
+        sidebar.addEventListener('pointerleave', cancelDock);
+        sidebar.addEventListener('pointercancel', cancelDock);
+        window.addEventListener('blur', cancelDock);
     }
 
     // 8. Fluid Workspace: Segmented View Switcher (List | Board) + Stagger Cascade Replay
@@ -703,6 +723,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    const pickupForm = document.querySelector('[data-confirm-pickup]');
+    const pickupModal = document.getElementById('confirm-pickup-modal');
+    const pickupConfirm = document.querySelector('[data-confirm-pickup-submit]');
+    if (pickupForm && pickupModal && pickupConfirm) {
+        pickupForm.addEventListener('submit', (event) => {
+            if (pickupForm.dataset.pickupConfirmed !== 'true') {
+                event.preventDefault();
+                openModalEl(pickupModal);
+            }
+        });
+        pickupConfirm.addEventListener('click', () => {
+            pickupForm.dataset.pickupConfirmed = 'true';
+            pickupForm.requestSubmit();
+            if (pickupForm.dataset.submitting === 'true') {
+                pickupConfirm.disabled = true;
+                pickupConfirm.textContent = 'Confirming pickup…';
+            } else {
+                delete pickupForm.dataset.pickupConfirmed;
+            }
+        });
+    }
+
     // 12b. Confirm Staff Status Change Modal Intercept (User Management)
     const confirmModal = document.getElementById('confirm-status-modal');
     let pendingConfirmForm = null;
@@ -880,6 +922,96 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Keep every selected service visible independently of the catalogue filter.
+    const receiptForm = document.querySelector('[data-receipt-form]');
+    if (receiptForm) {
+        const quantities = Array.from(receiptForm.querySelectorAll('[data-service-quantity]'));
+        const selectedList = receiptForm.querySelector('[data-selected-services]');
+        const money = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
+        const currency = (value) => `Rp ${money.format(value)}`;
+        const updateReceipt = () => {
+            const selected = quantities.filter((input) => Number(input.value) > 0);
+            let total = 0;
+            let invalid = false;
+            selectedList.replaceChildren();
+            quantities.forEach((input) => {
+                const value = Number(input.value);
+                const minimum = Number(input.dataset.serviceMinimum);
+                input.setCustomValidity(value > 0 && value < minimum
+                    ? `Minimum quantity for ${input.dataset.serviceName} is ${minimum} ${input.dataset.serviceUnit}.`
+                    : '');
+                if (!input.validity.valid) invalid = true;
+            });
+            selected.forEach((input) => {
+                const quantity = Number(input.value);
+                const subtotal = quantity * Number(input.dataset.servicePrice);
+                total += subtotal;
+                const row = document.createElement('li');
+                row.className = 'flex flex-wrap items-center justify-between gap-3 py-3';
+                const description = document.createElement('div');
+                description.className = 'min-w-0 flex-1 break-words';
+                const name = document.createElement('p');
+                name.className = 'text-sm font-semibold';
+                name.textContent = input.dataset.serviceName;
+                const detail = document.createElement('p');
+                detail.className = 'mt-1 font-mono text-sm text-muted';
+                detail.textContent = `${money.format(quantity)} ${input.dataset.serviceUnit} × ${currency(Number(input.dataset.servicePrice))} = ${currency(subtotal)}`;
+                description.append(name, detail);
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn-glass liquid-pill px-3 py-2 text-sm font-semibold';
+                remove.textContent = 'Remove';
+                remove.setAttribute('aria-label', `Remove ${input.dataset.serviceName}`);
+                remove.addEventListener('click', () => {
+                    input.value = '';
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    receiptForm.querySelector('[data-service-filter]')?.focus();
+                });
+                row.append(description, remove);
+                selectedList.append(row);
+            });
+            receiptForm.querySelector('[data-selection-empty]').hidden = selected.length > 0;
+            const formatted = invalid ? 'Check quantities' : currency(total);
+            receiptForm.querySelector('[data-receipt-total]').textContent = formatted;
+            receiptForm.querySelector('[data-payment-total]').textContent = formatted;
+            receiptForm.querySelector('[data-selection-status]').textContent = invalid
+                ? 'Check the quantities and minimum amounts before saving.'
+                : `${selected.length} service${selected.length === 1 ? '' : 's'} selected. Estimated total: ${formatted}.`;
+        };
+        quantities.forEach((input) => input.addEventListener('input', () => {
+            updateReceipt();
+            if (!input.validity.valid) return;
+            const errorKey = input.name.replace(/\[([^\]]+)\]/g, '.$1');
+            document.querySelectorAll('[data-validation-summary]').forEach((summary) => {
+                summary.querySelectorAll('[data-field-error]').forEach((item) => {
+                    if (item.dataset.fieldError === errorKey) item.remove();
+                });
+                summary.hidden = !summary.querySelector('[data-field-error]');
+            });
+            if (input.getAttribute('aria-invalid') === 'true') {
+                (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean).forEach((id) => {
+                    if (id.startsWith('quantity-error-') || id.startsWith('validation-error-')) {
+                        document.getElementById(id)?.remove();
+                    }
+                });
+                const descriptions = (input.getAttribute('aria-describedby') || '').split(' ')
+                    .filter((id) => id && document.getElementById(id));
+                if (descriptions.length) input.setAttribute('aria-describedby', descriptions.join(' '));
+                else input.removeAttribute('aria-describedby');
+                input.removeAttribute('aria-invalid');
+                input.classList.remove('is-invalid');
+            }
+        }));
+        // Reveal an invalid quantity even when its catalogue row is filtered out.
+        receiptForm.addEventListener('invalid', (event) => {
+            if (event.target.matches('[data-service-quantity]')) {
+                event.target.closest('[data-service-row]')?.classList.remove('hidden');
+            }
+        }, true);
+        updateReceipt();
+        window.addEventListener('pageshow', updateReceipt);
+    }
+
     // 14. Lightweight client-side filter for multi-service receipt intake table
     document.querySelectorAll('[data-service-filter]').forEach((filterInput) => {
         const rows = Array.from(document.querySelectorAll('[data-service-row]'));
@@ -902,5 +1034,72 @@ document.addEventListener('DOMContentLoaded', () => {
                 emptyRow.classList.toggle('hidden', visibleCount > 0 || rows.length === 0);
             }
         });
+    });
+    // Link server errors to their controls and retain all messages on the page.
+    document.querySelectorAll('[data-validation-summary]').forEach((summary, summaryIndex) => {
+        summary.querySelectorAll('[data-field-error]').forEach((item, index) => {
+            const key = item.dataset.fieldError;
+            const parts = key.split('.');
+            const name = parts.shift() + parts.map((part) => `[${part}]`).join('');
+            const control = Array.from(document.querySelectorAll('input, select, textarea'))
+                .find((field) => field.name === name && field.type !== 'hidden');
+            if (!control) return;
+            control.id ||= `validation-field-${summaryIndex}-${index}`;
+            const link = document.createElement('a');
+            link.href = `#${control.id}`;
+            link.className = 'underline underline-offset-4';
+            link.textContent = item.textContent;
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                control.closest('[data-service-row]')?.classList.remove('hidden');
+                control.focus();
+            });
+            item.replaceChildren(link);
+            control.setAttribute('aria-invalid', 'true');
+            control.classList.add('is-invalid');
+            const descriptionIds = (control.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+            if (!descriptionIds.some((id) => document.getElementById(id)?.textContent.trim() === link.textContent.trim())) {
+                const message = document.createElement('p');
+                message.id = `validation-error-${summaryIndex}-${index}`;
+                message.className = 'mt-1 w-full text-sm text-danger-ink';
+                message.textContent = link.textContent;
+                const anchor = control.parentElement.classList.contains('relative') ? control.parentElement : control;
+                anchor.insertAdjacentElement('afterend', message);
+                control.setAttribute('aria-describedby', [...descriptionIds, message.id].join(' '));
+            }
+        });
+        if (summaryIndex === 0) summary.focus();
+    });
+
+    document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (event.defaultPrevented) return;
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+                return;
+            }
+            form.dataset.submitting = 'true';
+            form.setAttribute('aria-busy', 'true');
+            form.querySelectorAll('button[type="submit"]').forEach((button) => {
+                button.dataset.idleText = button.textContent;
+                button.disabled = true;
+                button.textContent = 'Saving…';
+            });
+        });
+    });
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {
+            delete form.dataset.submitting;
+            delete form.dataset.pickupConfirmed;
+            form.removeAttribute('aria-busy');
+            form.querySelectorAll('[data-idle-text]').forEach((button) => {
+                button.disabled = false;
+                button.textContent = button.dataset.idleText;
+            });
+        });
+        if (pickupConfirm) {
+            pickupConfirm.disabled = false;
+            pickupConfirm.textContent = 'Confirm Pickup';
+        }
     });
 });

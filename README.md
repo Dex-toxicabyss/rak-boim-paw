@@ -90,7 +90,7 @@ Semua modul berikut sudah tergabung di `main`:
 | **Laporan Operasional** | `/reports`, `/reports/export/csv` | Filter rentang tanggal tervalidasi (default bulan berjalan), ringkasan penempatan/berat/beban aktif, utilisasi rak, histori pergerakan, dan ekspor CSV |
 | **Lacak Cucian Publik** | `/cek-cucian` | Pelacakan tanpa login via nomor nota atau kode lacak: status, rak aktif, layanan, status pembayaran, dan waktu pengambilan; nota terhapus disembunyikan |
 
-> **Catatan:** pengajuan hapus oleh Kasir sudah aktif dan tersimpan di tabel `permintaan_hapus`. Layar verifikasi/eksekusi persetujuan oleh Pemilik atau Manajemen Gudang belum digabung ke `main`.
+> **Penghapusan nota:** Kasir dapat mengajukan penghapusan. Pemilik dan Manajemen Gudang dapat menyetujui, menolak, atau menghapus langsung lewat `/deletions`, dengan konfirmasi sebelum eksekusi. Penghapusan menyembunyikan nota dari tracking pelanggan dan melepaskan penempatan rak aktif.
 
 ---
 
@@ -314,7 +314,7 @@ Test berjalan di SQLite `:memory:` sesuai [`phpunit.xml`](phpunit.xml). Cek form
 | **Syahdan** | `feature/syahdan-racks` | Master Rak `/racks` dan halaman lacak publik `/cek-cucian` | Merged ke `main` |
 | **Dyandra** | `feature/dyandra-storages` | Transaksi cucian `/laundries`, pembayaran, serah terima, dan pengajuan hapus | Merged ke `main` |
 | **Jefri** | `feature/jefri-reports`, `fix/jefri-storages-reports` | Penempatan & histori rak `/storages`, laporan operasional `/reports`, dan ekspor CSV | Merged ke `main` |
-| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions` | Master layanan & tarif `/services` (merged); verifikasi/eksekusi hapus | Sebagian, verifikasi hapus belum digabung |
+| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions` | Master layanan & tarif `/services` (merged); verifikasi/eksekusi hapus | Selesai: layanan, verifikasi, dan eksekusi hapus |
 
 **Alur kerja singkat:**
 
