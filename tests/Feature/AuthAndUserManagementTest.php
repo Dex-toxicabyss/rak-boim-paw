@@ -90,7 +90,8 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertOk();
             $dashboard->assertSee($account['headline']);
             $dashboard->assertSee('Rack Load Monitor');
-            $dashboard->assertSee('Active Laundry in Warehouse');
+            $dashboard->assertSee('Laundry Workspace');
+            $dashboard->assertDontSee('Active Laundry in Warehouse');
             $dashboard->assertDontSee('Masuk ke Rak Boim');
             $dashboard->assertDontSee('4 digit HP');
 
@@ -291,6 +292,12 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertSee('Processing');
             $dashboard->assertSee('Ready for Pickup');
             $dashboard->assertSee('Picked Up');
+            $dashboard->assertSee('Laundry Workspace');
+            $dashboard->assertSee('data-view-count="list"', false);
+            $dashboard->assertSee('data-view-count="board"', false);
+            $dashboard->assertSee('2 items shown');
+            $dashboard->assertSee('3 items shown');
+            $dashboard->assertSee('flex flex-wrap items-center justify-between gap-2', false);
             $dashboard->assertDontSee('Siap Diambil');
             $dashboard->assertDontSee('Sudah Diambil');
             $dashboard->assertDontSee('Timeline');

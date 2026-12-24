@@ -627,9 +627,9 @@
                     {{-- Bottom Cluster: Recessed Warehouse Capacity Pill + Sign Out --}}
                     <div class="mt-3 space-y-2.5">
                         <div class="sidebar-recessed sidebar-recessed-bordered liquid-pill rounded-2xl px-3 py-2.5">
-                            <div class="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
-                                <span class="whitespace-nowrap font-semibold text-[#52525B]">Warehouse Capacity</span>
-                                <span class="whitespace-nowrap font-mono text-[10px] font-bold text-[#1D1D1F]">
+                            <div class="mb-1.5 space-y-0.5 text-[11px]">
+                                <span class="block font-semibold text-[#52525B]">Warehouse Capacity</span>
+                                <span class="block font-mono text-[10px] font-bold text-[#1D1D1F]">
                                     {{ number_format((float) $sidebarCapacity['current_load_kg'], 1) }} / {{ number_format((float) $sidebarCapacity['max_capacity_kg'], 0) }} Kg
                                 </span>
                             </div>

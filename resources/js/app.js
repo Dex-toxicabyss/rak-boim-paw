@@ -351,6 +351,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const buttons = Array.from(switcher.querySelectorAll('[data-view-target]'));
         const storageKey = switcher.getAttribute('data-storage-key') || 'rakboim_workspace_view';
         const panels = new Map();
+        const countTargets = Array.from(
+            (switcher.closest('section') || document).querySelectorAll('[data-view-count]'),
+        );
 
         document.querySelectorAll('[data-view-panel]').forEach((panel) => {
             panels.set(panel.getAttribute('data-view-panel'), panel);
@@ -392,6 +395,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (isSelected && replay) {
                     replayStagger(panel);
                 }
+            });
+
+            countTargets.forEach((el) => {
+                el.classList.toggle('hidden', el.getAttribute('data-view-count') !== resolved);
             });
 
             requestAnimationFrame(() => moveIndicator(activeBtn, !replay));

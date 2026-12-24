@@ -17,6 +17,7 @@
             default => null,
         };
         $boardCols = $boardColumns ?? [];
+        $boardItemsCount = collect($boardCols)->sum(fn (array $col): int => $col['items']->count());
     @endphp
 
     {{-- Row 1: 4 Separate Liquid Glass KPI Cards --}}
@@ -207,17 +208,17 @@
     </section>
 
     {{-- Row 3: Fluid Workspace — Segmented View Switcher (List | Board) + Cascade + Dark Hover Tooltip --}}
-    <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Active Laundry in Warehouse">
+    <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Laundry Workspace">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="text-base font-bold tracking-tight text-[#1D1D1F]">
-                    Active Laundry in Warehouse
+                    Laundry Workspace
                 </h2>
                 <p class="mt-0.5 text-xs text-[#52525B]">
                     @if ($search !== '')
                         Search results for "<span class="font-mono font-semibold text-[#1D1D1F]">{{ $search }}</span>"
                     @else
-                        Displaying active receipts with tracking codes and warehouse rack positions.
+                        Active receipts and recent pickups with tracking codes and rack positions.
                     @endif
                 </p>
             </div>
@@ -230,7 +231,8 @@
                 @endif
 
                 <span class="liquid-pill glass-pill inline-flex h-9 items-center rounded-full px-3.5 font-mono text-[11px] font-medium text-[#52525B]">
-                    {{ $activeItems->count() }} items shown
+                    <span data-view-count="list">{{ $activeItems->count() }} items shown</span>
+                    <span data-view-count="board" class="hidden">{{ $boardItemsCount }} items shown</span>
                 </span>
 
                 {{-- Segmented View Switcher (List | Board — NO Timeline) --}}
@@ -367,7 +369,7 @@
                                     style="--stagger-index: {{ $loop->index }}"
                                     class="liquid-card glass-surface glass-card-hover cascade-item cursor-pointer rounded-2xl p-3.5 focus:outline-none"
                                 >
-                                    <div class="flex items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
                                         <span class="font-mono text-[11px] font-bold text-[#1D1D1F]">
                                             @if (! empty($card['detail_url']))
                                                 <a href="{{ $card['detail_url'] }}" class="receipt-link underline underline-offset-4">{{ $card['nota_code'] }}</a>
@@ -387,7 +389,7 @@
                                         {{ $card['tracking_code'] }} &middot; {{ $card['service_name'] }}
                                     </p>
 
-                                    <div class="mt-2.5 flex items-center justify-between gap-2 border-t border-[#1D1D1F]/6 pt-1.5">
+                                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#1D1D1F]/6 pt-1.5">
                                         <span class="font-mono text-[10px] font-bold text-[#1D1D1F]">
                                             {{ $card['weight_label'] }}
                                         </span>
