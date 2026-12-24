@@ -7,13 +7,6 @@
     <div class="liquid-card glass-surface animate-glass-in space-y-6 rounded-[28px] p-7 sm:p-8">
         <div class="flex items-center justify-between gap-3">
             <x-brand-logo :size="40" />
-
-            @if (\Illuminate\Support\Facades\Route::has('login'))
-                <a href="{{ route('login') }}" class="btn-glass liquid-pill t-arrow-nudge px-3.5 py-1.5 text-xs font-semibold">
-                    <span>Staff Sign In</span>
-                    <span class="t-arrow-icon" aria-hidden="true">&rarr;</span>
-                </a>
-            @endif
         </div>
 
         <div>

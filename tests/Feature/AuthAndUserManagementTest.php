@@ -61,14 +61,15 @@ class AuthAndUserManagementTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('users', 4);
+        $this->assertDatabaseCount('users', 5);
 
         $this->get('/')->assertRedirect(route('login'));
 
         $accounts = [
-            ['email' => 'pemilik@boimlaundry.test', 'headline' => 'Rak Boim Dashboard'],
-            ['email' => 'gudang@boimlaundry.test', 'headline' => 'Warehouse Operations Control'],
-            ['email' => 'kasir@boimlaundry.test', 'headline' => 'Cashier Operations Desk'],
+            ['email' => 'pemilik@boimlaundry.test', 'password' => 'password123', 'headline' => 'Rak Boim Dashboard'],
+            ['email' => 'gudang@boimlaundry.test', 'password' => 'password123', 'headline' => 'Warehouse Operations Control'],
+            ['email' => 'kasir@boimlaundry.test', 'password' => 'password123', 'headline' => 'Cashier Operations Desk'],
+            ['email' => 'demo@boimlaundry.test', 'password' => 'demo12345', 'headline' => 'Rak Boim Dashboard'],
         ];
 
         foreach ($accounts as $account) {
@@ -78,7 +79,7 @@ class AuthAndUserManagementTest extends TestCase
 
             $response = $this->post('/login', [
                 'email' => $account['email'],
-                'password' => 'password123',
+                'password' => $account['password'],
             ]);
 
             $response->assertRedirect(route('dashboard'));
@@ -832,7 +833,7 @@ class AuthAndUserManagementTest extends TestCase
         $loginPage->assertOk();
         $loginPage->assertSee('t-icon-swap', false);
         $loginPage->assertSee('t-checkbox', false);
-        $loginPage->assertSee('t-arrow-icon', false);
+        $loginPage->assertDontSee('Public Laundry Tracking');
 
         $invalidLogin = $this->followingRedirects()->post(route('login.store'), [
             'email' => $pemilik->email,

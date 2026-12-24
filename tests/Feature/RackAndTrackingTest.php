@@ -150,7 +150,8 @@ class RackAndTrackingTest extends TestCase
     {
         $this->get(route('public.tracking', ['kode' => 'TRK-NOTFOUND']))
             ->assertOk()
-            ->assertSee('Tracking code not found');
+            ->assertSee('Tracking code not found')
+            ->assertDontSee('Staff Sign In');
 
         $hadCucian = Schema::hasTable('cucian');
         if (! $hadCucian) {

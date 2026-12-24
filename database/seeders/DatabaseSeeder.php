@@ -57,6 +57,7 @@ class DatabaseSeeder extends Seeder
             );
         }
 
+        $this->call(DemoAccountSeeder::class);
         $this->call(RakSeeder::class);
         $this->call(LayananSeeder::class);
         $this->call(CucianDemoSeeder::class);

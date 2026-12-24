@@ -100,7 +100,7 @@ Branch `main` dideploy ke [Railway](https://rak-boim-app-production.up.railway.a
 
 | Akses | URL | Keterangan |
 | :--- | :--- | :--- |
-| **Portal Staf** | https://rak-boim-app-production.up.railway.app/login | Halaman masuk Pemilik, Manajemen Gudang, dan Kasir |
+| **Portal Staf** | https://rak-boim-app-production.up.railway.app/login | Halaman masuk Pemilik, Manajemen Gudang, dan Kasir ([akun demo](#akun-demo)) |
 | **Lacak Cucian Publik** | https://rak-boim-app-production.up.railway.app/cek-cucian | Pelacakan pelanggan tanpa login |
 | **Healthcheck** | https://rak-boim-app-production.up.railway.app/up | Status kesehatan aplikasi |
 
@@ -158,7 +158,7 @@ Buka **`http://127.0.0.1:8000`**. Alamat utama `/` akan mengarah ke `/login` (at
 
 Seeder akan mengisi:
 
-- 4 akun demo (3 aktif + 1 nonaktif untuk pengujian blokir)
+- 5 akun demo (4 aktif + 1 nonaktif untuk pengujian blokir)
 - 6 rak (`RAK-01` s.d. `RAK-06`, total kapasitas 100 kg)
 - 36 paket layanan dan tarif
 - 6 nota demo (`RB-DEMO-0001` s.d. `RB-DEMO-0006`)
@@ -166,7 +166,7 @@ Seeder akan mengisi:
 
 ### 2. Jalankan via Docker
 
-[Dockerfile](Dockerfile) memaketkan aset frontend dan runtime PHP 8.4-FPM + Nginx pada port `8080`. Saat boot, [docker/entrypoint.sh](docker/entrypoint.sh) menjalankan migrasi dan otomatis melakukan seeding jika tabel `users` masih kosong atau `APP_FORCE_SEED=true`.
+[Dockerfile](Dockerfile) memaketkan aset frontend dan runtime PHP 8.4-FPM + Nginx pada port `8080`. Saat boot, [docker/entrypoint.sh](docker/entrypoint.sh) menjalankan migrasi dan otomatis melakukan seeding jika tabel `users` masih kosong atau `APP_FORCE_SEED=true`, serta selalu memastikan [akun demo](#akun-demo) dari README ikut tersedia (idempoten, tidak menyentuh akun lain).
 
 ```bash
 docker build -t rak-boim-app .
@@ -179,16 +179,22 @@ Buka **`http://127.0.0.1:8080`**. Untuk MySQL atau produksi, sertakan `APP_KEY` 
 
 ## Akun Demo
 
-Semua akun memakai kata sandi **`password123`**.
+**Akun demo utama** (berlaku di lokal maupun di situs Live Demo):
 
-| Peran | Email | Skenario Pengujian |
-| :--- | :--- | :--- |
-| **Pemilik** | `pemilik@boimlaundry.test` | Akses penuh: Dashboard, `/racks`, `/services`, `/storages`, `/reports`, dan `/users` |
-| **Manajemen Gudang** | `gudang@boimlaundry.test` | Dashboard, `/racks`, `/storages`, dan melihat `/laundries`; `/users`, `/services`, `/reports` ditolak `403` |
-| **Kasir** | `kasir@boimlaundry.test` | Dashboard dan transaksi `/laundries` (termasuk ajukan hapus); `/racks`, `/storages`, `/services`, `/reports`, `/users` ditolak `403` |
-| **Nonaktif** | `nonaktif@boimlaundry.test` | Akun kasir nonaktif untuk menguji penolakan saat login |
+| Peran | Email | Kata Sandi | Keterangan |
+| :--- | :--- | :--- | :--- |
+| **Pemilik** | `demo@boimlaundry.test` | `demo12345` | Akun untuk mencoba seluruh fitur web |
 
-> Kredensial di atas hanya untuk demo dan pengujian akademik. Baca [Keamanan](#keamanan) sebelum dipakai di luar lingkungan uji.
+Akun seeding lainnya (lokal & pengujian saja):
+
+| Peran | Email | Kata Sandi | Skenario Pengujian |
+| :--- | :--- | :--- | :--- |
+| **Pemilik** | `pemilik@boimlaundry.test` | `password123` | Akses penuh: Dashboard, `/racks`, `/services`, `/storages`, `/reports`, dan `/users` |
+| **Manajemen Gudang** | `gudang@boimlaundry.test` | `password123` | Dashboard, `/racks`, `/storages`, dan melihat `/laundries`; `/users`, `/services`, `/reports` ditolak `403` |
+| **Kasir** | `kasir@boimlaundry.test` | `password123` | Dashboard dan transaksi `/laundries` (termasuk ajukan hapus); `/racks`, `/storages`, `/services`, `/reports`, `/users` ditolak `403` |
+| **Nonaktif** | `nonaktif@boimlaundry.test` | `password123` | Akun kasir nonaktif untuk menguji penolakan saat login |
+
+> Di produksi, akun selain `demo@boimlaundry.test` memakai kata sandi acak yang tidak dipublikasikan — hanya akun demo di atas yang bisa dipakai untuk mencoba situs Live Demo. Kredensial di atas hanya untuk demo dan pengujian akademik. Baca [Keamanan](#keamanan) sebelum dipakai di luar lingkungan uji.
 
 ---
 

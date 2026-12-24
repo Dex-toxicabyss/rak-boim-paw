@@ -4,12 +4,6 @@
 @section('container_width', 'max-w-[440px]')
 
 @section('content')
-    @php
-        $publicTrackingUrl = \Illuminate\Support\Facades\Route::has('public.tracking')
-            ? route('public.tracking')
-            : (\Illuminate\Support\Facades\Route::has('cek-cucian') ? route('cek-cucian') : '#');
-    @endphp
-
     <div class="liquid-card glass-surface animate-glass-in rounded-[28px] p-7 sm:p-8">
         <div class="mb-6 flex items-center justify-between gap-3">
             <x-brand-logo :size="44" />
@@ -100,7 +94,7 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-between pt-0.5">
+            <div class="pt-0.5">
                 <label for="remember" class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#4B4B50]">
                     <input
                         id="remember"
@@ -112,14 +106,6 @@
                     >
                     <span>Remember me</span>
                 </label>
-
-                <a
-                    href="{{ $publicTrackingUrl }}"
-                    class="{{ $publicTrackingUrl === '#' ? 'pointer-events-none opacity-50' : 't-arrow-nudge hover:underline' }} inline-flex items-center gap-1 text-xs font-semibold text-[#1D1D1F]"
-                >
-                    <span>Public Laundry Tracking</span>
-                    <span class="t-arrow-icon" aria-hidden="true">&rarr;</span>
-                </a>
             </div>
 
             <button type="submit" class="btn-obsidian mt-2 w-full py-3 text-sm">
