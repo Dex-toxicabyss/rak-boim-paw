@@ -81,21 +81,45 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Responsive mobile sidebar drawer
     const sidebar = document.getElementById('app-sidebar');
     const backdrop = document.getElementById('sidebar-backdrop');
+    let drawerTrigger = null;
+    const setDrawerOpen = (open) => {
+        if (!sidebar || !backdrop) {
+            return;
+        }
+        sidebar.classList.toggle('-translate-x-full', !open);
+        backdrop.classList.toggle('hidden', !open);
+        sidebar.inert = window.innerWidth < 1024 && !open;
+        document.querySelectorAll('[data-sidebar-toggle]').forEach((button) => button.setAttribute('aria-expanded', String(open)));
+        if (open) {
+            drawerTrigger = document.activeElement;
+            sidebar.querySelector('input, button, a[href]')?.focus();
+        } else if (drawerTrigger?.isConnected) {
+            drawerTrigger.focus();
+            drawerTrigger = null;
+        }
+    };
+    if (sidebar) {
+        sidebar.inert = window.innerWidth < 1024;
+        window.addEventListener('resize', () => {
+            sidebar.inert = window.innerWidth < 1024 && sidebar.classList.contains('-translate-x-full');
+            if (window.innerWidth >= 1024) {
+                backdrop?.classList.add('hidden');
+            }
+        });
+    }
     document.querySelectorAll('[data-sidebar-toggle]').forEach((btn) => {
         btn.addEventListener('click', () => {
             if (!sidebar || !backdrop) {
                 return;
             }
             const isOpen = !sidebar.classList.contains('-translate-x-full');
-            sidebar.classList.toggle('-translate-x-full', isOpen);
-            backdrop.classList.toggle('hidden', isOpen);
+            setDrawerOpen(!isOpen);
         });
     });
 
     if (backdrop && sidebar) {
         backdrop.addEventListener('click', () => {
-            sidebar.classList.add('-translate-x-full');
-            backdrop.classList.add('hidden');
+            setDrawerOpen(false);
         });
     }
 
@@ -105,6 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (slidingNav) {
         const activeLink = slidingNav.querySelector('[data-nav-active="true"]');
+        activeLink?.setAttribute('aria-current', 'page');
 
         slidingNav.querySelectorAll('[data-nav-link]').forEach((link) => {
             link.addEventListener('click', () => {
@@ -211,8 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 setSidebarExpanded(true);
             }
         } else if (sidebar && backdrop) {
-            sidebar.classList.remove('-translate-x-full');
-            backdrop.classList.remove('hidden');
+            setDrawerOpen(true);
         }
         window.setTimeout(() => {
             sidebarSearch.focus();
@@ -564,31 +588,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 12. Tier 3: Unified Confirm & Liquid Glass Modal Engine
     let lastModalTrigger = null;
+    let activeModal = null;
+    let previousOverflow = '';
+    const inertSiblings = new Map();
+    const focusableElements = (container) => Array.from(container.querySelectorAll(
+        'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+    )).filter((element) => element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden' && !element.closest('[inert]'));
 
     const openModalEl = (modalEl) => {
-        if (!modalEl) {
+        if (!modalEl || activeModal === modalEl) {
             return;
+        }
+        if (activeModal) {
+            closeModalEl(activeModal);
         }
         closeAllDropdowns();
         lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        activeModal = modalEl;
+        previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         modalEl.classList.add('is-open');
         modalEl.setAttribute('aria-hidden', 'false');
-        const autoFocusTarget = modalEl.querySelector('[data-modal-autofocus]') || modalEl.querySelector('input, button');
-        if (autoFocusTarget instanceof HTMLElement) {
-            window.setTimeout(() => autoFocusTarget.focus(), 40);
-        }
+        modalEl.setAttribute('tabindex', '-1');
+        const autoFocusTarget = modalEl.querySelector('[data-modal-autofocus]') || focusableElements(modalEl)[0] || modalEl;
+        autoFocusTarget.focus();
+        Array.from(document.body.children).forEach((element) => {
+            if (element !== modalEl && !element.contains(modalEl)) {
+                inertSiblings.set(element, element.inert);
+                element.inert = true;
+            }
+        });
     };
 
     const closeModalEl = (modalEl) => {
-        if (!modalEl) {
+        if (!modalEl || activeModal !== modalEl) {
             return;
         }
+        activeModal = null;
+        inertSiblings.forEach((wasInert, element) => { element.inert = wasInert; });
+        inertSiblings.clear();
+        document.body.style.overflow = previousOverflow;
         modalEl.classList.remove('is-open');
         modalEl.setAttribute('aria-hidden', 'true');
-        if (lastModalTrigger && typeof lastModalTrigger.focus === 'function') {
+        if (lastModalTrigger?.isConnected) {
             lastModalTrigger.focus();
-            lastModalTrigger = null;
         }
+        lastModalTrigger = null;
     };
 
     const closeAllModals = () => {
@@ -618,8 +663,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
+            const modalOpen = Boolean(activeModal);
+            const drawerOpen = !modalOpen && Boolean(sidebar) && window.innerWidth < 1024 && !sidebar.inert;
+            if (modalOpen || drawerOpen) {
+                event.preventDefault();
+            }
             closeAllDropdowns();
-            closeAllModals();
+            if (modalOpen) {
+                closeAllModals();
+            } else if (drawerOpen) {
+                setDrawerOpen(false);
+            }
+        }
+        const focusScope = activeModal || (sidebar && window.innerWidth < 1024 && !sidebar.inert ? sidebar : null);
+        if (event.key === 'Tab' && focusScope) {
+            const elements = focusableElements(focusScope);
+            const first = elements[0] || focusScope;
+            const last = elements[elements.length - 1] || focusScope;
+            if (event.shiftKey && (document.activeElement === first || document.activeElement === focusScope)) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === focusScope)) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    document.addEventListener('focusin', (event) => {
+        if (activeModal && !activeModal.contains(event.target)) {
+            (focusableElements(activeModal)[0] || activeModal).focus();
         }
     });
 
@@ -694,34 +767,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
     }
-
-    // 12c. Two-Step Armed Submit for destructive inline actions (Direct Soft-Delete rows)
-    document.querySelectorAll('[data-arm-submit]').forEach((button) => {
-        const idleLabel = button.getAttribute('data-arm-idle-label') || button.textContent.trim();
-        const armLabel = button.getAttribute('data-arm-label') || 'Confirm?';
-        let armTimer = null;
-
-        const disarm = () => {
-            button.dataset.armed = 'false';
-            button.textContent = idleLabel;
-            button.classList.remove('is-armed');
-        };
-
-        button.addEventListener('click', (event) => {
-            if (button.dataset.armed === 'true') {
-                window.clearTimeout(armTimer);
-                return;
-            }
-
-            event.preventDefault();
-            event.stopPropagation();
-            button.dataset.armed = 'true';
-            button.textContent = armLabel;
-            button.classList.add('is-armed');
-
-            armTimer = window.setTimeout(disarm, 5000);
-        });
-    });
 
     // 13. Tier 3: Global Command Palette (#cmdk-modal)
     if (cmdkModal) {

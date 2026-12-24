@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -43,14 +44,12 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
-        $defaultPasswordHash = Hash::make('password123');
-
         foreach ($accounts as $account) {
-            User::updateOrCreate(
+            User::firstOrCreate(
                 ['email' => $account['email']],
                 [
                     'name' => $account['name'],
-                    'password' => $defaultPasswordHash,
+                    'password' => Hash::make(app()->environment('local', 'testing') ? 'password123' : Str::random(48)),
                     'role' => $account['role'],
                     'is_active' => $account['is_active'],
                     'email_verified_at' => now(),

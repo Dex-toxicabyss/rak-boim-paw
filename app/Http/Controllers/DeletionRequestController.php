@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cucian;
 use App\Models\PermintaanHapus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,42 +17,53 @@ class DeletionRequestController extends Controller
      */
     public function index(Request $request): View
     {
-        $tab = (string) $request->query('tab', 'pending');
+        $validated = $request->validate([
+            'tab' => ['nullable', 'string'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+        $statuses = [
+            'pending' => PermintaanHapus::STATUS_MENUNGGU,
+            'approved' => PermintaanHapus::STATUS_DISETUJUI,
+            'rejected' => PermintaanHapus::STATUS_DITOLAK,
+        ];
+        $tab = $validated['tab'] ?? 'pending';
+        $tab = isset($statuses[$tab]) || $tab === 'direct' ? $tab : 'pending';
+        $search = trim($validated['search'] ?? '');
+        $rows = null;
+        $activeReceipts = null;
 
-        $pending = PermintaanHapus::with(['cucian', 'pengaju'])
-            ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
-            ->orderByDesc('diajukan_pada')
-            ->get();
-
-        $approved = PermintaanHapus::with(['cucian', 'pengaju', 'pemutus'])
-            ->where('status_verifikasi', PermintaanHapus::STATUS_DISETUJUI)
-            ->orderByDesc('diputuskan_pada')
-            ->limit(30)
-            ->get();
-
-        $rejected = PermintaanHapus::with(['cucian', 'pengaju', 'pemutus'])
-            ->where('status_verifikasi', PermintaanHapus::STATUS_DITOLAK)
-            ->orderByDesc('diputuskan_pada')
-            ->limit(30)
-            ->get();
-
-        $activeReceipts = Cucian::query()
-            ->whereNull('dihapus_pada')
-            ->orderByDesc('id_cucian')
-            ->limit(50)
-            ->get();
+        if ($tab === 'direct') {
+            $activeReceipts = Cucian::query()
+                ->whereNull('dihapus_pada')
+                ->when($search !== '', function (Builder $query) use ($search): void {
+                    $query->where(function (Builder $query) use ($search): void {
+                        $query->whereLike('no_nota', "%{$search}%")
+                            ->orWhereLike('nama_pelanggan', "%{$search}%")
+                            ->orWhereLike('kode_lacak', "%{$search}%");
+                    });
+                })
+                ->orderByDesc('id_cucian')
+                ->paginate(15)
+                ->withQueryString();
+        } else {
+            $rows = PermintaanHapus::with(['cucian', 'pengaju', 'pemutus'])
+                ->where('status_verifikasi', $statuses[$tab])
+                ->orderByDesc($tab === 'pending' ? 'diajukan_pada' : 'diputuskan_pada')
+                ->orderByDesc('id_permintaan')
+                ->paginate(15)
+                ->withQueryString();
+        }
 
         $summary = [
-            'pending' => $pending->count(),
+            'pending' => PermintaanHapus::where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)->count(),
             'approved' => PermintaanHapus::where('status_verifikasi', PermintaanHapus::STATUS_DISETUJUI)->count(),
             'rejected' => PermintaanHapus::where('status_verifikasi', PermintaanHapus::STATUS_DITOLAK)->count(),
         ];
 
         return view('deletion-requests.index', [
-            'tab' => in_array($tab, ['pending', 'approved', 'rejected'], true) ? $tab : 'pending',
-            'pending' => $pending,
-            'approved' => $approved,
-            'rejected' => $rejected,
+            'tab' => $tab,
+            'search' => $search,
+            'rows' => $rows,
             'activeReceipts' => $activeReceipts,
             'summary' => $summary,
         ]);

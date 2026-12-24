@@ -277,7 +277,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[720px] border-collapse text-left text-xs">
+                    <table role="table" class="responsive-table w-full min-w-[720px] border-collapse text-left text-sm">
                         <thead>
                             <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
                                 <th class="whitespace-nowrap px-3 py-3">Receipt No.</th>
@@ -291,7 +291,6 @@
                         <tbody class="divide-y divide-[#1D1D1F]/8">
                             @foreach ($activeItems as $item)
                                 <tr
-                                    tabindex="0"
                                     data-hover-tooltip
                                     data-tip-tracking="{{ $item['tracking_code'] }}"
                                     data-tip-rack="{{ $item['rack_code'] }}"
@@ -302,27 +301,31 @@
                                     style="--stagger-index: {{ $loop->index }}"
                                     class="cascade-item cursor-pointer transition hover:bg-white/65 focus:bg-white/65 focus:outline-none"
                                 >
-                                    <td class="whitespace-nowrap px-3 py-3.5 font-mono font-bold text-[#1D1D1F]">
-                                        {{ $item['nota_code'] }}
+                                    <td data-label="Receipt" class="whitespace-nowrap px-3 py-3.5 font-mono font-bold text-[#1D1D1F]">
+                                        @if (! empty($item['detail_url']))
+                                            <a href="{{ $item['detail_url'] }}" class="receipt-link underline underline-offset-4">{{ $item['nota_code'] }}</a>
+                                        @else
+                                            {{ $item['nota_code'] }}
+                                        @endif
                                     </td>
-                                    <td class="px-3 py-3.5">
+                                    <td data-label="Customer & Tracking" class="px-3 py-3.5">
                                         <div class="font-semibold text-[#1D1D1F]">{{ $item['customer_name'] }}</div>
                                         <div class="mt-0.5 font-mono text-[11px] text-[#52525B]">
                                             {{ $item['tracking_code'] }}
                                         </div>
                                     </td>
-                                    <td class="px-3 py-3.5 text-[#4B4B50]">
+                                    <td data-label="Services" class="px-3 py-3.5 text-[#4B4B50]">
                                         {{ $item['service_name'] }}
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3.5 font-mono font-medium text-[#1D1D1F]">
+                                    <td data-label="Weight / Qty" class="whitespace-nowrap px-3 py-3.5 font-mono font-medium text-[#1D1D1F]">
                                         {{ $item['weight_label'] }}
                                     </td>
-                                    <td class="px-3 py-3.5">
+                                    <td data-label="Rack" class="px-3 py-3.5">
                                         <span class="liquid-pill glass-pill inline-flex rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold text-[#1D1D1F]">
                                             {{ $item['rack_code'] }}
                                         </span>
                                     </td>
-                                    <td class="px-3 py-3.5">
+                                    <td data-label="Status" class="px-3 py-3.5">
                                         <span class="status-pill liquid-pill">
                                             <span class="status-dot {{ $item['status_tone'] === 'success' ? 'dot-success' : 'dot-warning' }}"></span>
                                             <span>{{ $item['status_label'] }}</span>
@@ -354,7 +357,6 @@
                         <div class="flex flex-1 flex-col gap-2.5">
                             @forelse ($col['items'] as $card)
                                 <article
-                                    tabindex="0"
                                     data-hover-tooltip
                                     data-tip-tracking="{{ $card['tracking_code'] }}"
                                     data-tip-rack="{{ $card['rack_code'] }}"
@@ -367,7 +369,11 @@
                                 >
                                     <div class="flex items-center justify-between gap-2">
                                         <span class="font-mono text-[11px] font-bold text-[#1D1D1F]">
-                                            {{ $card['nota_code'] }}
+                                            @if (! empty($card['detail_url']))
+                                                <a href="{{ $card['detail_url'] }}" class="receipt-link underline underline-offset-4">{{ $card['nota_code'] }}</a>
+                                            @else
+                                                {{ $card['nota_code'] }}
+                                            @endif
                                         </span>
                                         <span class="rounded-md bg-[#1D1D1F]/[0.06] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1D1D1F]">
                                             {{ $card['rack_code'] }}

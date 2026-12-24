@@ -36,7 +36,7 @@
                 autocomplete="off"
                 spellcheck="false"
                 placeholder="e.g., TRK-DM0001 or RB-DEMO-0001"
-                class="glass-input flex-1 rounded-2xl px-4 py-3 font-mono text-sm font-medium uppercase placeholder:normal-case placeholder:text-[#52525B]"
+                class="glass-input min-w-0 flex-1 rounded-2xl px-4 py-3 font-mono text-base font-medium uppercase placeholder:normal-case placeholder:text-[#52525B]"
             >
             <button type="submit" class="btn-obsidian shrink-0 px-5 py-3 text-xs">
                 Check Status

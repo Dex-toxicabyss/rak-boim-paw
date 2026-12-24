@@ -74,7 +74,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+                    <table role="table" class="responsive-table w-full min-w-[760px] border-collapse text-left text-sm">
                         <thead>
                             <tr class="border-b border-[#1D1D1F]/10 text-[11px] font-semibold text-[#52525B] uppercase">
                                 <th class="px-3 py-3">Receipt</th>
@@ -93,34 +93,34 @@
                                     $diproses = $cucian->status_cucian === 'diproses';
                                 @endphp
                                 <tr class="transition hover:bg-white/60">
-                                    <td class="px-3 py-3.5">
+                                    <td data-label="Receipt" class="px-3 py-3.5">
                                         <div class="font-mono font-semibold text-[#1D1D1F]">{{ $cucian->no_nota }}</div>
                                         <div class="mt-0.5 font-mono text-[11px] text-[#52525B]">
                                             {{ $cucian->kode_lacak }}
                                         </div>
                                     </td>
-                                    <td class="px-3 py-3.5 font-semibold text-[#1D1D1F]">
+                                    <td data-label="Customer" class="px-3 py-3.5 font-semibold text-[#1D1D1F]">
                                         {{ $cucian->nama_pelanggan }}
                                     </td>
-                                    <td class="px-3 py-3.5 text-[#52525B]">
+                                    <td data-label="Received" class="px-3 py-3.5 text-[#52525B]">
                                         {{ $cucian->tanggal_masuk?->format('d M Y H:i') }}
                                     </td>
-                                    <td class="px-3 py-3.5 text-right font-mono text-[#1D1D1F]">
+                                    <td data-label="Total" class="px-3 py-3.5 text-right font-mono text-[#1D1D1F]">
                                         Rp {{ number_format($cucian->totalTagihan(), 0, ',', '.') }}
                                     </td>
-                                    <td class="px-3 py-3.5">
+                                    <td data-label="Payment" class="px-3 py-3.5">
                                         <span class="status-pill liquid-pill">
                                             <span class="status-dot {{ $lunas ? 'dot-success' : 'dot-warning' }}"></span>
                                             <span>{{ $lunas ? 'Paid' : 'Unpaid' }}</span>
                                         </span>
                                     </td>
-                                    <td class="px-3 py-3.5">
+                                    <td data-label="Status" class="px-3 py-3.5">
                                         <span class="status-pill liquid-pill">
                                             <span class="status-dot {{ $diproses ? 'dot-warning' : 'dot-success' }}"></span>
                                             <span>{{ $daftarStatus[$cucian->status_cucian] ?? $cucian->status_cucian }}</span>
                                         </span>
                                     </td>
-                                    <td class="px-3 py-3.5 text-right">
+                                    <td data-label="Actions" class="px-3 py-3.5 text-right">
                                         <a href="{{ route('laundries.show', $cucian) }}"
                                             class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
                                             View

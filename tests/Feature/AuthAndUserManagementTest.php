@@ -17,6 +17,45 @@ class AuthAndUserManagementTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_login_never_exposes_seeded_credentials(): void
+    {
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertDontSee('password123')
+            ->assertDontSee('pemilik@boimlaundry.test')
+            ->assertDontSee('Demo Seeder Accounts');
+    }
+
+    public function test_reseeding_preserves_changed_password_role_and_account_status(): void
+    {
+        $this->seed();
+        $user = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
+        $password = Hash::make('changed-private-test-password');
+        $user->forceFill(['password' => $password, 'is_active' => false, 'role' => User::ROLE_MANAJEMEN_GUDANG])->save();
+
+        $this->seed();
+
+        $user->refresh();
+        $this->assertSame($password, $user->password);
+        $this->assertFalse($user->is_active);
+        $this->assertSame(User::ROLE_MANAJEMEN_GUDANG, $user->role);
+    }
+
+    public function test_production_seeding_does_not_use_the_public_demo_password(): void
+    {
+        $this->app->detectEnvironment(fn (): string => 'production');
+        try {
+            $seeder = new DatabaseSeeder;
+            $seeder->setContainer($this->app);
+            $seeder->__invoke();
+            foreach (User::all() as $user) {
+                $this->assertFalse(Hash::check('password123', $user->password));
+            }
+        } finally {
+            $this->app->detectEnvironment(fn (): string => 'testing');
+        }
+    }
+
     public function test_seeder_is_idempotent_and_active_demo_accounts_can_login_to_role_dashboard(): void
     {
         $this->seed(DatabaseSeeder::class);

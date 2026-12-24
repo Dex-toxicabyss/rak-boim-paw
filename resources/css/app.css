@@ -13,6 +13,8 @@
     --color-status-warning: #D97706;
     --color-status-success: #15803D;
     --color-status-danger: #D70015;
+    --text-xs: 0.875rem;
+    --text-xs--line-height: 1.5;
 }
 
 @layer base {
@@ -26,6 +28,44 @@
 
     .font-mono {
         font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+        outline: 2px solid #1D1D1F;
+        outline-offset: 3px;
+    }
+}
+
+/* Keep secondary labels legible without changing the established type hierarchy. */
+@layer utilities {
+    .text-\[9px\],
+    .text-\[10px\],
+    .text-\[11px\] {
+        font-size: 0.8125rem;
+        line-height: 1.45;
+    }
+}
+
+@layer components {
+    .skip-link {
+        position: fixed;
+        top: 0.5rem;
+        left: 0.5rem;
+        z-index: 100;
+        padding: 0.75rem 1rem;
+        background: white;
+        border-radius: 0.75rem;
+        transform: translateY(-200%);
+    }
+
+    .skip-link:focus {
+        transform: translateY(0);
+    }
+
+    .receipt-link:focus-visible {
+        outline: 2px solid #1D1D1F;
+        outline-offset: 4px;
+        border-radius: 2px;
     }
 }
 
@@ -409,6 +449,7 @@
         }
 
         html.sidebar-expanded .sidebar-collapsed-only {
+            visibility: hidden;
             max-height: 0;
             opacity: 0;
             margin-top: 0;
@@ -420,6 +461,7 @@
         }
 
         html:not(.sidebar-expanded) .sidebar-recessed {
+            visibility: hidden;
             max-height: 0;
             opacity: 0;
             margin-top: 0;
@@ -1008,6 +1050,9 @@
     .t-modal-panel.glass-surface {
         width: 100%;
         max-width: 28rem;
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         background:
             radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(0.24 * var(--glint-opacity, 0))), transparent 62%),
             linear-gradient(145deg, rgba(255, 255, 255, 0.99) 0%, rgba(248, 250, 252, 0.98) 52%, rgba(255, 255, 255, 0.99) 100%);
@@ -1158,6 +1203,78 @@
         transform-origin: left center;
         animation: barGrowX 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
         animation-delay: calc(var(--bar-index, 0) * 55ms);
+    }
+}
+
+/* Operational tables become labelled records at phone widths. */
+@media (max-width: 639px) {
+    .responsive-table {
+        display: block;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .responsive-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .responsive-table tbody,
+    .responsive-table tr:not(.hidden) {
+        display: block;
+        width: 100%;
+    }
+
+    .responsive-table tr {
+        padding-block: 0.75rem;
+    }
+
+    .responsive-table td {
+        display: block;
+        max-width: none;
+        padding: 0.4rem 0.25rem;
+        text-align: left;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .responsive-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.2rem;
+        font: 600 0.8125rem/1.4 var(--font-sans);
+        color: #52525B;
+    }
+
+    .responsive-table .inline-flex {
+        flex-wrap: wrap;
+    }
+
+    .btn-obsidian,
+    .btn-glass,
+    .segmented-btn,
+    .t-dropdown-trigger {
+        min-height: 44px;
+    }
+
+    .glass-input {
+        font-size: 1rem;
+        min-height: 44px;
+    }
+
+    .status-pill {
+        white-space: normal;
+    }
+
+    .segmented-track {
+        height: auto;
+    }
+
+    #app-sidebar {
+        overflow-y: auto;
     }
 }
 

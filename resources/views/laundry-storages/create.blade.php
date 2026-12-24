@@ -57,7 +57,7 @@
                     </div>
                     <div class="liquid-inset overflow-hidden rounded-2xl p-2">
                         <div class="max-h-[420px] overflow-x-auto overflow-y-auto px-1">
-                            <table class="w-full min-w-[540px] text-left text-xs">
+                            <table role="table" class="responsive-table w-full min-w-[540px] text-left text-sm">
                                 <thead class="sticky top-0 z-10 bg-white/90 backdrop-blur-md">
                                     <tr class="text-[11px] font-semibold text-[#52525B] uppercase">
                                         <th class="px-2 py-2.5">Service</th>
@@ -75,22 +75,27 @@
                                             data-service-row="{{ strtolower($layanan->nama_layanan.' '.$layanan->kategori.' '.$layanan->satuan) }}"
                                             class="border-t border-[#1D1D1F]/8"
                                         >
-                                            <td class="px-2 py-2 font-semibold text-[#1D1D1F]">
+                                            <td data-label="Service" class="px-2 py-2 font-semibold text-[#1D1D1F]">
                                                 {{ $layanan->nama_layanan }}
                                             </td>
-                                            <td class="px-2 py-2 text-[#52525B]">{{ ucfirst($layanan->kategori) }}</td>
-                                            <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                            <td data-label="Category" class="px-2 py-2 text-[#52525B]">{{ ucfirst($layanan->kategori) }}</td>
+                                            <td data-label="Tariff" class="whitespace-nowrap px-2 py-2 text-right font-mono">
                                                 Rp {{ number_format($layanan->tarif_aktif, 0, ',', '.') }}/{{ $layanan->satuan }}
                                             </td>
-                                            <td class="whitespace-nowrap px-2 py-2 text-right font-mono">
+                                            <td data-label="Minimum" class="whitespace-nowrap px-2 py-2 text-right font-mono">
                                                 {{ (float) $layanan->minimal_jumlah }} {{ $layanan->satuan }}
                                             </td>
-                                            <td class="px-2 py-2 text-right">
+                                            <td data-label="Quantity" class="px-2 py-2 text-right">
                                                 <input type="number" step="0.01" min="0" max="9999" placeholder="0"
+                                                    aria-label="Quantity for {{ $layanan->nama_layanan }} ({{ $layanan->satuan }})"
+                                                    @if ($errors->has($namaInput)) aria-invalid="true" aria-describedby="quantity-error-{{ $layanan->id_layanan }}" @endif
                                                     name="jumlah[{{ $layanan->id_layanan }}]"
                                                     value="{{ old($namaInput) }}"
                                                     class="glass-input {{ $errors->has($namaInput) ? 'is-invalid' : '' }}
                                                         w-24 rounded-xl px-3 py-1.5 text-right font-mono text-xs">
+                                                @error($namaInput)
+                                                    <p id="quantity-error-{{ $layanan->id_layanan }}" class="mt-1 text-sm text-[#991B1B]">{{ $message }}</p>
+                                                @enderror
                                             </td>
                                         </tr>
                                     @empty

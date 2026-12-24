@@ -127,28 +127,8 @@
             </button>
         </form>
 
-        <div class="liquid-inset mt-6 rounded-2xl p-4">
-            <p class="mb-2 text-[11px] font-semibold tracking-wider text-[#52525B] uppercase">
-                Demo Seeder Accounts (Password: <span class="font-mono normal-case text-[#1D1D1F]">password123</span>)
-            </p>
-            <div class="space-y-1.5 font-mono text-[11px] text-[#1D1D1F]">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Owner</span>
-                    <span>pemilik@boimlaundry.test</span>
-                </div>
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Warehouse</span>
-                    <span>gudang@boimlaundry.test</span>
-                </div>
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[#52525B]">Cashier</span>
-                    <span>kasir@boimlaundry.test</span>
-                </div>
-                <div class="flex items-center justify-between gap-2 text-[#991B1B]">
-                    <span>Inactive (Blocked)</span>
-                    <span>nonaktif@boimlaundry.test</span>
-                </div>
-            </div>
-        </div>
+        <p class="mt-6 text-sm text-[#52525B]">
+            Need access or a password reset? Contact the laundry owner.
+        </p>
     </div>
 @endsection

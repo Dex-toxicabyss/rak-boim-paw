@@ -207,6 +207,7 @@
     $sidebarLoadPct = (int) ($sidebarCapacity['percentage'] ?? 0);
 @endphp
 <body class="titanium-backdrop text-[#1D1D1F] antialiased">
+    <a href="#main-content" class="skip-link">Skip to workspace</a>
     {{-- Sculpted Monochrome Chrome Wave Backdrop --}}
     <div class="titanium-mesh fixed inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden="true">
         <div class="liquid-dot-grid"></div>
@@ -225,7 +226,9 @@
                 <div class="flex items-center gap-3 sm:gap-3.5">
                     <button
                         type="button"
-                        data-sidebar-toggle
+                         data-sidebar-toggle
+                         aria-controls="app-sidebar"
+                         aria-expanded="false"
                         aria-label="Open navigation menu"
                         class="btn-glass liquid-pill inline-flex h-9 w-9 items-center justify-center rounded-full lg:hidden"
                     >
@@ -661,7 +664,7 @@
                 </aside>
 
                 {{-- Main Workspace --}}
-                <main class="min-w-0 flex-1 space-y-5">
+                <main id="main-content" tabindex="-1" class="min-w-0 flex-1 space-y-5">
                     @if (session('success') || session('status'))
                         <div role="status" class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-[#1D1D1F]">
                             <svg class="t-success-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -699,7 +702,8 @@
             <div class="liquid-pill flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
                 <span class="obsidian-pill rounded-md px-2 py-0.5 font-mono text-[10px] font-bold text-white">Ctrl+K</span>
                 <input
-                    id="cmdk-search-input"
+                     id="cmdk-search-input"
+                     aria-label="Find a module or action"
                     type="search"
                     data-modal-autofocus
                     autocomplete="off"
