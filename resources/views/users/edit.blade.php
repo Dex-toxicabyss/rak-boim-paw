@@ -57,7 +57,7 @@
                         id="email"
                         name="email"
                         type="email"
-                        value="{{ old('email', $userItem->email) }}"
+                        value="{{ is_string(old('email', $userItem->email)) ? old('email', $userItem->email) : '' }}"
                         required
                         maxlength="100"
                         class="glass-input {{ $errors->has('email') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium"

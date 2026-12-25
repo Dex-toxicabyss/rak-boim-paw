@@ -84,8 +84,7 @@ if [ "$USER_COUNT" = "0" ] || [ "${APP_FORCE_SEED:-false}" = "true" ]; then
     php artisan db:seed --force
 fi
 
-# Ensure the published README demo account exists (idempotent, never
-# touches existing accounts or their passwords).
+# Provision local demo accounts or disable published default credentials in production.
 php artisan db:seed --class=DemoAccountSeeder --force
 
 php artisan config:cache

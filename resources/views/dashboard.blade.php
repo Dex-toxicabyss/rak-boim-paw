@@ -171,7 +171,7 @@
                         $pct = (int) ($rack['percentage'] ?? 0);
                         $pctClass = match (true) {
                             $pct >= 100 => 'text-danger',
-                            $pct > 80 => 'text-warning',
+                            $pct > 80 => 'text-warning-ink',
                             $pct === 0 => 'text-muted',
                             default => 'text-ink',
                         };

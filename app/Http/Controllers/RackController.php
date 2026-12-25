@@ -18,9 +18,9 @@ class RackController extends Controller
      */
     public function index(Request $request): View
     {
-        $filter = (string) $request->query('filter', 'all');
-        $statusFilter = (string) $request->query('status', 'all');
-        $search = trim((string) $request->query('q', ''));
+        $filter = (is_string($request->query('filter')) ? $request->query('filter') : 'all');
+        $statusFilter = (is_string($request->query('status')) ? $request->query('status') : 'all');
+        $search = trim((is_string($request->query('q')) ? $request->query('q') : ''));
 
         $activeLoads = $this->resolveActiveLoadsByRack();
 
@@ -69,7 +69,7 @@ class RackController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->merge([
-            'kode_rak' => strtoupper(trim((string) $request->input('kode_rak'))),
+            'kode_rak' => is_string($request->input('kode_rak')) ? strtoupper(trim($request->input('kode_rak'))) : $request->input('kode_rak'),
         ]);
 
         $validated = $request->validate([
@@ -114,40 +114,44 @@ class RackController extends Controller
      */
     public function update(Request $request, Rak $rack): RedirectResponse
     {
-        $request->merge([
-            'kode_rak' => strtoupper(trim((string) $request->input('kode_rak'))),
-        ]);
+        return DB::transaction(function () use ($request, $rack): RedirectResponse {
+            $rack = Rak::query()->whereKey($rack->getKey())->lockForUpdate()->firstOrFail();
 
-        $validated = $request->validate([
-            'kode_rak' => ['required', 'string', 'max:30', Rule::unique('rak', 'kode_rak')->ignore($rack->id_rak, 'id_rak')],
-            'nama_rak' => ['required', 'string', 'max:100'],
-            'kapasitas_kg' => ['required', 'numeric', 'min:1', 'max:500'],
-        ], [
-            'kode_rak.required' => 'Rack code is required.',
-            'kode_rak.unique' => 'This rack code is already used by another rack.',
-            'nama_rak.required' => 'Rack label is required.',
-            'kapasitas_kg.required' => 'Maximum capacity is required.',
-            'kapasitas_kg.min' => 'Maximum capacity must be at least 1 Kg.',
-        ]);
+            $request->merge([
+                'kode_rak' => is_string($request->input('kode_rak')) ? strtoupper(trim($request->input('kode_rak'))) : $request->input('kode_rak'),
+            ]);
 
-        $activeLoad = $this->resolveActiveLoadForRack((int) $rack->id_rak);
-        if ((float) $validated['kapasitas_kg'] < $activeLoad) {
-            $formatted = number_format($activeLoad, 2);
+            $validated = $request->validate([
+                'kode_rak' => ['required', 'string', 'max:30', Rule::unique('rak', 'kode_rak')->ignore($rack->id_rak, 'id_rak')],
+                'nama_rak' => ['required', 'string', 'max:100'],
+                'kapasitas_kg' => ['required', 'numeric', 'min:1', 'max:500'],
+            ], [
+                'kode_rak.required' => 'Rack code is required.',
+                'kode_rak.unique' => 'This rack code is already used by another rack.',
+                'nama_rak.required' => 'Rack label is required.',
+                'kapasitas_kg.required' => 'Maximum capacity is required.',
+                'kapasitas_kg.min' => 'Maximum capacity must be at least 1 Kg.',
+            ]);
 
-            return back()
-                ->withInput()
-                ->withErrors(['kapasitas_kg' => "Cannot reduce capacity below current active load ({$formatted} Kg)."]);
-        }
+            $activeLoad = $this->resolveActiveLoadForRack((int) $rack->id_rak);
+            if ((float) $validated['kapasitas_kg'] < $activeLoad) {
+                $formatted = number_format($activeLoad, 2);
 
-        $rack->update([
-            'kode_rak' => $validated['kode_rak'],
-            'nama_rak' => trim($validated['nama_rak']),
-            'kapasitas_kg' => $validated['kapasitas_kg'],
-        ]);
+                return back()
+                    ->withInput()
+                    ->withErrors(['kapasitas_kg' => "Cannot reduce capacity below current active load ({$formatted} Kg)."]);
+            }
 
-        return redirect()
-            ->route('racks.index')
-            ->with('success', "Rack {$rack->kode_rak} was updated successfully.");
+            $rack->update([
+                'kode_rak' => $validated['kode_rak'],
+                'nama_rak' => trim($validated['nama_rak']),
+                'kapasitas_kg' => $validated['kapasitas_kg'],
+            ]);
+
+            return redirect()
+                ->route('racks.index')
+                ->with('success', "Rack {$rack->kode_rak} was updated successfully.");
+        }, 3);
     }
 
     /**
@@ -155,16 +159,20 @@ class RackController extends Controller
      */
     public function toggleStatus(Rak $rack): RedirectResponse
     {
-        if ($rack->aktif && $this->resolveActiveLoadForRack((int) $rack->id_rak) > 0) {
-            return back()->withErrors([
-                'rak' => 'Cannot deactivate rack with active laundry inside. Please move items to another rack first.',
-            ]);
-        }
+        return DB::transaction(function () use ($rack): RedirectResponse {
+            $rack = Rak::query()->whereKey($rack->getKey())->lockForUpdate()->firstOrFail();
 
-        $rack->update(['aktif' => ! $rack->aktif]);
-        $action = $rack->aktif ? 'activated' : 'deactivated';
+            if ($rack->aktif && $this->resolveActiveLoadForRack((int) $rack->id_rak) > 0) {
+                return back()->withErrors([
+                    'rak' => 'Cannot deactivate rack with active laundry inside. Please move items to another rack first.',
+                ]);
+            }
 
-        return back()->with('success', "Rack {$rack->kode_rak} was {$action} successfully.");
+            $rack->update(['aktif' => ! $rack->aktif]);
+            $action = $rack->aktif ? 'activated' : 'deactivated';
+
+            return back()->with('success', "Rack {$rack->kode_rak} was {$action} successfully.");
+        }, 3);
     }
 
     /**

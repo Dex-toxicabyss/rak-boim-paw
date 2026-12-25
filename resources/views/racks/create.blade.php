@@ -33,7 +33,7 @@
                         id="kode_rak"
                         name="kode_rak"
                         type="text"
-                        value="{{ old('kode_rak') }}"
+                        value="{{ is_string(old('kode_rak')) ? old('kode_rak') : '' }}"
                         required
                         maxlength="30"
                         autocomplete="off"

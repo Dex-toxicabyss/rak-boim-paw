@@ -16,8 +16,8 @@ class UserController extends Controller
      */
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
-        $roleFilter = (string) $request->query('role', '');
+        $search = trim((is_string($request->query('q')) ? $request->query('q') : ''));
+        $roleFilter = (is_string($request->query('role')) ? $request->query('role') : '');
 
         $users = User::query()
             ->when($search !== '', function ($query) use ($search): void {
@@ -68,7 +68,7 @@ class UserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->merge([
-            'email' => mb_strtolower(trim((string) $request->input('email'))),
+            'email' => is_string($request->input('email')) ? mb_strtolower(trim($request->input('email'))) : $request->input('email'),
         ]);
 
         $validated = $request->validate([
@@ -118,7 +118,7 @@ class UserController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         $request->merge([
-            'email' => mb_strtolower(trim((string) $request->input('email'))),
+            'email' => is_string($request->input('email')) ? mb_strtolower(trim($request->input('email'))) : $request->input('email'),
         ]);
 
         $isSelf = $user->id === $request->user()->id;

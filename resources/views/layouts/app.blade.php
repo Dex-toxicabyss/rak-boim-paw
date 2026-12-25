@@ -380,7 +380,7 @@
                                     id="sidebar-search"
                                     type="search"
                                     name="q"
-                                    value="{{ request('q') }}"
+                                    value="{{ is_string(request('q')) ? request('q') : '' }}"
                                     placeholder="Search..."
                                     class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-ink placeholder:text-muted focus:outline-none"
                                 >

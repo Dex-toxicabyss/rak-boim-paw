@@ -14,7 +14,8 @@ class PublicTrackingController extends Controller
      */
     public function index(Request $request): View
     {
-        $kode = trim((string) $request->query('kode', ''));
+        $rawKode = $request->query('kode', '');
+        $kode = is_string($rawKode) ? trim($rawKode) : '';
         $result = null;
 
         if ($kode !== '' && Schema::hasTable('cucian')) {
