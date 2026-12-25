@@ -104,7 +104,7 @@ class LaundryStorageController extends Controller
         $validated = $request->validate([
             'nama_pelanggan' => ['required', 'string', 'max:100'],
             'jumlah' => ['required', 'array'],
-            'jumlah.*' => ['nullable', 'numeric', 'min:0', 'max:9999'],
+            'jumlah.*' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999'],
         ], [
             'nama_pelanggan.required' => 'Customer name is required.',
             'jumlah.required' => 'Please fill in the quantity for at least one service.',
@@ -174,127 +174,144 @@ class LaundryStorageController extends Controller
      */
     public function update(Request $request, Cucian $cucian): RedirectResponse
     {
-        $this->pastikanNotaAktif($cucian);
+        return DB::transaction(function () use ($request, $cucian): RedirectResponse {
+            $cucian = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
 
-        if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+            $this->pastikanNotaAktif($cucian);
+
+            if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+                return redirect()
+                    ->route('laundries.show', $cucian)
+                    ->with('error', 'Picked-up receipts can no longer be edited.');
+            }
+
+            $validated = $request->validate([
+                'nama_pelanggan' => ['required', 'string', 'max:100'],
+                'status_cucian' => ['required', Rule::in([Cucian::STATUS_DIPROSES, Cucian::STATUS_SIAP_DIAMBIL])],
+            ], [
+                'nama_pelanggan.required' => 'Customer name is required.',
+                'status_cucian.in' => 'Status can only be Processing or Ready for Pickup.',
+            ]);
+
+            $cucian->update([
+                'nama_pelanggan' => trim($validated['nama_pelanggan']),
+                'status_cucian' => $validated['status_cucian'],
+            ]);
+
             return redirect()
                 ->route('laundries.show', $cucian)
-                ->with('error', 'Picked-up receipts can no longer be edited.');
-        }
-
-        $validated = $request->validate([
-            'nama_pelanggan' => ['required', 'string', 'max:100'],
-            'status_cucian' => ['required', Rule::in([Cucian::STATUS_DIPROSES, Cucian::STATUS_SIAP_DIAMBIL])],
-        ], [
-            'nama_pelanggan.required' => 'Customer name is required.',
-            'status_cucian.in' => 'Status can only be Processing or Ready for Pickup.',
-        ]);
-
-        $cucian->update([
-            'nama_pelanggan' => trim($validated['nama_pelanggan']),
-            'status_cucian' => $validated['status_cucian'],
-        ]);
-
-        return redirect()
-            ->route('laundries.show', $cucian)
-            ->with('success', "Receipt {$cucian->no_nota} was updated.");
+                ->with('success', "Receipt {$cucian->no_nota} was updated.");
+        }, 3);
     }
 
     // Mencatat pembayaran sebuah nota.
     public function pay(Request $request, Cucian $cucian): RedirectResponse
     {
-        $this->pastikanNotaAktif($cucian);
+        return DB::transaction(function () use ($request, $cucian): RedirectResponse {
+            $cucian = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
 
-        if ($cucian->status_bayar === Cucian::BAYAR_LUNAS) {
-            return back()->with('error', 'This receipt is already paid.');
-        }
+            $this->pastikanNotaAktif($cucian);
 
-        $total = $cucian->load('details')->totalTagihan();
+            if ($cucian->status_bayar === Cucian::BAYAR_LUNAS) {
+                return back()->with('error', 'This receipt is already paid.');
+            }
 
-        $validated = $request->validate([
-            'uang_diterima' => ['required', 'numeric', 'gte:'.$total],
-        ], [
-            'uang_diterima.required' => 'Please enter the amount received.',
-            'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 0, ',', '.').'.',
-        ]);
+            $total = $cucian->load('details')->totalTagihan();
+            $this->validateTotal($total);
 
-        $cucian->update([
-            'status_bayar' => Cucian::BAYAR_LUNAS,
-            'jumlah_bayar' => $total,
-            'dibayar_pada' => now(),
-        ]);
+            $validated = $request->validate([
+                'uang_diterima' => ['required', 'numeric', 'gte:'.$total],
+            ], [
+                'uang_diterima.required' => 'Please enter the amount received.',
+                'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 0, ',', '.').'.',
+            ]);
 
-        $kembalian = $validated['uang_diterima'] - $total;
+            $cucian->update([
+                'status_bayar' => Cucian::BAYAR_LUNAS,
+                'jumlah_bayar' => $total,
+                'dibayar_pada' => now(),
+            ]);
 
-        return redirect()
-            ->route('laundries.show', $cucian)
-            ->with('success', 'Payment recorded. Change: Rp '.number_format($kembalian, 0, ',', '.').'.');
+            $kembalian = $validated['uang_diterima'] - $total;
+
+            return redirect()
+                ->route('laundries.show', $cucian)
+                ->with('success', 'Payment recorded. Change: Rp '.number_format($kembalian, 0, ',', '.').'.');
+        }, 3);
     }
 
     // Memverifikasi pengambilan cucian oleh pelanggan.
     public function pickup(Cucian $cucian): RedirectResponse
     {
-        $this->pastikanNotaAktif($cucian);
+        return DB::transaction(function () use ($cucian): RedirectResponse {
+            $cucian = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
 
-        if ($cucian->status_cucian !== Cucian::STATUS_SIAP_DIAMBIL) {
-            return back()->with('error', 'Only receipts that are Ready for Pickup can be handed over.');
-        }
+            $this->pastikanNotaAktif($cucian);
 
-        DB::transaction(function () use ($cucian) {
-            $cucian->update([
-                'status_cucian' => Cucian::STATUS_SUDAH_DIAMBIL,
-                'waktu_diambil' => now(),
-            ]);
-
-            // Tutup penempatan rak yang masih aktif (tabel milik Jefri, Gelombang 3).
-            if (Schema::hasTable('penempatan_rak')) {
-                DB::table('penempatan_rak')
-                    ->where('id_cucian', $cucian->id_cucian)
-                    ->whereNull('keluar_rak_pada')
-                    ->update(['keluar_rak_pada' => now()]);
+            if ($cucian->status_cucian !== Cucian::STATUS_SIAP_DIAMBIL) {
+                return back()->with('error', 'Only receipts that are Ready for Pickup can be handed over.');
             }
-        });
 
-        return redirect()
-            ->route('laundries.show', $cucian)
-            ->with('success', "Receipt {$cucian->no_nota} was handed over to the customer.");
+            DB::transaction(function () use ($cucian) {
+                $cucian->update([
+                    'status_cucian' => Cucian::STATUS_SUDAH_DIAMBIL,
+                    'waktu_diambil' => now(),
+                ]);
+
+                // Tutup penempatan rak yang masih aktif (tabel milik Jefri, Gelombang 3).
+                if (Schema::hasTable('penempatan_rak')) {
+                    DB::table('penempatan_rak')
+                        ->where('id_cucian', $cucian->id_cucian)
+                        ->whereNull('keluar_rak_pada')
+                        ->update(['keluar_rak_pada' => now()]);
+                }
+            });
+
+            return redirect()
+                ->route('laundries.show', $cucian)
+                ->with('success', "Receipt {$cucian->no_nota} was handed over to the customer.");
+        }, 3);
     }
 
     // Kasir mengajukan penghapusan nota (belum benar-benar dihapus).
     public function requestDelete(Request $request, Cucian $cucian): RedirectResponse
     {
-        $this->pastikanNotaAktif($cucian);
+        return DB::transaction(function () use ($request, $cucian): RedirectResponse {
+            $cucian = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
 
-        if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
-            return back()->with('error', 'Picked-up receipts cannot be requested for deletion.');
-        }
+            $this->pastikanNotaAktif($cucian);
 
-        $validated = $request->validate([
-            'alasan_pengajuan' => ['required', 'string', 'min:10', 'max:500'],
-        ], [
-            'alasan_pengajuan.required' => 'Please write the reason for deletion.',
-            'alasan_pengajuan.min' => 'The reason must be at least 10 characters.',
-        ]);
+            if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+                return back()->with('error', 'Picked-up receipts cannot be requested for deletion.');
+            }
 
-        // Cegah pengajuan ganda selama masih ada yang menunggu.
-        $masihMenunggu = $cucian->permintaanHapus()
-            ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
-            ->exists();
+            $validated = $request->validate([
+                'alasan_pengajuan' => ['required', 'string', 'min:10', 'max:500'],
+            ], [
+                'alasan_pengajuan.required' => 'Please write the reason for deletion.',
+                'alasan_pengajuan.min' => 'The reason must be at least 10 characters.',
+            ]);
 
-        if ($masihMenunggu) {
-            return back()->with('error', 'A deletion request for this receipt is already pending verification.');
-        }
+            // Cegah pengajuan ganda selama masih ada yang menunggu.
+            $masihMenunggu = $cucian->permintaanHapus()
+                ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
+                ->exists();
 
-        $cucian->permintaanHapus()->create([
-            'diajukan_oleh' => $request->user()->id,
-            'alasan_pengajuan' => $validated['alasan_pengajuan'],
-            'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
-            'diajukan_pada' => now(),
-        ]);
+            if ($masihMenunggu) {
+                return back()->with('error', 'A deletion request for this receipt is already pending verification.');
+            }
 
-        return redirect()
-            ->route('laundries.show', $cucian)
-            ->with('success', 'Deletion request submitted. Waiting for Warehouse Manager or Owner verification.');
+            $cucian->permintaanHapus()->create([
+                'diajukan_oleh' => $request->user()->id,
+                'alasan_pengajuan' => $validated['alasan_pengajuan'],
+                'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
+                'diajukan_pada' => now(),
+            ]);
+
+            return redirect()
+                ->route('laundries.show', $cucian)
+                ->with('success', 'Deletion request submitted. Waiting for Warehouse Manager or Owner verification.');
+        }, 3);
     }
 
     /**
@@ -352,7 +369,16 @@ class LaundryStorageController extends Controller
             ]);
         }
 
+        $this->validateTotal(array_sum(array_map(fn (array $item): float => (float) $item['jumlah'] * (float) $item['tarif_saat_transaksi'], $items)));
+
         return $items;
+    }
+
+    private function validateTotal(float $total): void
+    {
+        if (! is_finite($total) || round($total, 2) > 9999999999.99) {
+            throw ValidationException::withMessages(['jumlah' => 'Receipt total exceeds the supported payment limit. Reduce the quantities or split the receipt.']);
+        }
     }
 
     /**

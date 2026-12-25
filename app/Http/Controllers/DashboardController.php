@@ -19,7 +19,7 @@ class DashboardController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $search = trim((string) $request->query('q', ''));
+        $search = trim((is_string($request->query('q')) ? $request->query('q') : ''));
 
         $laundryStats = $this->resolveLaundryStats($search);
         $rackSummary = $this->resolveRacksAndCapacity();

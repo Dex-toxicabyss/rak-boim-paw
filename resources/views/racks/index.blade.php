@@ -141,7 +141,7 @@
 
                         $loadTextColor = match (true) {
                             $pct >= 100 => 'text-danger',
-                            $pct > 80 => 'text-warning',
+                            $pct > 80 => 'text-warning-ink',
                             default => 'text-muted',
                         };
 

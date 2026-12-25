@@ -61,13 +61,15 @@
                 @endforeach
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="user-search" class="text-xs font-medium">Search users</label>
                 <input
                     type="search"
                     name="q"
+                    id="user-search"
                     value="{{ $search }}"
                     placeholder="Search name or email..."
-                    class="glass-input w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted"
+                    class="glass-input w-full sm:w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted"
                 >
                 @if ($roleFilter !== '')
                     <input type="hidden" name="role" value="{{ $roleFilter }}">

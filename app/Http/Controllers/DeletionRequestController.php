@@ -75,6 +75,8 @@ class DeletionRequestController extends Controller
     public function approve(PermintaanHapus $permintaan): RedirectResponse
     {
         $approved = DB::transaction(function () use ($permintaan): bool {
+            Cucian::query()->whereKey($permintaan->id_cucian)->lockForUpdate()->firstOrFail();
+
             $locked = PermintaanHapus::query()
                 ->whereKey($permintaan->getKey())
                 ->lockForUpdate()

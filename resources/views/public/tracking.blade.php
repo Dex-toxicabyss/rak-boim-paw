@@ -87,7 +87,7 @@
                     </div>
 
                     {{-- 3-Step Visual Progress Tracker --}}
-                    <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 font-mono text-[11px]">
                         @php
                             $steps = [
                                 1 => '01 Processing',

@@ -65,11 +65,11 @@ class ReportController extends Controller
 
             foreach ($logs as $log) {
                 fputcsv($handle, [
-                    $log->cucian?->no_nota ?? '-',
-                    $log->cucian?->nama_pelanggan ?? 'Unknown',
-                    $log->rak?->kode_rak ?? '-',
+                    $this->csvText($log->cucian?->no_nota ?? '-'),
+                    $this->csvText($log->cucian?->nama_pelanggan ?? 'Unknown'),
+                    $this->csvText($log->rak?->kode_rak ?? '-'),
                     number_format((float) $log->berat_kg, 2, '.', ''),
-                    $log->pencatat?->name ?? '-',
+                    $this->csvText($log->pencatat?->name ?? '-'),
                     $log->masuk_rak_pada?->format('Y-m-d H:i') ?? '-',
                     $log->keluar_rak_pada?->format('Y-m-d H:i') ?? 'Active',
                 ], ',', '"', '');
@@ -109,5 +109,15 @@ class ReportController extends Controller
         }
 
         return [$startDate, $endDate];
+    }
+
+    private function csvText(string $value): string
+    {
+        // Spreadsheet applications may ignore leading whitespace before a formula.
+        if (preg_match('/^[\x00-\x20]*[=+@-]|^[\t\r\n]/', $value) === 1) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

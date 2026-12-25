@@ -15,9 +15,9 @@ class ServiceCategoryController extends Controller
      */
     public function index(Request $request): View
     {
-        $kategori = (string) $request->query('kategori', 'all');
-        $statusFilter = (string) $request->query('status', 'all');
-        $search = trim((string) $request->query('q', ''));
+        $kategori = (is_string($request->query('kategori')) ? $request->query('kategori') : 'all');
+        $statusFilter = (is_string($request->query('status')) ? $request->query('status') : 'all');
+        $search = trim((is_string($request->query('q')) ? $request->query('q') : ''));
 
         $layanans = Layanan::query()
             ->when(in_array($kategori, ['kiloan', 'express', 'satuan'], true), fn ($q) => $q->where('kategori', $kategori))
@@ -70,8 +70,8 @@ class ServiceCategoryController extends Controller
             'nama_layanan' => ['required', 'string', 'max:100', 'unique:layanan,nama_layanan'],
             'kategori' => ['required', Rule::in(['kiloan', 'express', 'satuan'])],
             'satuan' => ['required', Rule::in(['kg', 'pcs', 'm', 'trip'])],
-            'tarif_aktif' => ['required', 'numeric', 'min:500'],
-            'minimal_jumlah' => ['required', 'numeric', 'min:0.1'],
+            'tarif_aktif' => ['required', 'numeric', 'decimal:0,2', 'min:500', 'max:9999999999.99'],
+            'minimal_jumlah' => ['required', 'numeric', 'decimal:0,2', 'min:0.1', 'max:9999'],
             'durasi_jam' => ['required', 'integer', 'min:1', 'max:720'],
         ], [
             'nama_layanan.required' => 'Service name is required.',
@@ -116,8 +116,8 @@ class ServiceCategoryController extends Controller
             'nama_layanan' => ['required', 'string', 'max:100', Rule::unique('layanan', 'nama_layanan')->ignore($service->id_layanan, 'id_layanan')],
             'kategori' => ['required', Rule::in(['kiloan', 'express', 'satuan'])],
             'satuan' => ['required', Rule::in(['kg', 'pcs', 'm', 'trip'])],
-            'tarif_aktif' => ['required', 'numeric', 'min:500'],
-            'minimal_jumlah' => ['required', 'numeric', 'min:0.1'],
+            'tarif_aktif' => ['required', 'numeric', 'decimal:0,2', 'min:500', 'max:9999999999.99'],
+            'minimal_jumlah' => ['required', 'numeric', 'decimal:0,2', 'min:0.1', 'max:9999'],
             'durasi_jam' => ['required', 'integer', 'min:1', 'max:720'],
         ], [
             'nama_layanan.required' => 'Service name is required.',

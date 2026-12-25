@@ -11,11 +11,20 @@ class DemoAccountSeeder extends Seeder
     /**
      * Ensure the published demo account exists (idempotent).
      *
-     * This account always gets the same well-known password so it matches
-     * the credentials documented in the README, in every environment.
+     * Demo credentials are only provisioned locally or in tests.
+     * Production disables an existing account still using the published password.
      */
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            $demo = User::where('email', 'demo@boimlaundry.test')->first();
+            if ($demo && Hash::check('demo12345', $demo->password)) {
+                $demo->update(['is_active' => false, 'remember_token' => null]);
+            }
+
+            return;
+        }
+
         User::firstOrCreate(
             ['email' => 'demo@boimlaundry.test'],
             [

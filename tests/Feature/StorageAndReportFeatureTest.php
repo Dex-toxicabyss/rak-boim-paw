@@ -14,6 +14,35 @@ class StorageAndReportFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_csv_export_neutralizes_formulas_and_preserves_normal_text_and_numbers(): void
+    {
+        $owner = User::factory()->create(['role' => 'pemilik', 'name' => '=1+1']);
+        $rack = $this->makeRack(['kode_rak' => '+SUM(1,2)']);
+        $receipt = $this->makeCucian($owner, ['no_nota' => '@SUM(1,2)']);
+        PenempatanRak::create([
+            'id_cucian' => $receipt->id_cucian,
+            'id_rak' => $rack->id_rak,
+            'dicatat_oleh' => $owner->id,
+            'berat_kg' => 2.5,
+            'masuk_rak_pada' => now(),
+        ]);
+
+        foreach (['=1+1', '+1+1', '-1+1', '@SUM(1,2)', '  =1+1', "\t=1+1", "\r=1+1", "\n=1+1", 'Dewi, "Laundry"', 'Éka'] as $name) {
+            $receipt->update(['nama_pelanggan' => $name]);
+            $response = $this->actingAs($owner)->get(route('reports.export.csv'))->assertOk();
+            $stream = fopen('php://memory', 'r+');
+            fwrite($stream, $response->streamedContent());
+            rewind($stream);
+            $header = fgetcsv($stream, 0, ',', '"', '');
+            $row = fgetcsv($stream, 0, ',', '"', '');
+            fclose($stream);
+
+            $expected = in_array($name, ['Dewi, "Laundry"', 'Éka'], true) ? $name : "'".$name;
+            $this->assertCount(7, $header);
+            $this->assertSame(["'@SUM(1,2)", $expected, "'+SUM(1,2)", '2.50', "'=1+1"], array_slice($row, 0, 5));
+        }
+    }
+
     public function test_warehouse_staff_can_access_storages_but_cannot_access_reports(): void
     {
         $staff = User::factory()->create(['role' => 'manajemen_gudang']);

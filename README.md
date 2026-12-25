@@ -100,7 +100,7 @@ Branch `main` dideploy ke [Railway](https://rak-boim-app-production.up.railway.a
 
 | Akses | URL | Keterangan |
 | :--- | :--- | :--- |
-| **Portal Staf** | https://rak-boim-app-production.up.railway.app/login | Halaman masuk Pemilik, Manajemen Gudang, dan Kasir ([akun demo](#akun-demo)) |
+| **Portal Staf** | https://rak-boim-app-production.up.railway.app/login | Halaman masuk Pemilik, Manajemen Gudang, dan Kasir dengan kredensial yang dikelola pemilik |
 | **Lacak Cucian Publik** | https://rak-boim-app-production.up.railway.app/cek-cucian | Pelacakan pelanggan tanpa login |
 | **Healthcheck** | https://rak-boim-app-production.up.railway.app/up | Status kesehatan aplikasi |
 
@@ -166,7 +166,7 @@ Seeder akan mengisi:
 
 ### 2. Jalankan via Docker
 
-[Dockerfile](Dockerfile) memaketkan aset frontend dan runtime PHP 8.4-FPM + Nginx pada port `8080`. Saat boot, [docker/entrypoint.sh](docker/entrypoint.sh) menjalankan migrasi dan otomatis melakukan seeding jika tabel `users` masih kosong atau `APP_FORCE_SEED=true`, serta selalu memastikan [akun demo](#akun-demo) dari README ikut tersedia (idempoten, tidak menyentuh akun lain).
+[Dockerfile](Dockerfile) memaketkan aset frontend dan runtime PHP 8.4-FPM + Nginx pada port `8080`. Saat boot, [docker/entrypoint.sh](docker/entrypoint.sh) menjalankan migrasi dan otomatis melakukan seeding jika tabel `users` masih kosong atau `APP_FORCE_SEED=true`, serta menjalankan pemeriksaan akun demo: kredensial demo hanya dibuat di local/testing; akun demo lama yang masih memakai password publik dinonaktifkan di production. Akun yang passwordnya sudah dirotasi tidak diubah.
 
 ```bash
 docker build -t rak-boim-app .
@@ -179,7 +179,7 @@ Buka **`http://127.0.0.1:8080`**. Untuk MySQL atau produksi, sertakan `APP_KEY` 
 
 ## Akun Demo
 
-**Akun demo utama** (berlaku di lokal maupun di situs Live Demo):
+**Akun demo utama** (hanya lingkungan local/testing):
 
 | Peran | Email | Kata Sandi | Keterangan |
 | :--- | :--- | :--- | :--- |
@@ -194,7 +194,7 @@ Akun seeding lainnya (lokal & pengujian saja):
 | **Kasir** | `kasir@boimlaundry.test` | `password123` | Dashboard dan transaksi `/laundries` (termasuk ajukan hapus); `/racks`, `/storages`, `/services`, `/reports`, `/users` ditolak `403` |
 | **Nonaktif** | `nonaktif@boimlaundry.test` | `password123` | Akun kasir nonaktif untuk menguji penolakan saat login |
 
-> Di produksi, akun selain `demo@boimlaundry.test` memakai kata sandi acak yang tidak dipublikasikan — hanya akun demo di atas yang bisa dipakai untuk mencoba situs Live Demo. Kredensial di atas hanya untuk demo dan pengujian akademik. Baca [Keamanan](#keamanan) sebelum dipakai di luar lingkungan uji.
+> Di production, kredensial publik di atas tidak dibuat. Saat startup, akun demo lama yang masih memakai password demo publik dinonaktifkan beserta remember token-nya. Akun dengan password yang telah dirotasi dipertahankan. Gunakan akun Owner dengan kredensial privat yang dikelola pemilik; jangan mengubah APP_ENV menjadi local/testing pada deployment production.
 
 ---
 

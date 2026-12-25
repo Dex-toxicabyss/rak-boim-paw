@@ -14,6 +14,16 @@ class RackAndTrackingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_tracking_ignores_array_inputs(): void
+    {
+        foreach (['kode[]=x', 'kode[nested][]=x', 'kode='] as $query) {
+            $this->get(route('public.tracking').'?'.$query)
+                ->assertOk()
+                ->assertViewHas('kode', '')
+                ->assertViewHas('result', null);
+        }
+    }
+
     public function test_kasir_is_blocked_with_403_on_rack_inventory_routes(): void
     {
         $this->seed();
