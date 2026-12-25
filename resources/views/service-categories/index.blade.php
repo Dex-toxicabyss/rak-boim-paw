@@ -144,7 +144,7 @@
                                     </span>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
-                                    Rp {{ number_format((float) $item->tarif_aktif, 0, ',', '.') }} / {{ $item->satuan }}
+                                    Rp {{ number_format((float) $item->tarif_aktif, 2, ',', '.') }} / {{ $item->satuan }}
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-3 font-mono text-muted">
                                     Min {{ rtrim(rtrim(number_format((float) $item->minimal_jumlah, 2, '.', ''), '0'), '.') }} {{ $item->satuan }} &middot; {{ $item->durasi_jam }}h

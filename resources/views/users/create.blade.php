@@ -35,7 +35,7 @@
                         id="name"
                         name="name"
                         type="text"
-                        value="{{ old('name') }}"
+                        value="{{ is_scalar(old('name')) ? old('name') : '' }}"
                         required
                         maxlength="100"
                         placeholder="e.g., Adhwa Pratama"

@@ -31,7 +31,7 @@
                         Customer Name
                     </label>
                     <input id="nama_pelanggan" name="nama_pelanggan" type="text" required maxlength="100"
-                        value="{{ old('nama_pelanggan') }}" placeholder="e.g., Daniel"
+                        value="{{ is_scalar(old('nama_pelanggan')) ? old('nama_pelanggan') : '' }}" placeholder="e.g., Daniel"
                         class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm font-medium">
                 </div>
 
@@ -73,7 +73,7 @@
                                             </td>
                                             <td data-label="Category" class="px-2 py-2 text-muted">{{ ucfirst($layanan->kategori) }}</td>
                                             <td data-label="Tariff" class="whitespace-nowrap px-2 py-2 text-right font-mono">
-                                                Rp {{ number_format($layanan->tarif_aktif, 0, ',', '.') }}/{{ $layanan->satuan }}
+                                                Rp {{ number_format($layanan->tarif_aktif, 2, ',', '.') }}/{{ $layanan->satuan }}
                                             </td>
                                             <td data-label="Minimum" class="whitespace-nowrap px-2 py-2 text-right font-mono">
                                                 {{ (float) $layanan->minimal_jumlah }} {{ $layanan->satuan }}
@@ -87,7 +87,7 @@
                                                     aria-label="Quantity for {{ $layanan->nama_layanan }} ({{ $layanan->satuan }})"
                                                     @if ($errors->has($namaInput)) aria-invalid="true" aria-describedby="quantity-error-{{ $layanan->id_layanan }}" @endif
                                                     name="jumlah[{{ $layanan->id_layanan }}]"
-                                                    value="{{ old($namaInput) }}"
+                                                    value="{{ is_scalar(old($namaInput)) ? old($namaInput) : '' }}"
                                                     class="glass-input {{ $errors->has($namaInput) ? 'is-invalid' : '' }}
                                                         w-24 rounded-xl px-3 py-1.5 text-right font-mono text-xs">
                                                 @error($namaInput)

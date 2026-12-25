@@ -42,7 +42,7 @@
                         id="name"
                         name="name"
                         type="text"
-                        value="{{ old('name', $userItem->name) }}"
+                        value="{{ is_scalar(old('name', $userItem->name)) ? old('name', $userItem->name) : '' }}"
                         required
                         maxlength="100"
                         class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm font-medium"

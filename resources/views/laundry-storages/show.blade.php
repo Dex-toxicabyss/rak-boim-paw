@@ -93,10 +93,10 @@
                                     {{ (float) $detail->jumlah }} {{ $layanan->satuan ?? '' }}
                                 </td>
                                 <td data-label="Tariff" class="whitespace-nowrap px-2 py-2 text-right font-mono">
-                                    Rp {{ number_format($detail->tarif_saat_transaksi, 0, ',', '.') }}
+                                    Rp {{ number_format($detail->tarif_saat_transaksi, 2, ',', '.') }}
                                 </td>
                                 <td data-label="Subtotal" class="whitespace-nowrap px-2 py-2 text-right font-mono">
-                                    Rp {{ number_format($detail->subtotal(), 0, ',', '.') }}
+                                    Rp {{ number_format($detail->subtotal(), $detail->subtotal() == round($detail->subtotal(), 2) ? 2 : 4, ',', '.') }}
                                 </td>
                             </tr>
                         @endforeach
@@ -105,7 +105,7 @@
                         <tr>
                             <td colspan="3" class="px-2 py-3 text-right font-semibold text-ink">Total</td>
                             <td class="whitespace-nowrap px-2 py-3 text-right font-mono font-bold text-ink">
-                                Rp {{ number_format($total, 0, ',', '.') }}
+                                Rp {{ number_format($total, 2, ',', '.') }}
                             </td>
                         </tr>
                     </tfoot>
@@ -121,7 +121,7 @@
                     <h2 class="text-sm font-bold text-ink">Record Payment</h2>
                     @if ($lunas)
                         <p class="mt-2 text-xs text-muted">
-                            Paid Rp {{ number_format($cucian->jumlah_bayar, 0, ',', '.') }}
+                            Paid Rp {{ number_format($cucian->jumlah_bayar, 2, ',', '.') }}
                             on {{ $cucian->dibayar_pada?->format('d M Y H:i') }}.
                         </p>
                     @else
@@ -130,9 +130,9 @@
                             @csrf
                             @method('PATCH')
                             <label for="uang_diterima" class="w-full text-sm font-semibold">Amount received (Rp)</label>
-                            <input id="uang_diterima" type="number" name="uang_diterima" min="0" step="1" required
+                            <input id="uang_diterima" type="number" name="uang_diterima" min="0" step="0.01" required
                                 aria-label="Amount received in Rupiah"
-                                value="{{ old('uang_diterima', $total) }}"
+                                value="{{ is_scalar(old('uang_diterima', $total)) ? old('uang_diterima', $total) : '' }}"
                                 class="glass-input min-w-[140px] flex-1 rounded-xl px-3 py-1.5 font-mono text-xs">
                             <button type="submit" class="btn-obsidian shrink-0 px-4 py-2 text-xs">Record Payment</button>
                         </form>
@@ -188,7 +188,7 @@
                         <textarea id="alasan_pengajuan" name="alasan_pengajuan" rows="3" required minlength="10" maxlength="500"
                             placeholder="Explain why this receipt should be deleted (min. 10 characters)"
                             class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm"
-                        >{{ old('alasan_pengajuan') }}</textarea>
+                        >{{ is_scalar(old('alasan_pengajuan')) ? old('alasan_pengajuan') : '' }}</textarea>
                         <button type="submit" class="btn-glass liquid-pill btn-danger-soft px-4 py-2 text-xs font-semibold">
                             Request Deletion
                         </button>

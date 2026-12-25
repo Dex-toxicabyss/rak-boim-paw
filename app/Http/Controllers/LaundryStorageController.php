@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cucian;
+use App\Models\DetailCucian;
 use App\Models\PermintaanHapus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -220,10 +221,10 @@ class LaundryStorageController extends Controller
             $this->validateTotal($total);
 
             $validated = $request->validate([
-                'uang_diterima' => ['required', 'numeric', 'gte:'.$total],
+                'uang_diterima' => ['required', 'numeric', 'decimal:0,2', 'max:9999999999.99', 'gte:'.$total],
             ], [
                 'uang_diterima.required' => 'Please enter the amount received.',
-                'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 0, ',', '.').'.',
+                'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 2, ',', '.').'.',
             ]);
 
             $cucian->update([
@@ -236,7 +237,7 @@ class LaundryStorageController extends Controller
 
             return redirect()
                 ->route('laundries.show', $cucian)
-                ->with('success', 'Payment recorded. Change: Rp '.number_format($kembalian, 0, ',', '.').'.');
+                ->with('success', 'Payment recorded. Change: Rp '.number_format($kembalian, 2, ',', '.').'.');
         }, 3);
     }
 
@@ -369,7 +370,7 @@ class LaundryStorageController extends Controller
             ]);
         }
 
-        $this->validateTotal(array_sum(array_map(fn (array $item): float => (float) $item['jumlah'] * (float) $item['tarif_saat_transaksi'], $items)));
+        $this->validateTotal(array_sum(array_map(fn (array $item): float => DetailCucian::calculateSubtotal($item['jumlah'], $item['tarif_saat_transaksi']), $items)));
 
         return $items;
     }

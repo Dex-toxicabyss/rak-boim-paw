@@ -51,7 +51,7 @@
                         id="nama_rak"
                         name="nama_rak"
                         type="text"
-                        value="{{ old('nama_rak') }}"
+                        value="{{ is_scalar(old('nama_rak')) ? old('nama_rak') : '' }}"
                         required
                         maxlength="100"
                         placeholder="e.g., Reserve Shelf G"
@@ -70,7 +70,7 @@
                         step="0.01"
                         min="1"
                         max="500"
-                        value="{{ old('kapasitas_kg') }}"
+                        value="{{ is_scalar(old('kapasitas_kg')) ? old('kapasitas_kg') : '' }}"
                         required
                         placeholder="20.00"
                         class="glass-input {{ $errors->has('kapasitas_kg') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-muted"

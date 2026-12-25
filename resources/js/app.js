@@ -928,10 +928,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const quantities = Array.from(receiptForm.querySelectorAll('[data-service-quantity]'));
         const selectedList = receiptForm.querySelector('[data-selected-services]');
         const money = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
-        const currency = (value) => `Rp ${money.format(value)}`;
+        const currency = (value, precision = 2) => `Rp ${new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: precision }).format(value)}`;
         const updateReceipt = () => {
             const selected = quantities.filter((input) => Number(input.value) > 0);
-            let total = 0;
+            let totalUnits = 0n;
             let invalid = false;
             selectedList.replaceChildren();
             quantities.forEach((input) => {
@@ -943,9 +943,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!input.validity.valid) invalid = true;
             });
             selected.forEach((input) => {
+                if (!input.validity.valid) return;
                 const quantity = Number(input.value);
-                const subtotal = quantity * Number(input.dataset.servicePrice);
-                total += subtotal;
+                const quantityHundredths = BigInt(Math.round(quantity * 100));
+                const rateCents = BigInt(Math.round(Number(input.dataset.servicePrice) * 100));
+                const units = quantityHundredths * rateCents;
+                const subtotal = Number(units) / 10000;
+                totalUnits += units;
                 const row = document.createElement('li');
                 row.className = 'flex flex-wrap items-center justify-between gap-3 py-3';
                 const description = document.createElement('div');
@@ -955,7 +959,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 name.textContent = input.dataset.serviceName;
                 const detail = document.createElement('p');
                 detail.className = 'mt-1 font-mono text-sm text-muted';
-                detail.textContent = `${money.format(quantity)} ${input.dataset.serviceUnit} × ${currency(Number(input.dataset.servicePrice))} = ${currency(subtotal)}`;
+                detail.textContent = `${money.format(quantity)} ${input.dataset.serviceUnit} × ${currency(Number(input.dataset.servicePrice))} = ${currency(subtotal, 4)}`;
                 description.append(name, detail);
                 const remove = document.createElement('button');
                 remove.type = 'button';
@@ -971,6 +975,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 selectedList.append(row);
             });
             receiptForm.querySelector('[data-selection-empty]').hidden = selected.length > 0;
+            const total = Number((totalUnits + 50n) / 100n) / 100;
             const formatted = invalid ? 'Check quantities' : currency(total);
             receiptForm.querySelector('[data-receipt-total]').textContent = formatted;
             receiptForm.querySelector('[data-payment-total]').textContent = formatted;

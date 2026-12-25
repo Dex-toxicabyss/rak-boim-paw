@@ -36,8 +36,17 @@ class DetailCucian extends Model
         return $this->belongsTo(Layanan::class, 'id_layanan', 'id_layanan');
     }
 
+    /** Preserve four decimal places in each line; round only the final receipt total. */
+    public static function calculateSubtotal(string|int|float $quantity, string|int|float $rate): float
+    {
+        $hundredths = (int) round((float) $quantity * 100);
+        $cents = (int) round((float) $rate * 100);
+
+        return ($hundredths * $cents) / 10000;
+    }
+
     public function subtotal(): float
     {
-        return $this->jumlah * $this->tarif_saat_transaksi;
+        return self::calculateSubtotal($this->jumlah, $this->tarif_saat_transaksi);
     }
 }
