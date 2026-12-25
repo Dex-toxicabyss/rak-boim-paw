@@ -36,7 +36,7 @@
                         Customer Name
                     </label>
                     <input id="nama_pelanggan" name="nama_pelanggan" type="text" required maxlength="100"
-                        value="{{ old('nama_pelanggan', $cucian->nama_pelanggan) }}"
+                        value="{{ is_scalar(old('nama_pelanggan', $cucian->nama_pelanggan)) ? old('nama_pelanggan', $cucian->nama_pelanggan) : '' }}"
                         class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm font-medium">
                 </div>
 

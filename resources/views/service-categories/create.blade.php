@@ -33,7 +33,7 @@
                         id="nama_layanan"
                         name="nama_layanan"
                         type="text"
-                        value="{{ old('nama_layanan') }}"
+                        value="{{ is_scalar(old('nama_layanan')) ? old('nama_layanan') : '' }}"
                         required
                         maxlength="100"
                         autocomplete="off"
@@ -89,9 +89,9 @@
                             id="tarif_aktif"
                             name="tarif_aktif"
                             type="number"
-                            step="100"
+                            step="0.01"
                             min="500"
-                            value="{{ old('tarif_aktif') }}"
+                            value="{{ is_scalar(old('tarif_aktif')) ? old('tarif_aktif') : '' }}"
                             required
                             placeholder="12000"
                             class="glass-input {{ $errors->has('tarif_aktif') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium placeholder:text-muted"
@@ -106,9 +106,9 @@
                             id="minimal_jumlah"
                             name="minimal_jumlah"
                             type="number"
-                            step="0.1"
+                            step="0.01"
                             min="0.1"
-                            value="{{ old('minimal_jumlah', '2.00') }}"
+                            value="{{ is_scalar(old('minimal_jumlah', '2.00')) ? old('minimal_jumlah', '2.00') : '' }}"
                             required
                             class="glass-input {{ $errors->has('minimal_jumlah') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium"
                         >
@@ -124,7 +124,7 @@
                             type="number"
                             min="1"
                             max="720"
-                            value="{{ old('durasi_jam', 24) }}"
+                            value="{{ is_scalar(old('durasi_jam', 24)) ? old('durasi_jam', 24) : '' }}"
                             required
                             class="glass-input {{ $errors->has('durasi_jam') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium"
                         >

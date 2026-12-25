@@ -44,7 +44,7 @@
                         id="nama_layanan"
                         name="nama_layanan"
                         type="text"
-                        value="{{ old('nama_layanan', $service->nama_layanan) }}"
+                        value="{{ is_scalar(old('nama_layanan', $service->nama_layanan)) ? old('nama_layanan', $service->nama_layanan) : '' }}"
                         required
                         maxlength="100"
                         autocomplete="off"
@@ -99,9 +99,9 @@
                             id="tarif_aktif"
                             name="tarif_aktif"
                             type="number"
-                            step="100"
+                            step="0.01"
                             min="500"
-                            value="{{ old('tarif_aktif', (int) $service->tarif_aktif) }}"
+                            value="{{ is_scalar(old('tarif_aktif', $service->tarif_aktif)) ? old('tarif_aktif', $service->tarif_aktif) : '' }}"
                             required
                             class="glass-input {{ $errors->has('tarif_aktif') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium"
                         >
@@ -115,9 +115,9 @@
                             id="minimal_jumlah"
                             name="minimal_jumlah"
                             type="number"
-                            step="0.1"
+                            step="0.01"
                             min="0.1"
-                            value="{{ old('minimal_jumlah', rtrim(rtrim(number_format((float) $service->minimal_jumlah, 2, '.', ''), '0'), '.')) }}"
+                            value="{{ is_scalar(old('minimal_jumlah', rtrim(rtrim(number_format((float) $service->minimal_jumlah, 2, '.', ''), '0'), '.'))) ? old('minimal_jumlah', rtrim(rtrim(number_format((float) $service->minimal_jumlah, 2, '.', ''), '0'), '.')) : '' }}"
                             required
                             class="glass-input {{ $errors->has('minimal_jumlah') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium"
                         >
@@ -133,7 +133,7 @@
                             type="number"
                             min="1"
                             max="720"
-                            value="{{ old('durasi_jam', $service->durasi_jam) }}"
+                            value="{{ is_scalar(old('durasi_jam', $service->durasi_jam)) ? old('durasi_jam', $service->durasi_jam) : '' }}"
                             required
                             class="glass-input {{ $errors->has('durasi_jam') ? 'is-invalid' : '' }} w-full rounded-2xl px-4 py-2.5 font-mono text-sm font-medium"
                         >

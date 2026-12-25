@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DetailCucian;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -95,7 +96,7 @@ class PublicTrackingController extends Controller
                 $totalBill = 0.0;
                 foreach ($details as $item) {
                     $qty = (float) $item->qty;
-                    $sub = $rateCol === 'subtotal' ? (float) $item->rate : $qty * (float) $item->rate;
+                    $sub = $rateCol === 'subtotal' ? (float) $item->rate : DetailCucian::calculateSubtotal($item->qty, $item->rate);
                     $totalBill += $sub;
                     $rawUnit = strtoupper((string) ($item->satuan ?? 'kg'));
                     $unit = match ($rawUnit) {

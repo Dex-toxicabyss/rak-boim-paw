@@ -109,7 +109,7 @@
                             id="berat_kg"
                             step="0.01"
                             min="0.01"
-                            value="{{ old('berat_kg') }}"
+                            value="{{ is_scalar(old('berat_kg')) ? old('berat_kg') : '' }}"
                             placeholder="e.g. 5.50"
                             required
                             class="glass-input w-full rounded-2xl px-3 py-2.5 font-mono text-xs font-medium"

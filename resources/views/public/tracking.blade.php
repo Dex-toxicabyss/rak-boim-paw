@@ -81,7 +81,7 @@
                                 Total Bill
                             </p>
                             <p class="mt-1 font-mono text-xs font-bold text-ink">
-                                Rp {{ number_format((float) $result['total_bill'], 0, ',', '.') }}
+                                Rp {{ number_format((float) $result['total_bill'], 2, ',', '.') }}
                             </p>
                         </div>
                     </div>

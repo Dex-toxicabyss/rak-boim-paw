@@ -106,7 +106,7 @@
                                         {{ $cucian->tanggal_masuk?->format('d M Y H:i') }}
                                     </td>
                                     <td data-label="Total" class="px-3 py-3.5 text-right font-mono text-ink">
-                                        Rp {{ number_format($cucian->totalTagihan(), 0, ',', '.') }}
+                                        Rp {{ number_format($cucian->totalTagihan(), 2, ',', '.') }}
                                     </td>
                                     <td data-label="Payment" class="px-3 py-3.5">
                                         <span class="status-pill liquid-pill">

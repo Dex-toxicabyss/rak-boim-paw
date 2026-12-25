@@ -83,9 +83,9 @@ class Cucian extends Model
         $total = 0;
 
         foreach ($this->details as $detail) {
-            $total += $detail->jumlah * $detail->tarif_saat_transaksi;
+            $total += $detail->subtotal();
         }
 
-        return $total;
+        return round($total, 2);
     }
 }
