@@ -2,9 +2,11 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DeletionRequestController;
 use App\Http\Controllers\Api\LaundryStorageController;
 use App\Http\Controllers\Api\PublicTrackingController;
 use App\Http\Controllers\Api\RackController;
+use App\Http\Controllers\Api\ServiceCategoryController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -68,8 +70,21 @@ Route::middleware(['auth:sanctum', 'role:pemilik,kasir,manajemen_gudang'])
     });
 
 // === ZONA ADHWA (API) ===
-// Branch: feature/adhwa-api-services-deletions
-// Endpoint target: CRUD /api/services + /api/deletions (index/approve/reject/direct)
+// Master Paket Layanan & Tarif (/api/services) serta Verifikasi Penghapusan (/api/deletions).
+Route::middleware(['auth:sanctum', 'role:pemilik'])->prefix('services')->name('api.services.')->group(function (): void {
+    Route::get('/', [ServiceCategoryController::class, 'index'])->name('index');
+    Route::post('/', [ServiceCategoryController::class, 'store'])->name('store');
+    Route::get('/{service}', [ServiceCategoryController::class, 'show'])->whereNumber('service')->name('show');
+    Route::put('/{service}', [ServiceCategoryController::class, 'update'])->whereNumber('service')->name('update');
+    Route::patch('/{service}/toggle', [ServiceCategoryController::class, 'toggleStatus'])->whereNumber('service')->name('toggle');
+});
+
+Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('deletions')->name('api.deletions.')->group(function (): void {
+    Route::get('/', [DeletionRequestController::class, 'index'])->name('index');
+    Route::post('/{permintaan}/reject', [DeletionRequestController::class, 'reject'])->whereNumber('permintaan')->name('reject');
+    Route::post('/{permintaan}/approve', [DeletionRequestController::class, 'approve'])->whereNumber('permintaan')->name('approve');
+    Route::delete('/direct/{cucian}', [DeletionRequestController::class, 'directDelete'])->whereNumber('cucian')->name('direct');
+});
 
 // === ZONA JEFRI (API) ===
 // Branch: feature/jefri-api-storages-reports
