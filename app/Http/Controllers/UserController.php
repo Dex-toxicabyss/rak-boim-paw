@@ -186,6 +186,10 @@ class UserController extends Controller
         $user->is_active = ! $user->is_active;
         $user->save();
 
+        if (! $user->is_active) {
+            $user->tokens()->delete();
+        }
+
         $actionLabel = $user->is_active ? 'reactivated' : 'deactivated';
 
         return redirect()
