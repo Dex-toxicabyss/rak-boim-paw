@@ -26,15 +26,22 @@ class RoleCheck
         }
 
         if (! $user->is_active) {
+            if ($request->is('api/*') && method_exists($user, 'currentAccessToken')) {
+                $token = $user->currentAccessToken();
+                if ($token && method_exists($token, 'delete')) {
+                    $token->delete();
+                }
+            }
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                abort(403, 'Your account is inactive.');
+            }
+
             Auth::guard('web')->logout();
 
             if ($request->hasSession()) {
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
-            }
-
-            if ($request->expectsJson()) {
-                abort(403, 'Your account is inactive.');
             }
 
             $message = 'This account has been deactivated. Please contact the Owner.';
