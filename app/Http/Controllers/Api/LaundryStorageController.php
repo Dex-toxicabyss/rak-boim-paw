@@ -1,0 +1,429 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Cucian;
+use App\Models\DetailCucian;
+use App\Models\PermintaanHapus;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class LaundryStorageController extends Controller
+{
+    /**
+     * @var array<string, string>
+     */
+    private array $daftarStatus = [
+        Cucian::STATUS_DIPROSES => 'Processing',
+        Cucian::STATUS_SIAP_DIAMBIL => 'Ready for Pickup',
+        Cucian::STATUS_SUDAH_DIAMBIL => 'Picked Up',
+    ];
+
+    /**
+     * Tampilkan daftar nota cucian aktif dengan paginasi, pencarian (?search=), dan filter status (?status=).
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $rawSearch = $request->query('search', '');
+        $rawStatus = $request->query('status', '');
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+        $status = is_string($rawStatus) ? $rawStatus : '';
+        $perPage = max(1, min(50, (int) $request->query('per_page', 10)));
+
+        $query = Cucian::aktif()->with('details');
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('no_nota', 'like', '%'.$search.'%')
+                    ->orWhere('nama_pelanggan', 'like', '%'.$search.'%')
+                    ->orWhere('kode_lacak', 'like', '%'.$search.'%');
+            });
+        }
+
+        if ($status !== '' && array_key_exists($status, $this->daftarStatus)) {
+            $query->where('status_cucian', $status);
+        }
+
+        $paginator = $query->orderByDesc('tanggal_masuk')->paginate($perPage);
+
+        return response()->json([
+            'data' => $paginator->getCollection()->map(fn (Cucian $c): array => $this->formatCucian($c))->values()->all(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Tampilkan detail satu nota aktif beserta rincian layanan dan permintaan hapus.
+     */
+    public function show(Cucian $cucian): JsonResponse
+    {
+        $this->pastikanNotaAktif($cucian);
+
+        $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']);
+
+        return response()->json([
+            'data' => $this->formatCucian($cucian, true),
+        ]);
+    }
+
+    /**
+     * Buat nota cucian baru beserta snapshot tarif layanan dan opsi bayar langsung.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama_pelanggan' => ['required', 'string', 'max:100'],
+            'jumlah' => ['required', 'array'],
+            'jumlah.*' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999'],
+            'bayar_sekarang' => ['nullable', 'boolean'],
+        ], [
+            'nama_pelanggan.required' => 'Customer name is required.',
+            'jumlah.required' => 'Please fill in the quantity for at least one service.',
+            'jumlah.*.numeric' => 'Quantity must be a number.',
+        ]);
+
+        $items = $this->siapkanItemLayanan($validated['jumlah']);
+
+        $cucian = DB::transaction(function () use ($validated, $items, $request): Cucian {
+            $cucian = Cucian::create([
+                'no_nota' => $this->buatNomorNota(),
+                'kode_lacak' => $this->buatKodeLacak(),
+                'nama_pelanggan' => trim($validated['nama_pelanggan']),
+                'diterima_oleh' => $request->user()->id,
+                'tanggal_masuk' => now(),
+                'status_cucian' => Cucian::STATUS_DIPROSES,
+                'status_bayar' => Cucian::BAYAR_BELUM_LUNAS,
+            ]);
+
+            foreach ($items as $item) {
+                $cucian->details()->create($item);
+            }
+
+            if ($request->boolean('bayar_sekarang')) {
+                $cucian->update([
+                    'status_bayar' => Cucian::BAYAR_LUNAS,
+                    'jumlah_bayar' => $cucian->load('details')->totalTagihan(),
+                    'dibayar_pada' => now(),
+                ]);
+            }
+
+            return $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']);
+        });
+
+        return response()->json([
+            'message' => "Receipt {$cucian->no_nota} was created. Tracking code: {$cucian->kode_lacak}.",
+            'data' => $this->formatCucian($cucian, true),
+        ], 201);
+    }
+
+    /**
+     * Perbarui nama pelanggan atau status cucian (Processing / Ready for Pickup).
+     */
+    public function update(Request $request, Cucian $cucian): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $cucian): JsonResponse {
+            $locked = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->pastikanNotaAktif($locked);
+
+            if ($locked->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+                return response()->json([
+                    'message' => 'Picked-up receipts can no longer be edited.',
+                ], 422);
+            }
+
+            $validated = $request->validate([
+                'nama_pelanggan' => ['required', 'string', 'max:100'],
+                'status_cucian' => ['required', Rule::in([Cucian::STATUS_DIPROSES, Cucian::STATUS_SIAP_DIAMBIL])],
+            ], [
+                'nama_pelanggan.required' => 'Customer name is required.',
+                'status_cucian.in' => 'Status can only be Processing or Ready for Pickup.',
+            ]);
+
+            $locked->update([
+                'nama_pelanggan' => trim($validated['nama_pelanggan']),
+                'status_cucian' => $validated['status_cucian'],
+            ]);
+
+            return response()->json([
+                'message' => "Receipt {$locked->no_nota} was updated.",
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']), true),
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Catat pembayaran nota dan hitung kembalian.
+     */
+    public function pay(Request $request, Cucian $cucian): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $cucian): JsonResponse {
+            $locked = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->pastikanNotaAktif($locked);
+
+            if ($locked->status_bayar === Cucian::BAYAR_LUNAS) {
+                return response()->json([
+                    'message' => 'This receipt is already paid.',
+                ], 422);
+            }
+
+            $total = $locked->load('details')->totalTagihan();
+            $this->validateTotal($total);
+
+            $validated = $request->validate([
+                'uang_diterima' => ['required', 'numeric', 'decimal:0,2', 'max:9999999999.99', 'gte:'.$total],
+            ], [
+                'uang_diterima.required' => 'Please enter the amount received.',
+                'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 2, ',', '.').'.',
+            ]);
+
+            $locked->update([
+                'status_bayar' => Cucian::BAYAR_LUNAS,
+                'jumlah_bayar' => $total,
+                'dibayar_pada' => now(),
+            ]);
+
+            $change = round((float) $validated['uang_diterima'] - $total, 2);
+
+            return response()->json([
+                'message' => 'Payment recorded. Change: Rp '.number_format($change, 2, ',', '.').'.',
+                'change' => $change,
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']), true),
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Verifikasi pengambilan cucian dan lepaskan penempatan rak aktif.
+     */
+    public function pickup(Cucian $cucian): JsonResponse
+    {
+        return DB::transaction(function () use ($cucian): JsonResponse {
+            $locked = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->pastikanNotaAktif($locked);
+
+            if ($locked->status_cucian !== Cucian::STATUS_SIAP_DIAMBIL) {
+                return response()->json([
+                    'message' => 'Only receipts that are Ready for Pickup can be handed over.',
+                ], 422);
+            }
+
+            $locked->update([
+                'status_cucian' => Cucian::STATUS_SUDAH_DIAMBIL,
+                'waktu_diambil' => now(),
+            ]);
+
+            if (Schema::hasTable('penempatan_rak')) {
+                DB::table('penempatan_rak')
+                    ->where('id_cucian', $locked->id_cucian)
+                    ->whereNull('keluar_rak_pada')
+                    ->update(['keluar_rak_pada' => now()]);
+            }
+
+            return response()->json([
+                'message' => "Receipt {$locked->no_nota} was handed over to the customer.",
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']), true),
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Kasir mengajukan permintaan penghapusan nota untuk diverifikasi Owner/Manajemen Gudang.
+     */
+    public function requestDelete(Request $request, Cucian $cucian): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $cucian): JsonResponse {
+            $locked = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->pastikanNotaAktif($locked);
+
+            if ($locked->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+                return response()->json([
+                    'message' => 'Picked-up receipts cannot be requested for deletion.',
+                ], 422);
+            }
+
+            $validated = $request->validate([
+                'alasan_pengajuan' => ['required', 'string', 'min:10', 'max:500'],
+            ], [
+                'alasan_pengajuan.required' => 'Please write the reason for deletion.',
+                'alasan_pengajuan.min' => 'The reason must be at least 10 characters.',
+            ]);
+
+            $masihMenunggu = $locked->permintaanHapus()
+                ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
+                ->exists();
+
+            if ($masihMenunggu) {
+                return response()->json([
+                    'message' => 'A deletion request for this receipt is already pending verification.',
+                ], 422);
+            }
+
+            $permintaan = $locked->permintaanHapus()->create([
+                'diajukan_oleh' => $request->user()->id,
+                'alasan_pengajuan' => $validated['alasan_pengajuan'],
+                'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
+                'diajukan_pada' => now(),
+            ]);
+
+            return response()->json([
+                'message' => 'Deletion request submitted. Waiting for Warehouse Manager or Owner verification.',
+                'data' => [
+                    'id_permintaan' => (int) $permintaan->id_permintaan,
+                    'id_cucian' => (int) $permintaan->id_cucian,
+                    'alasan_pengajuan' => (string) $permintaan->alasan_pengajuan,
+                    'status_verifikasi' => (string) $permintaan->status_verifikasi,
+                    'diajukan_pada' => $permintaan->diajukan_pada?->toISOString(),
+                ],
+            ], 201);
+        }, 3);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatCucian(Cucian $cucian, bool $includeRelations = false): array
+    {
+        $payload = [
+            'id_cucian' => (int) $cucian->id_cucian,
+            'no_nota' => (string) $cucian->no_nota,
+            'kode_lacak' => (string) $cucian->kode_lacak,
+            'nama_pelanggan' => (string) $cucian->nama_pelanggan,
+            'status_cucian' => (string) $cucian->status_cucian,
+            'status_label' => $this->daftarStatus[$cucian->status_cucian] ?? $cucian->status_cucian,
+            'status_bayar' => (string) $cucian->status_bayar,
+            'total_tagihan' => $cucian->relationLoaded('details') ? $cucian->totalTagihan() : 0.0,
+            'jumlah_bayar' => $cucian->jumlah_bayar !== null ? (float) $cucian->jumlah_bayar : null,
+            'tanggal_masuk' => $cucian->tanggal_masuk?->toISOString(),
+            'dibayar_pada' => $cucian->dibayar_pada?->toISOString(),
+            'waktu_diambil' => $cucian->waktu_diambil?->toISOString(),
+        ];
+
+        if ($includeRelations) {
+            $payload['diterima_oleh'] = $cucian->relationLoaded('diterimaOleh') && $cucian->diterimaOleh
+                ? ['id' => $cucian->diterimaOleh->id, 'name' => $cucian->diterimaOleh->name]
+                : null;
+            $payload['details'] = $cucian->relationLoaded('details')
+                ? $cucian->details->map(fn (DetailCucian $d): array => [
+                    'id_detail_cucian' => (int) $d->id_detail_cucian,
+                    'id_layanan' => (int) $d->id_layanan,
+                    'nama_layanan' => $d->relationLoaded('layanan') ? $d->layanan?->nama_layanan : null,
+                    'satuan' => $d->relationLoaded('layanan') ? $d->layanan?->satuan : null,
+                    'jumlah' => (float) $d->jumlah,
+                    'tarif_saat_transaksi' => (float) $d->tarif_saat_transaksi,
+                    'subtotal' => round($d->subtotal(), 2),
+                ])->values()->all()
+                : [];
+            $payload['permintaan_hapus'] = $cucian->relationLoaded('permintaanHapus')
+                ? $cucian->permintaanHapus->map(fn (PermintaanHapus $p): array => [
+                    'id_permintaan' => (int) $p->id_permintaan,
+                    'alasan_pengajuan' => (string) $p->alasan_pengajuan,
+                    'status_verifikasi' => (string) $p->status_verifikasi,
+                    'diajukan_pada' => $p->diajukan_pada?->toISOString(),
+                ])->values()->all()
+                : [];
+        }
+
+        return $payload;
+    }
+
+    private function pastikanNotaAktif(Cucian $cucian): void
+    {
+        if ($cucian->dihapus_pada !== null) {
+            abort(404, 'Receipt not found.');
+        }
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $jumlahPerLayanan
+     * @return array<int, array<string, mixed>>
+     */
+    private function siapkanItemLayanan(array $jumlahPerLayanan): array
+    {
+        $items = [];
+
+        foreach ($jumlahPerLayanan as $idLayanan => $jumlah) {
+            if ($jumlah === null || (float) $jumlah <= 0) {
+                continue;
+            }
+
+            $layanan = DB::table('layanan')
+                ->where('id_layanan', $idLayanan)
+                ->where('aktif', true)
+                ->first();
+
+            if (! $layanan) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'One of the selected services is no longer available.',
+                ]);
+            }
+
+            if ($jumlah < $layanan->minimal_jumlah) {
+                throw ValidationException::withMessages([
+                    'jumlah.'.$idLayanan => "Minimum quantity for {$layanan->nama_layanan} is "
+                        .(float) $layanan->minimal_jumlah." {$layanan->satuan}.",
+                ]);
+            }
+
+            $items[] = [
+                'id_layanan' => $layanan->id_layanan,
+                'jumlah' => $jumlah,
+                'tarif_saat_transaksi' => $layanan->tarif_aktif,
+            ];
+        }
+
+        if ($items === []) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Please fill in the quantity for at least one service.',
+            ]);
+        }
+
+        $this->validateTotal(array_sum(array_map(
+            fn (array $item): float => DetailCucian::calculateSubtotal($item['jumlah'], $item['tarif_saat_transaksi']),
+            $items
+        )));
+
+        return $items;
+    }
+
+    private function validateTotal(float $total): void
+    {
+        if (! is_finite($total) || round($total, 2) > 9999999999.99) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Receipt total exceeds the supported payment limit. Reduce the quantities or split the receipt.',
+            ]);
+        }
+    }
+
+    private function buatNomorNota(): string
+    {
+        do {
+            $nomor = 'RB-'.now()->format('Ymd').'-'.random_int(1000, 9999);
+        } while (Cucian::where('no_nota', $nomor)->exists());
+
+        return $nomor;
+    }
+
+    private function buatKodeLacak(): string
+    {
+        do {
+            $kode = 'TRK-'.Str::upper(Str::random(6));
+        } while (Cucian::where('kode_lacak', $kode)->exists());
+
+        return $kode;
+    }
+}
