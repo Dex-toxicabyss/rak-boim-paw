@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\LaundryStorageController;
 use App\Http\Controllers\Api\PublicTrackingController;
 use App\Http\Controllers\Api\RackController;
 use App\Http\Controllers\Api\UserController;
@@ -45,8 +46,26 @@ Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('ra
 });
 
 // === ZONA DYANDRA (API) ===
-// Branch: feature/dyandra-api-laundries
-// Endpoint target: CRUD /api/laundries + PATCH /pay, /pickup, POST /request-delete
+// Gudang Cucian, Transaksi Inti, Pembayaran, Pengambilan & Ajukan Hapus.
+Route::middleware(['auth:sanctum', 'role:pemilik,kasir,manajemen_gudang'])
+    ->prefix('laundries')
+    ->name('api.laundries.')
+    ->controller(LaundryStorageController::class)
+    ->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{cucian}', 'show')->whereNumber('cucian')->name('show');
+
+        Route::middleware('role:pemilik,kasir')->group(function (): void {
+            Route::post('/', 'store')->name('store');
+            Route::put('/{cucian}', 'update')->whereNumber('cucian')->name('update');
+            Route::patch('/{cucian}/pay', 'pay')->whereNumber('cucian')->name('pay');
+            Route::patch('/{cucian}/pickup', 'pickup')->whereNumber('cucian')->name('pickup');
+        });
+
+        Route::middleware('role:kasir')->group(function (): void {
+            Route::post('/{cucian}/request-delete', 'requestDelete')->whereNumber('cucian')->name('request-delete');
+        });
+    });
 
 // === ZONA ADHWA (API) ===
 // Branch: feature/adhwa-api-services-deletions
