@@ -6,7 +6,9 @@ use App\Http\Controllers\Api\DeletionRequestController;
 use App\Http\Controllers\Api\LaundryStorageController;
 use App\Http\Controllers\Api\PublicTrackingController;
 use App\Http\Controllers\Api\RackController;
+use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ServiceCategoryController;
+use App\Http\Controllers\Api\StorageLogController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -87,5 +89,13 @@ Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('de
 });
 
 // === ZONA JEFRI (API) ===
-// Branch: feature/jefri-api-storages-reports
-// Endpoint target: /api/storages (index/store/move) + GET /api/reports
+// Penempatan & Histori Rak (/api/storages) serta Laporan JSON (/api/reports).
+Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('storages')->name('api.storages.')->group(function (): void {
+    Route::get('/', [StorageLogController::class, 'index'])->name('index');
+    Route::post('/', [StorageLogController::class, 'store'])->name('store');
+    Route::post('/{penempatan}/move', [StorageLogController::class, 'move'])->whereNumber('penempatan')->name('move');
+});
+
+Route::middleware(['auth:sanctum', 'role:pemilik'])->group(function (): void {
+    Route::get('/reports', [ReportController::class, 'index'])->name('api.reports.index');
+});
