@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\PublicTrackingController;
+use App\Http\Controllers\Api\RackController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,8 +31,18 @@ Route::middleware(['auth:sanctum'])->group(function (): void {
 });
 
 // === ZONA SYAHDAN (API) ===
-// Branch: feature/syahdan-api-racks
-// Endpoint target: GET /api/tracking/{kode} (publik) & CRUD /api/racks + PATCH /api/racks/{rack}/toggle
+// Pelacakan Cucian Publik (/api/tracking/{kode}) & Master Rak Gudang (/api/racks).
+Route::get('/tracking/{kode}', [PublicTrackingController::class, 'show'])
+    ->middleware('throttle:30,1')
+    ->name('api.tracking.show');
+
+Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('racks')->name('api.racks.')->group(function (): void {
+    Route::get('/', [RackController::class, 'index'])->name('index');
+    Route::post('/', [RackController::class, 'store'])->name('store');
+    Route::get('/{rack}', [RackController::class, 'show'])->whereNumber('rack')->name('show');
+    Route::put('/{rack}', [RackController::class, 'update'])->whereNumber('rack')->name('update');
+    Route::patch('/{rack}/toggle', [RackController::class, 'toggleStatus'])->whereNumber('rack')->name('toggle');
+});
 
 // === ZONA DYANDRA (API) ===
 // Branch: feature/dyandra-api-laundries
