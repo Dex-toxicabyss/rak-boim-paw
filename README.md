@@ -17,8 +17,9 @@
   <p>
     <a href="https://rak-boim-app-production.up.railway.app"><img src="https://img.shields.io/badge/Live_Demo-Railway-1D1D1F?style=for-the-badge&logo=railway&logoColor=white" alt="Live Demo di Railway"></a>
     <a href="https://laravel.com"><img src="https://img.shields.io/badge/Laravel-13.x-1D1D1F?style=for-the-badge&logo=laravel&logoColor=FF2D20" alt="Laravel 13"></a>
+    <a href="https://laravel.com/docs/sanctum"><img src="https://img.shields.io/badge/Sanctum-4.x_API-1D1D1F?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel Sanctum 4"></a>
     <a href="https://www.php.net"><img src="https://img.shields.io/badge/PHP-8.3+-1D1D1F?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+"></a>
-    <a href="tests/Feature"><img src="https://img.shields.io/badge/PHPUnit-35_passed_(453_assertions)-15803D?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit: 35 passed, 453 assertions"></a>
+    <a href="tests/Feature"><img src="https://img.shields.io/badge/PHPUnit-81_passed_(931_assertions)-15803D?style=for-the-badge&logo=phpunit&logoColor=white" alt="PHPUnit: 81 passed, 931 assertions"></a>
     <a href="https://www.figma.com/design/JE5BLmGxgXD7EqrSCgLtCJ?node-id=114-474"><img src="https://img.shields.io/badge/Figma-Prototype_V2-1D1D1F?style=for-the-badge&logo=figma&logoColor=white" alt="Figma Prototype V2"></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D1D1F?style=for-the-badge" alt="License: MIT"></a>
   </p>
@@ -29,6 +30,7 @@
     <a href="#live-demo"><strong>Live Demo</strong></a> ·
     <a href="#akun-demo"><strong>Akun Demo</strong></a> ·
     <a href="#arsitektur"><strong>Arsitektur</strong></a> ·
+    <a href="#rest-json-api"><strong>REST API</strong></a> ·
     <a href="#pengujian"><strong>Pengujian</strong></a> ·
     <a href="#tim-pengembang-dan-alur-git"><strong>Tim</strong></a>
   </p>
@@ -52,6 +54,7 @@
 - [Akun Demo](#akun-demo)
 - [Variabel Environment](#variabel-environment)
 - [Arsitektur](#arsitektur)
+- [REST JSON API](#rest-json-api)
 - [Pengujian](#pengujian)
 - [Tim Pengembang dan Alur Git](#tim-pengembang-dan-alur-git)
 - [Troubleshooting](#troubleshooting)
@@ -70,6 +73,7 @@ Antarmuka dibuat berbahasa Inggris mengikuti [Figma Prototype V2 — True Monoch
 - **Riwayat tidak hilang:** pindah rak menutup baris penempatan lama (`keluar_rak_pada`) dan membuat baris baru, sehingga pergerakan bisa diaudit.
 - **Pelanggan mandiri:** cukup buka `/cek-cucian`, lalu masukkan nomor nota atau kode lacak tanpa login.
 - **Tampilan konsisten:** True Monochrome Apple Liquid Glass dengan Blade, Tailwind CSS v4, Vite 8, dan JavaScript vanilla.
+- **Dual-channel (Web + API):** 42 route Web MVC berdampingan dengan 35 endpoint REST JSON API berbasis Laravel Sanctum (`Bearer` token) yang berbagi model, transaksi, dan aturan peran yang sama.
 - **Data uji lengkap:** satu perintah `migrate:fresh --seed` mengisi akun, 6 rak, 36 layanan, 6 nota demo, dan 4 penempatan rak secara idempotent.
 
 ---
@@ -86,11 +90,10 @@ Semua modul berikut sudah tergabung di `main`:
 | **Master Rak** | `/racks` | Tambah, ubah, cari, filter, dan aktif/nonaktifkan rak; kapasitas 1–500 kg per rak dengan proteksi beban aktif |
 | **Transaksi Cucian** | `/laundries` | Nota multi-layanan dengan snapshot tarif, validasi jumlah minimum, bayar sekarang atau nanti, verifikasi pembayaran, serah terima, dan pengajuan hapus oleh Kasir |
 | **Master Layanan & Tarif** | `/services` | Tambah, ubah, cari, filter, dan toggle aktif untuk 36 paket layanan (kiloan, express, satuan) |
+| **Verifikasi Penghapusan** | `/deletions` | Antrean persetujuan/penolakan pengajuan hapus dari Kasir serta hapus langsung oleh Pemilik dan Manajemen Gudang; melepaskan penempatan rak aktif dan menyembunyikan nota dari tracking |
 | **Penempatan & Histori Rak** | `/storages` | Tempatkan nota ke rak aktif dengan validasi kapasitas transaksional; pindah rak menyimpan riwayat; status nota otomatis menjadi `siap_diambil` |
 | **Laporan Operasional** | `/reports`, `/reports/export/csv` | Filter rentang tanggal tervalidasi (default bulan berjalan), ringkasan penempatan/berat/beban aktif, utilisasi rak, histori pergerakan, dan ekspor CSV |
 | **Lacak Cucian Publik** | `/cek-cucian` | Pelacakan tanpa login via nomor nota atau kode lacak: status, rak aktif, layanan, status pembayaran, dan waktu pengambilan; nota terhapus disembunyikan |
-
-> **Penghapusan nota:** Kasir dapat mengajukan penghapusan. Pemilik dan Manajemen Gudang dapat menyetujui, menolak, atau menghapus langsung lewat `/deletions`, dengan konfirmasi sebelum eksekusi. Penghapusan menyembunyikan nota dari tracking pelanggan dan melepaskan penempatan rak aktif.
 
 ---
 
@@ -219,22 +222,23 @@ Konfigurasi utama yang dipakai sesuai [`.env.example`](.env.example), [`AppServi
 
 ## Arsitektur
 
-Rak Boim adalah aplikasi Laravel 13 (MVC) dengan Blade, Tailwind CSS v4, dan Vite 8. JavaScript hanya dipakai untuk interaksi ringan (sidebar, command palette, dropdown, animasi hitungan), tanpa framework SPA. Controller memakai pengecekan skema defensif agar halaman tetap aman saat tabel dari modul lain belum tersedia.
+Rak Boim adalah aplikasi Laravel 13 dua kanal — **Web MVC** (42 route Blade, Tailwind CSS v4, Vite 8, JavaScript vanilla tanpa SPA) dan **REST JSON API** (35 route berbasis Laravel Sanctum `^4.0`). Keduanya berbagi model, validasi, transaksi `lockForUpdate()`, dan middleware `RoleCheck`; pada [`bootstrap/app.php`](bootstrap/app.php), seluruh request ke `api/*` otomatis merender respons JSON.
 
 ```mermaid
 flowchart LR
-    PUB["Pelanggan Publik"] --> TRACK["/cek-cucian"]
-    K["Kasir"] --> AUTH["Login + RoleCheck"]
+    PUB["Pelanggan Publik"] --> TRACK["/cek-cucian · /api/tracking/{kode}"]
+    K["Kasir"] --> AUTH["Session Web / Sanctum API + RoleCheck"]
     G["Manajemen Gudang"] --> AUTH
     P["Pemilik"] --> AUTH
 
-    AUTH -- "Semua peran" --> DASH["/dashboard"]
-    AUTH -- "Semua peran" --> TRX["/laundries"]
-    AUTH -- "Pemilik & Gudang" --> RACK["/racks"]
-    AUTH -- "Pemilik & Gudang" --> STOR["/storages"]
-    AUTH -- "Pemilik" --> SVC["/services"]
-    AUTH -- "Pemilik" --> USR["/users"]
-    AUTH -- "Pemilik" --> REP["/reports + CSV"]
+    AUTH -- "Semua peran" --> DASH["/dashboard · /api/dashboard"]
+    AUTH -- "Semua peran" --> TRX["/laundries · /api/laundries"]
+    AUTH -- "Pemilik & Gudang" --> RACK["/racks · /api/racks"]
+    AUTH -- "Pemilik & Gudang" --> STOR["/storages · /api/storages"]
+    AUTH -- "Pemilik & Gudang" --> DEL["/deletions · /api/deletions"]
+    AUTH -- "Pemilik" --> SVC["/services · /api/services"]
+    AUTH -- "Pemilik" --> USR["/users · /api/users"]
+    AUTH -- "Pemilik" --> REP["/reports (+ CSV) · /api/reports"]
 ```
 
 ### Matriks Hak Akses
@@ -245,14 +249,15 @@ flowchart LR
 | Lihat & detail nota `/laundries` | Ya | Ya | Ya | Tidak |
 | Buat/ubah/bayar/serah terima `/laundries` | Ya | 403 | Ya | Tidak |
 | Ajukan hapus nota | 403 | 403 | Ya | Tidak |
+| Verifikasi / hapus langsung `/deletions` | Ya | Ya | 403 | Tidak |
 | Master Rak `/racks` | Ya | Ya | 403 | Tidak |
 | Master Layanan `/services` | Ya | 403 | 403 | Tidak |
 | Penempatan & Histori `/storages` | Ya | Ya | 403 | Tidak |
 | Laporan & CSV `/reports` | Ya | 403 | 403 | Tidak |
 | Manajemen Akun `/users` | Ya | 403 | 403 | Tidak |
-| Lacak Cucian `/cek-cucian` | Ya | Ya | Ya | Ya (tanpa login) |
+| Lacak Cucian `/cek-cucian` & `/api/tracking/{kode}` | Ya | Ya | Ya | Ya (tanpa login) |
 
-Pengguna yang belum login diarahkan ke `/login`. Pengguna dengan peran yang tidak sesuai mendapat `HTTP 403`.
+Pengguna Web yang belum login diarahkan ke `/login`; request API tanpa token Sanctum valid mengembalikan `HTTP 401`. Pengguna dengan peran yang tidak sesuai mendapat `HTTP 403`.
 
 ### Tabel Inti
 
@@ -265,24 +270,56 @@ Pengguna yang belum login diarahkan ke `/login`. Pengguna dengan peran yang tida
 | `detail_cucian` | Rincian layanan per nota dengan snapshot `tarif_saat_transaksi` |
 | `permintaan_hapus` | Pengajuan penghapusan nota oleh Kasir beserta status verifikasi |
 | `penempatan_rak` | Riwayat penempatan & perpindahan rak: berat, pencatat, `masuk_rak_pada`, `keluar_rak_pada` |
+| `personal_access_tokens` | Token akses Sanctum (`Bearer`) dengan relasi polimorfik ke `users` |
 
 <details>
 <summary><strong>Struktur folder utama</strong></summary>
 
 | Path | Isi |
 | :--- | :--- |
-| [`routes/web.php`](routes/web.php) | Rute publik dan rute staf per zona modul |
-| [`bootstrap/app.php`](bootstrap/app.php) | Alias middleware `role` dan konfigurasi proxy Railway |
+| [`routes/web.php`](routes/web.php) | 42 rute Web publik dan staf per zona modul |
+| [`routes/api.php`](routes/api.php) | 35 rute REST JSON API Sanctum per zona modul |
+| [`bootstrap/app.php`](bootstrap/app.php) | Registrasi `web`/`api`, alias middleware `role`, trust proxy Railway, dan rendering JSON untuk `api/*` |
 | [`app/Http/Middleware/RoleCheck.php`](app/Http/Middleware/RoleCheck.php) | Pengecekan peran dan status aktif pengguna |
-| [`app/Http/Controllers/`](app/Http/Controllers) | Controller Auth, Dashboard, User, Rack, LaundryStorage, PublicTracking, ServiceCategory, StorageLog, Report |
+| [`app/Http/Controllers/`](app/Http/Controllers) | 10 controller Web: Auth, Dashboard, User, Rack, LaundryStorage, PublicTracking, ServiceCategory, DeletionRequest, StorageLog, Report |
+| [`app/Http/Controllers/Api/`](app/Http/Controllers/Api) | 10 controller REST API pendamping untuk seluruh modul di atas |
 | [`app/Models/`](app/Models) | Model User, Rak, Layanan, Cucian, DetailCucian, PermintaanHapus, PenempatanRak |
-| [`database/migrations/`](database/migrations) | Skema tabel inti dan tabel framework |
-| [`database/seeders/`](database/seeders) | DatabaseSeeder, RakSeeder, LayananSeeder, CucianDemoSeeder, PenempatanRakSeeder |
-| [`resources/views/`](resources/views) | Tampilan Blade per modul (`auth`, `layouts`, `dashboard`, `users`, `racks`, `laundry-storages`, `service-categories`, `storage-logs`, `reports`, `public`) |
+| [`database/migrations/`](database/migrations) | 11 migrasi: 7 tabel domain, `personal_access_tokens`, dan tabel framework |
+| [`database/seeders/`](database/seeders) | DatabaseSeeder, DemoAccountSeeder, RakSeeder, LayananSeeder, CucianDemoSeeder, PenempatanRakSeeder |
+| [`resources/views/`](resources/views) | Tampilan Blade per modul (`auth`, `layouts`, `dashboard`, `users`, `racks`, `laundry-storages`, `service-categories`, `deletion-requests`, `storage-logs`, `reports`, `public`) |
 | [`resources/css/app.css`](resources/css/app.css) | Design system True Monochrome Apple Liquid Glass |
-| [`tests/Feature/`](tests/Feature) | Test fitur per modul |
+| [`tests/Feature/`](tests/Feature) | Test fitur Web dan 5 berkas test REST API di [`tests/Feature/Api/`](tests/Feature/Api) |
 
 </details>
+
+---
+
+## REST JSON API
+
+Seluruh endpoint berada di bawah prefix `/api` ([`routes/api.php`](routes/api.php)) dengan autentikasi **Laravel Sanctum** (`Authorization: Bearer <token>`), kecuali `POST /api/login` (`throttle:6,1`) dan `GET /api/tracking/{kode}` (`throttle:30,1`). Kirim header `Accept: application/json`.
+
+```bash
+# 1. Login untuk mendapatkan Bearer token
+curl -X POST http://127.0.0.1:8000/api/login \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"pemilik@boimlaundry.test","password":"password123"}'
+
+# 2. Akses endpoint terlindungi
+curl http://127.0.0.1:8000/api/dashboard \
+  -H "Accept: application/json" \
+  -H "Authorization: Bearer <TOKEN>"
+```
+
+| Zona / Anggota | Jml | Endpoint | Akses |
+| :--- | :---: | :--- | :--- |
+| **Raffata** (PR `#12`) | 9 | `POST /api/login` (`throttle:6,1`), `POST /api/logout`, `GET /api/me`, `GET /api/dashboard`, `GET /api/users`, `POST /api/users`, `GET /api/users/{user}`, `PUT /api/users/{user}`, `PATCH /api/users/{user}/toggle-status` | Publik (`login`), token (`logout`), semua peran (`me`/`dashboard`), `pemilik` (`users`) |
+| **Syahdan** (PR `#13`) | 6 | `GET /api/tracking/{kode}` (`throttle:30,1`), `GET /api/racks`, `POST /api/racks`, `GET /api/racks/{rack}`, `PUT /api/racks/{rack}`, `PATCH /api/racks/{rack}/toggle` | Publik (`tracking`), `pemilik`/`manajemen_gudang` (`racks`) |
+| **Dyandra** (PR `#14`) | 7 | `GET /api/laundries`, `GET /api/laundries/{cucian}`, `POST /api/laundries`, `PUT /api/laundries/{cucian}`, `PATCH /api/laundries/{cucian}/pay`, `PATCH /api/laundries/{cucian}/pickup`, `POST /api/laundries/{cucian}/request-delete` | Semua peran (lihat), `pemilik`/`kasir` (tulis/bayar/ambil), `kasir` (`request-delete`) |
+| **Adhwa** (PR `#15`) | 9 | `GET /api/services`, `POST /api/services`, `GET /api/services/{service}`, `PUT /api/services/{service}`, `PATCH /api/services/{service}/toggle`, `GET /api/deletions`, `POST /api/deletions/{permintaan}/reject`, `POST /api/deletions/{permintaan}/approve`, `DELETE /api/deletions/direct/{cucian}` | `pemilik` (`services`), `pemilik`/`manajemen_gudang` (`deletions`) |
+| **Jefri** (PR `#16`) | 4 | `GET /api/storages`, `POST /api/storages`, `POST /api/storages/{penempatan}/move`, `GET /api/reports` | `pemilik`/`manajemen_gudang` (`storages`), `pemilik` (`reports`) |
+
+> Menjadikan akun nonaktif lewat Web (`/users/{user}/toggle-status`) maupun API (`/api/users/{user}/toggle-status`) otomatis mencabut seluruh token Sanctum aktif milik akun tersebut.
 
 ---
 
@@ -296,25 +333,33 @@ Test berjalan di SQLite `:memory:` sesuai [`phpunit.xml`](phpunit.xml). Cek form
 
 | Berkas Test | Jumlah | Cakupan Utama |
 | :--- | :---: | :--- |
-| [`AuthAndUserManagementTest.php`](tests/Feature/AuthAndUserManagementTest.php) | 11 | Seeder idempotent, login dan redirect peran, rate limit, penolakan akun nonaktif, CRUD akun oleh Pemilik, proteksi akun sendiri, Dashboard, route alias, dan elemen UI |
-| [`LaundryTransactionTest.php`](tests/Feature/LaundryTransactionTest.php) | 7 | Nota multi-layanan + snapshot tarif, minimal jumlah, alur bayar dan ambil, pengajuan hapus khusus Kasir, pembayaran belakangan, edge case query, dan soft delete `404` |
-| [`RackAndTrackingTest.php`](tests/Feature/RackAndTrackingTest.php) | 4 | Kasir `403` di `/racks`, CRUD/filter/toggle rak oleh Manajemen Gudang, proteksi beban aktif, dan pelacakan publik yang menyembunyikan nota terhapus |
+| [`AuthAndUserManagementTest.php`](tests/Feature/AuthAndUserManagementTest.php) | 14 | Seeder idempotent, login dan redirect peran, rate limit, penolakan akun nonaktif, CRUD akun oleh Pemilik, proteksi akun sendiri, Dashboard, route alias, dan elemen UI |
+| [`LaundryTransactionTest.php`](tests/Feature/LaundryTransactionTest.php) | 10 | Nota multi-layanan + snapshot tarif, minimal jumlah, alur bayar dan ambil, pengajuan hapus khusus Kasir, pembayaran belakangan, edge case query, dan soft delete `404` |
+| [`RackAndTrackingTest.php`](tests/Feature/RackAndTrackingTest.php) | 5 | Kasir `403` di `/racks`, CRUD/filter/toggle rak oleh Manajemen Gudang, proteksi beban aktif, dan pelacakan publik yang menyembunyikan nota terhapus |
 | [`ServiceCategoryTest.php`](tests/Feature/ServiceCategoryTest.php) | 2 | Kasir dan Gudang `403`, seeder 36 layanan idempotent, serta CRUD dan toggle oleh Pemilik |
-| [`StorageAndReportFeatureTest.php`](tests/Feature/StorageAndReportFeatureTest.php) | 9 | Hak akses `/storages` dan `/reports`, ekspor CSV, seeder penempatan, penempatan/pindah rak dengan riwayat, guard rak nonaktif/duplikat/kapasitas/nota diambil atau terhapus, validasi tanggal laporan, dan filter rak |
+| [`StorageAndReportFeatureTest.php`](tests/Feature/StorageAndReportFeatureTest.php) | 10 | Hak akses `/storages` dan `/reports`, ekspor CSV, seeder penempatan, penempatan/pindah rak dengan riwayat, guard rak nonaktif/duplikat/kapasitas/nota diambil atau terhapus, validasi tanggal laporan, dan filter rak |
+| [`DeletionRequestTest.php`](tests/Feature/DeletionRequestTest.php) | 5 | Pencarian nota lama & paginasi antrean hapus, Kasir `403` pada approval, approve soft-delete + lepas rak aktif, dan reject mempertahankan nota |
+| [`AuditHardeningTest.php`](tests/Feature/AuditHardeningTest.php) | 9 | Filter/input array defensif, batas layanan, overflow total nota, re-check nota/rak stale (`lockForUpdate`), dan proteksi akun demo produksi |
+| [`DecimalAndFormRecoveryTest.php`](tests/Feature/DecimalAndFormRecoveryTest.php) | 5 | Presisi tarif desimal, pembulatan total akhir, bayar pas, dan pemulihan form create/edit saat input array tidak valid |
+| [`Api/AuthDashboardUserApiTest.php`](tests/Feature/Api/AuthDashboardUserApiTest.php) | 8 | Login/me/logout Sanctum, tolak `401`/akun nonaktif, Dashboard JSON, CRUD user khusus Pemilik, pencabutan token saat nonaktif (API & Web), dan proteksi akun sendiri |
+| [`Api/RackAndTrackingApiTest.php`](tests/Feature/Api/RackAndTrackingApiTest.php) | 3 | Tracking publik JSON (sembunyikan nota terhapus), RBAC `/api/racks`, CRUD dan guard beban aktif |
+| [`Api/LaundryApiTest.php`](tests/Feature/Api/LaundryApiTest.php) | 2 | Create/update/pay/pickup + lepas rak via API, serta RBAC dan pengajuan hapus khusus Kasir |
+| [`Api/ServiceAndDeletionApiTest.php`](tests/Feature/Api/ServiceAndDeletionApiTest.php) | 2 | CRUD/toggle `/api/services` khusus Pemilik, serta approve/reject/direct delete & RBAC `/api/deletions` |
+| [`Api/StorageAndReportApiTest.php`](tests/Feature/Api/StorageAndReportApiTest.php) | 2 | Penempatan/pindah rak dengan guard kapasitas via API, serta `/api/reports` khusus Pemilik & validasi tanggal |
 | `ExampleTest.php` (Feature + Unit) | 2 | Verifikasi dasar respons aplikasi dan unit test dasar |
-| **Total** | **35** | **453 assertions** |
+| **Total** | **81** | **931 assertions (termasuk 17 pengujian REST API)** |
 
 ---
 
 ## Tim Pengembang dan Alur Git
 
-| Anggota | Branch | Tanggung Jawab | Status |
+| Anggota | Branch (Web MVC & REST API) | Tanggung Jawab | Status |
 | :--- | :--- | :--- | :--- |
-| **Raffata** | `feature/raffata-auth-dashboard`, `fix/ui-polish-and-pay-later` | Design system Liquid Glass, logo SVG, layout, seeder, Auth, RBAC, Dashboard, `/users`, dan UI polish | Merged ke `main` |
-| **Syahdan** | `feature/syahdan-racks` | Master Rak `/racks` dan halaman lacak publik `/cek-cucian` | Merged ke `main` |
-| **Dyandra** | `feature/dyandra-storages` | Transaksi cucian `/laundries`, pembayaran, serah terima, dan pengajuan hapus | Merged ke `main` |
-| **Jefri** | `feature/jefri-reports`, `fix/jefri-storages-reports` | Penempatan & histori rak `/storages`, laporan operasional `/reports`, dan ekspor CSV | Merged ke `main` |
-| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions` | Master layanan & tarif `/services` (merged); verifikasi/eksekusi hapus | Selesai: layanan, verifikasi, dan eksekusi hapus |
+| **Raffata** | `feature/raffata-auth-dashboard`, `fix/ui-polish-and-pay-later`, `feature/raffata-api-auth-users` (PR `#12`) | Design system Liquid Glass, logo SVG, layout, seeder, Auth, RBAC, Dashboard, `/users`, UI polish, & 9 route REST API (Auth/Dashboard/Users) | Merged ke `main` |
+| **Syahdan** | `feature/syahdan-racks`, `feature/syahdan-api-racks` (PR `#13`) | Master Rak `/racks`, halaman lacak publik `/cek-cucian`, & 6 route REST API (Tracking/Racks) | Merged ke `main` |
+| **Dyandra** | `feature/dyandra-storages`, `feature/dyandra-api-laundries` (PR `#14`) | Transaksi cucian `/laundries`, pembayaran, serah terima, pengajuan hapus, & 7 route REST API (Laundries) | Merged ke `main` |
+| **Adhwa** | `feature/adhwa-services`, `feature/adhwa-deletions`, `feature/adhwa-api-services-deletions` (PR `#15`) | Master layanan & tarif `/services`, verifikasi/eksekusi hapus `/deletions`, & 9 route REST API (Services/Deletions) | Merged ke `main` |
+| **Jefri** | `feature/jefri-reports`, `fix/jefri-storages-reports`, `feature/jefri-api-storages-reports` (PR `#16`) | Penempatan & histori rak `/storages`, laporan operasional `/reports`, ekspor CSV, & 4 route REST API (Storages/Reports) | Merged ke `main` |
 
 **Alur kerja singkat:**
 
@@ -339,7 +384,7 @@ Test berjalan di SQLite `:memory:` sesuai [`phpunit.xml`](phpunit.xml). Cek form
 
 - Akun demo di README hanya untuk keperluan akademik. Ganti `APP_KEY`, `DB_PASSWORD`, dan ubah atau nonaktifkan akun seeder sebelum operasional toko.
 - Jangan pernah meng-commit `.env`, `auth.json`, `*.key`, file SQLite berisi data asli, atau token Railway/GitHub. Pastikan [`.gitignore`](.gitignore) dan [`.dockerignore`](.dockerignore) tetap menjaga file sensitif di luar Git dan image container.
-- Akun nonaktif otomatis di-logout oleh `RoleCheck`; login dibatasi 6 percobaan per menit; Pemilik tidak bisa menonaktifkan atau menurunkan perannya sendiri.
+- Akun nonaktif otomatis di-logout oleh `RoleCheck` dan seluruh token Sanctum miliknya dicabut; `/login` dan `/api/login` dibatasi 6 percobaan per menit (`throttle:6,1`), sedangkan `/api/tracking/{kode}` dibatasi `throttle:30,1`; Pemilik tidak bisa menonaktifkan atau menurunkan perannya sendiri.
 
 ---
 
@@ -347,4 +392,4 @@ Test berjalan di SQLite `:memory:` sesuai [`phpunit.xml`](phpunit.xml). Cek form
 
 Dirilis di bawah [MIT License](LICENSE).
 
-<sub>Terakhir ditinjau: 20 Desember 2026</sub>
+<sub>Terakhir ditinjau: 30 Desember 2026 · main @ 2585426</sub>
