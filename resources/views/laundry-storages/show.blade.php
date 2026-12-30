@@ -299,7 +299,7 @@
                                 <noscript>
                                     <label class="mb-3 flex items-start gap-2 text-sm">
                                         <input type="checkbox" required class="t-checkbox">
-                                        I confirm {{ $cucian->no_nota }} for {{ $cucian->nama_pelanggan }} has been collected. This closes the receipt and releases its rack.
+                                        I confirm {{ $cucian->no_nota }} for {{ $cucian->nama_pelanggan }} has been collected from {{ $activePlacement?->rak ? $activePlacement->rak->kode_rak.' ('.$activePlacement->rak->nama_rak.')' : 'rack (not assigned)' }}. This closes the receipt and releases its rack.
                                     </label>
                                 </noscript>
                                 <button type="submit" class="btn-obsidian px-4 py-2 text-xs">Verify Pickup</button>
@@ -459,7 +459,15 @@
                 <h2 id="pickup-title" class="text-lg font-bold">Confirm pickup?</h2>
                 <p class="mt-3 break-words font-mono font-semibold">{{ $cucian->no_nota }}</p>
                 <p class="mt-1 break-words text-base font-semibold">{{ $cucian->nama_pelanggan }}</p>
-                <p class="mt-2 text-sm">Payment: <strong>Paid</strong></p>
+                <p class="mt-2 text-sm">
+                    Rack:
+                    @if ($activePlacement?->rak)
+                        <strong class="font-mono">{{ $activePlacement->rak->kode_rak }} &middot; {{ $activePlacement->rak->nama_rak }} ({{ number_format((float) $activePlacement->berat_kg, 2) }} kg)</strong>
+                    @else
+                        <strong>Not assigned</strong>
+                    @endif
+                </p>
+                <p class="mt-1 text-sm">Payment: <strong>Paid</strong></p>
                 <p id="pickup-description" class="mt-4 text-sm text-muted">
                     Confirm only after handing the laundry to this customer. This closes the receipt and releases its rack space.
                     You cannot undo pickup from this screen.

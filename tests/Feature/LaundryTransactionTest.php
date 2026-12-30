@@ -133,12 +133,31 @@ class LaundryTransactionTest extends TestCase
     public function test_pickup_review_identifies_customer_payment_and_consequence_without_mutation(): void
     {
         $cucian = $this->buatNota();
+        $rackId = DB::table('rak')->insertGetId([
+            'kode_rak' => 'RAK-PKP-02',
+            'nama_rak' => 'Pickup Shelf B',
+            'kapasitas_kg' => 20,
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('penempatan_rak')->insert([
+            'id_cucian' => $cucian->id_cucian,
+            'id_rak' => $rackId,
+            'dicatat_oleh' => $this->gudang->id,
+            'berat_kg' => 5.5,
+            'masuk_rak_pada' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $cucian->update(['status_cucian' => Cucian::STATUS_SIAP_DIAMBIL, 'status_bayar' => Cucian::BAYAR_LUNAS, 'jumlah_bayar' => 59000, 'dibayar_pada' => now()]);
 
         $this->get(route('laundries.show', $cucian))->assertOk()
             ->assertSee('Confirm pickup?')
             ->assertSee($cucian->no_nota)
             ->assertSee('Daniel')
+            ->assertSee('RAK-PKP-02')
+            ->assertSee('Pickup Shelf B (5.50 kg)')
             ->assertSee('Payment: <strong>Paid</strong>', false)
             ->assertSee('You cannot undo pickup from this screen.');
 
