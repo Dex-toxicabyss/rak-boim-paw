@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cucian;
-use App\Models\PenempatanRak;
-use App\Models\Rak;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -14,64 +14,84 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        [$startDate, $endDate] = $this->resolvePeriod($request);
+        [$startDate, $endDate, $paymentStatus, $search] = $this->resolveFilters($request);
 
-        $logs = PenempatanRak::with(['cucian', 'rak', 'pencatat'])
-            ->whereBetween('masuk_rak_pada', [$startDate, $endDate])
-            ->latest('masuk_rak_pada')
+        $baseQuery = $this->buildFilteredQuery($startDate, $endDate, $paymentStatus, $search);
+
+        $allMatching = (clone $baseQuery)->with('details')->get();
+        $summary = $this->computeSummary($allMatching);
+
+        $transactions = (clone $baseQuery)
+            ->with(['details.layanan', 'diterimaOleh', 'penempatanAktif.rak'])
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id_cucian')
             ->paginate(20)
             ->withQueryString();
 
-        $totalPlacements = PenempatanRak::whereBetween('masuk_rak_pada', [$startDate, $endDate])->count();
-        $totalWeightKg = PenempatanRak::whereBetween('masuk_rak_pada', [$startDate, $endDate])->sum('berat_kg');
-        $activeInRack = PenempatanRak::whereNull('keluar_rak_pada')->count();
-        $totalOrders = Cucian::whereNull('dihapus_pada')
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
-
-        $rackSummary = Rak::where('aktif', true)
-            ->withSum(['penempatanAktif as beban_aktif' => function ($q) {
-                $q->whereNull('keluar_rak_pada');
-            }], 'berat_kg')
-            ->orderBy('kode_rak')
-            ->get();
-
         return view('reports.index', compact(
-            'logs',
+            'transactions',
             'startDate',
             'endDate',
-            'totalPlacements',
-            'totalWeightKg',
-            'activeInRack',
-            'totalOrders',
-            'rackSummary'
+            'paymentStatus',
+            'search',
+            'summary'
         ));
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        [$startDate, $endDate] = $this->resolvePeriod($request);
+        [$startDate, $endDate, $paymentStatus, $search] = $this->resolveFilters($request);
 
-        $logs = PenempatanRak::with(['cucian', 'rak', 'pencatat'])
-            ->whereBetween('masuk_rak_pada', [$startDate, $endDate])
-            ->latest('masuk_rak_pada')
+        $transactions = $this->buildFilteredQuery($startDate, $endDate, $paymentStatus, $search)
+            ->with(['details.layanan', 'diterimaOleh'])
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id_cucian')
             ->get();
 
-        $filename = 'laporan-penempatan-rak-'.$startDate->format('Ymd').'-'.$endDate->format('Ymd').'.csv';
+        $filename = 'laporan-transaksi-penjualan-'.$startDate->format('Ymd').'-'.$endDate->format('Ymd').'.csv';
 
-        return response()->streamDownload(function () use ($logs) {
+        return response()->streamDownload(function () use ($transactions) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['Receipt', 'Customer', 'Rack', 'Weight (kg)', 'Recorded By', 'Entered At', 'Released At'], ',', '"', '');
+            fputcsv($handle, [
+                'Receipt',
+                'Tracking Code',
+                'Customer',
+                'Services',
+                'Transaction Date',
+                'Cashier',
+                'Laundry Status',
+                'Payment Status',
+                'Total (Rp)',
+            ], ',', '"', '');
 
-            foreach ($logs as $log) {
+            foreach ($transactions as $receipt) {
+                $services = $receipt->details->map(function ($detail): string {
+                    $name = $detail->layanan?->nama_layanan ?? "Service #{$detail->id_layanan}";
+                    $unit = $detail->layanan?->satuan ?? '';
+
+                    return trim($name.' ('.(float) $detail->jumlah.' '.$unit.')');
+                })->implode('; ');
+
+                $statusLabel = match ($receipt->status_cucian) {
+                    Cucian::STATUS_SIAP_DIAMBIL => 'Ready for Pickup',
+                    Cucian::STATUS_SUDAH_DIAMBIL => 'Picked Up',
+                    default => 'Processing',
+                };
+                $paymentLabel = $receipt->status_bayar === Cucian::BAYAR_LUNAS ? 'Paid' : 'Unpaid';
+                $total = $receipt->status_bayar === Cucian::BAYAR_LUNAS
+                    ? (float) $receipt->jumlah_bayar
+                    : $receipt->totalTagihan();
+
                 fputcsv($handle, [
-                    $this->csvText($log->cucian?->no_nota ?? '-'),
-                    $this->csvText($log->cucian?->nama_pelanggan ?? 'Unknown'),
-                    $this->csvText($log->rak?->kode_rak ?? '-'),
-                    number_format((float) $log->berat_kg, 2, '.', ''),
-                    $this->csvText($log->pencatat?->name ?? '-'),
-                    $log->masuk_rak_pada?->format('Y-m-d H:i') ?? '-',
-                    $log->keluar_rak_pada?->format('Y-m-d H:i') ?? 'Active',
+                    $this->csvText((string) $receipt->no_nota),
+                    $this->csvText((string) $receipt->kode_lacak),
+                    $this->csvText((string) $receipt->nama_pelanggan),
+                    $this->csvText($services !== '' ? $services : '-'),
+                    $receipt->tanggal_masuk?->format('Y-m-d H:i') ?? '-',
+                    $this->csvText((string) ($receipt->diterimaOleh?->name ?? '-')),
+                    $this->csvText($statusLabel),
+                    $this->csvText($paymentLabel),
+                    number_format($total, 2, '.', ''),
                 ], ',', '"', '');
             }
 
@@ -82,13 +102,15 @@ class ReportController extends Controller
     }
 
     /**
-     * @return array{0: Carbon, 1: Carbon}
+     * @return array{0: Carbon, 1: Carbon, 2: string, 3: string}
      */
-    private function resolvePeriod(Request $request): array
+    private function resolveFilters(Request $request): array
     {
         $validated = $request->validate([
             'start_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'string', 'date_format:Y-m-d'],
+            'payment_status' => ['nullable', 'string'],
+            'search' => ['nullable', 'string', 'max:100'],
         ], [
             'start_date.date_format' => 'Start date must be a valid date in YYYY-MM-DD format.',
             'end_date.date_format' => 'End date must be a valid date in YYYY-MM-DD format.',
@@ -108,7 +130,62 @@ class ReportController extends Controller
             ]);
         }
 
-        return [$startDate, $endDate];
+        $paymentStatus = in_array($validated['payment_status'] ?? 'all', ['all', Cucian::BAYAR_LUNAS, Cucian::BAYAR_BELUM_LUNAS], true)
+            ? ($validated['payment_status'] ?? 'all')
+            : 'all';
+
+        $search = trim($validated['search'] ?? '');
+
+        return [$startDate, $endDate, $paymentStatus, $search];
+    }
+
+    private function buildFilteredQuery(Carbon $startDate, Carbon $endDate, string $paymentStatus, string $search): Builder
+    {
+        return Cucian::aktif()
+            ->whereBetween('tanggal_masuk', [$startDate, $endDate])
+            ->when($paymentStatus !== 'all', fn (Builder $q) => $q->where('status_bayar', $paymentStatus))
+            ->when($search !== '', function (Builder $q) use ($search): void {
+                $q->where(function (Builder $sub) use ($search): void {
+                    $sub->whereLike('no_nota', "%{$search}%")
+                        ->orWhereLike('nama_pelanggan', "%{$search}%")
+                        ->orWhereLike('kode_lacak', "%{$search}%");
+                });
+            });
+    }
+
+    /**
+     * @param  Collection<int, Cucian>  $items
+     * @return array<string, int|float>
+     */
+    private function computeSummary($items): array
+    {
+        $paidCount = 0;
+        $unpaidCount = 0;
+        $paidRevenue = 0.0;
+        $unpaidAmount = 0.0;
+        $totalBilled = 0.0;
+
+        foreach ($items as $receipt) {
+            $bill = $receipt->totalTagihan();
+            $totalBilled += $bill;
+
+            if ($receipt->status_bayar === Cucian::BAYAR_LUNAS) {
+                $paidCount++;
+                $paidRevenue += (float) $receipt->jumlah_bayar;
+            } else {
+                $unpaidCount++;
+                $unpaidAmount += $bill;
+            }
+        }
+
+        return [
+            'total_transactions' => $items->count(),
+            'paid_count' => $paidCount,
+            'unpaid_count' => $unpaidCount,
+            'paid_revenue' => round($paidRevenue, 2),
+            'unpaid_amount' => round($unpaidAmount, 2),
+            'total_billed' => round($totalBilled, 2),
+        ];
     }
 
     private function csvText(string $value): string

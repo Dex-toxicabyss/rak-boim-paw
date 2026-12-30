@@ -8,6 +8,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class RackAndTrackingTest extends TestCase
@@ -50,10 +51,12 @@ class RackAndTrackingTest extends TestCase
             ->assertSee('RAK-06')
             ->assertDontSee('width: 0%', false);
 
-        $this->actingAs($gudang)->get(route('racks.index', ['q' => 'Express']))
+        $filtered = $this->actingAs($gudang)->get(route('racks.index', ['q' => 'Express']))
             ->assertOk()
-            ->assertSee('RAK-03')
-            ->assertDontSee('RAK-01');
+            ->assertSee('RAK-03');
+        $rackListHtml = Str::between($filtered->getContent(), 'aria-label="Rack Slots List"', '</section>');
+        $this->assertStringContainsString('RAK-03', $rackListHtml);
+        $this->assertStringNotContainsString('RAK-01', $rackListHtml);
 
         $this->actingAs($gudang)->post(route('racks.store'), [
             'kode_rak' => 'rak-07',

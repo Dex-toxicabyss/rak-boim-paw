@@ -16,11 +16,11 @@
                 </span>
                 <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">Edit Laundry Receipt</h1>
                 <p class="mt-1 text-xs text-muted">
-                    Services cannot be changed after the receipt is created.
+                    Laundry status is controlled strictly by Warehouse rack placement.
                     @if (auth()->user()->hasRole('kasir'))
-                        If the services are wrong, <a href="{{ route('laundries.show', $cucian) }}#request-deletion" class="underline underline-offset-4">request deletion from the receipt</a>.
+                        If services or quantities are wrong, <a href="{{ route('laundries.show', $cucian) }}#request-edit" class="underline underline-offset-4">request an edit appeal from the receipt</a>.
                     @else
-                        If the services are wrong, <a href="{{ route('deletions.index', ['tab' => 'direct', 'search' => $cucian->no_nota]) }}" class="underline underline-offset-4">review this receipt in Deletions</a> before creating a replacement.
+                        To review cashier correction appeals or archive an erroneous receipt, visit <a href="{{ route('edit-approvals.index') }}" class="underline underline-offset-4">Edit Approvals</a>.
                     @endif
                 </p>
             </div>
@@ -41,18 +41,16 @@
                 </div>
 
                 <div>
-                    <label for="status_cucian" class="mb-1.5 block text-xs font-semibold text-ink">
-                        Laundry Status
-                    </label>
-                    <select id="status_cucian" name="status_cucian"
-                        class="glass-input w-full cursor-pointer rounded-2xl px-4 py-2.5 text-sm font-medium">
-                        @foreach ($pilihanStatus as $nilai => $label)
-                            <option value="{{ $nilai }}"
-                                {{ old('status_cucian', $cucian->status_cucian) === $nilai ? 'selected' : '' }}>
-                                {{ $label }}
-                            </option>
-                        @endforeach
-                    </select>
+                    <span class="mb-1.5 block text-xs font-semibold text-ink">
+                        Laundry Status (Read-only)
+                    </span>
+                    <div class="liquid-inset flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-xs">
+                        <span class="inline-flex items-center gap-2 font-semibold text-ink">
+                            <span class="status-dot {{ $cucian->status_cucian === 'diproses' ? 'dot-warning' : 'dot-success' }}"></span>
+                            <span>{{ $daftarStatus[$cucian->status_cucian] ?? $cucian->status_cucian }}</span>
+                        </span>
+                        <span class="text-[11px] text-muted">Set to Ready for Pickup when Warehouse places it in a rack</span>
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-3 border-t border-ink/10 pt-5">

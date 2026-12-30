@@ -17,14 +17,12 @@ class StorageAndReportFeatureTest extends TestCase
     public function test_csv_export_neutralizes_formulas_and_preserves_normal_text_and_numbers(): void
     {
         $owner = User::factory()->create(['role' => 'pemilik', 'name' => '=1+1']);
-        $rack = $this->makeRack(['kode_rak' => '+SUM(1,2)']);
-        $receipt = $this->makeCucian($owner, ['no_nota' => '@SUM(1,2)']);
-        PenempatanRak::create([
-            'id_cucian' => $receipt->id_cucian,
-            'id_rak' => $rack->id_rak,
-            'dicatat_oleh' => $owner->id,
-            'berat_kg' => 2.5,
-            'masuk_rak_pada' => now(),
+        $receipt = $this->makeCucian($owner, [
+            'no_nota' => '@SUM(1,2)',
+            'kode_lacak' => '+TRK1',
+            'status_bayar' => Cucian::BAYAR_LUNAS,
+            'jumlah_bayar' => 25000,
+            'tanggal_masuk' => now(),
         ]);
 
         foreach (['=1+1', '+1+1', '-1+1', '@SUM(1,2)', '  =1+1', "\t=1+1", "\r=1+1", "\n=1+1", 'Dewi, "Laundry"', 'Éka'] as $name) {
@@ -38,8 +36,10 @@ class StorageAndReportFeatureTest extends TestCase
             fclose($stream);
 
             $expected = in_array($name, ['Dewi, "Laundry"', 'Éka'], true) ? $name : "'".$name;
-            $this->assertCount(7, $header);
-            $this->assertSame(["'@SUM(1,2)", $expected, "'+SUM(1,2)", '2.50', "'=1+1"], array_slice($row, 0, 5));
+            $this->assertCount(9, $header);
+            $this->assertSame(["'@SUM(1,2)", "'+TRK1", $expected], array_slice($row, 0, 3));
+            $this->assertSame("'=1+1", $row[5]);
+            $this->assertSame('25000.00', $row[8]);
         }
     }
 
@@ -63,7 +63,7 @@ class StorageAndReportFeatureTest extends TestCase
         $this->actingAs($owner)
             ->get(route('reports.index'))
             ->assertOk()
-            ->assertSee('Operational Reports')
+            ->assertSee('Sales Transaction History')
             ->assertSee('Export CSV');
 
         $response = $this->actingAs($owner)

@@ -10,7 +10,8 @@
             $capPct > 80 => 'bg-warning',
             default => 'bg-ink',
         };
-        $deleteReqUrl = match (true) {
+        $editApprovalUrl = match (true) {
+            \Illuminate\Support\Facades\Route::has('edit-approvals.index') => route('edit-approvals.index'),
             \Illuminate\Support\Facades\Route::has('persetujuan-hapus.index') => route('persetujuan-hapus.index'),
             \Illuminate\Support\Facades\Route::has('deletions.index') => route('deletions.index'),
             \Illuminate\Support\Facades\Route::has('delete-requests.index') => route('delete-requests.index'),
@@ -18,6 +19,8 @@
         };
         $boardCols = $boardColumns ?? [];
         $boardItemsCount = collect($boardCols)->sum(fn (array $col): int => $col['items']->count());
+        $activeChartPeriod = ($chartPeriod ?? 'week') === 'month' ? 'month' : 'week';
+        $salesChartData = $salesChart ?? ['week' => ['points' => [], 'total_paid_revenue' => 0, 'total_billed' => 0, 'total_transactions' => 0, 'paid_count' => 0], 'month' => ['points' => [], 'total_paid_revenue' => 0, 'total_billed' => 0, 'total_transactions' => 0, 'paid_count' => 0]];
     @endphp
 
     {{-- Row 1: 4 Separate Liquid Glass KPI Cards --}}
@@ -33,21 +36,21 @@
             >
                 {{ $kpis['total_active'] }}
             </p>
-            <span class="mt-2 text-xs text-muted">Currently on storage racks</span>
+            <span class="mt-2 text-xs text-muted">Processing &amp; ready receipts</span>
         </article>
 
         <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-5">
             <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
                 <span class="status-dot dot-warning"></span>
-                Unclaimed
+                Ready for Pickup
             </span>
             <p
                 class="mt-3 font-mono text-3xl font-bold tracking-tight text-ink"
-                data-countup="{{ $kpis['unclaimed'] }}"
+                data-countup="{{ $kpis['ready_pickup'] ?? $kpis['unclaimed'] }}"
             >
-                {{ $kpis['unclaimed'] }}
+                {{ $kpis['ready_pickup'] ?? $kpis['unclaimed'] }}
             </p>
-            <span class="mt-2 text-xs text-muted">Awaiting customer pickup</span>
+            <span class="mt-2 text-xs text-muted">Placed on rack, awaiting pickup</span>
         </article>
 
         <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 flex flex-col justify-between rounded-[24px] p-5">
@@ -67,21 +70,21 @@
         <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-3 flex flex-col justify-between rounded-[24px] p-5">
             <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
                 <span class="status-dot dot-danger"></span>
-                Pending Deletes
+                Pending Edits
             </span>
             <p
                 class="mt-3 font-mono text-3xl font-bold tracking-tight text-ink"
-                data-countup="{{ $kpis['pending_delete'] }}"
+                data-countup="{{ $kpis['pending_edit'] ?? $kpis['pending_delete'] }}"
             >
-                {{ $kpis['pending_delete'] }}
+                {{ $kpis['pending_edit'] ?? $kpis['pending_delete'] }}
             </p>
-            @if ($deleteReqUrl && $user->hasRole('pemilik', 'manajemen_gudang'))
-                <a href="{{ $deleteReqUrl }}" class="t-arrow-nudge mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline">
-                    <span>Cashier requests</span>
+            @if ($editApprovalUrl && $user->hasRole('pemilik', 'manajemen_gudang'))
+                <a href="{{ $editApprovalUrl }}" class="t-arrow-nudge mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ink hover:underline">
+                    <span>Cashier appeals</span>
                     <span class="t-arrow-icon" aria-hidden="true">&rarr;</span>
                 </a>
             @else
-                <span class="mt-2 text-xs text-muted">Cashier delete requests</span>
+                <span class="mt-2 text-xs text-muted">Cashier edit appeals</span>
             @endif
         </article>
     </section>
@@ -205,6 +208,149 @@
                 @endforeach
             </div>
         </div>
+    </section>
+
+    {{-- Row 2b: Sales Overview Chart (Weekly / Monthly) --}}
+    <section
+        class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-5"
+        aria-label="Sales Overview"
+        data-sales-chart
+        data-initial-period="{{ $activeChartPeriod }}"
+    >
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h2 class="text-base font-bold tracking-tight text-ink">Sales Overview</h2>
+                <p class="mt-0.5 text-xs text-muted">
+                    Paid revenue &amp; total billed sales transactions sorted by week or month.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                @foreach (['week', 'month'] as $periodKey)
+                    @php $summary = $salesChartData[$periodKey] ?? []; @endphp
+                    <div
+                        data-sales-summary="{{ $periodKey }}"
+                        class="{{ $activeChartPeriod === $periodKey ? 'flex' : 'hidden' }} flex-wrap items-center gap-2"
+                    >
+                        <span class="liquid-pill glass-pill inline-flex h-8 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-ink">
+                            Paid: Rp {{ number_format((float) ($summary['total_paid_revenue'] ?? 0), 0, ',', '.') }}
+                        </span>
+                        <span class="liquid-pill glass-pill inline-flex h-8 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-muted">
+                            {{ (int) ($summary['total_transactions'] ?? 0) }} tx
+                        </span>
+                    </div>
+                @endforeach
+
+                <div
+                    class="segmented-track"
+                    data-sales-switcher
+                    role="group"
+                    aria-label="Sort sales chart by week or month"
+                >
+                    <span class="segmented-indicator" aria-hidden="true"></span>
+                    <button
+                        type="button"
+                        data-period-target="week"
+                        aria-pressed="{{ $activeChartPeriod === 'week' ? 'true' : 'false' }}"
+                        class="segmented-btn cursor-pointer"
+                    >
+                        <span>Weekly</span>
+                    </button>
+                    <button
+                        type="button"
+                        data-period-target="month"
+                        aria-pressed="{{ $activeChartPeriod === 'month' ? 'true' : 'false' }}"
+                        class="segmented-btn cursor-pointer"
+                    >
+                        <span>Monthly</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        @foreach (['week' => 'Last 8 weeks', 'month' => 'Last 6 months'] as $periodKey => $periodCaption)
+            @php
+                $dataset = $salesChartData[$periodKey] ?? ['points' => [], 'total_transactions' => 0, 'total_billed' => 0, 'total_paid_revenue' => 0];
+                $points = $dataset['points'] ?? [];
+            @endphp
+            <div data-sales-panel="{{ $periodKey }}" class="{{ $activeChartPeriod === $periodKey ? '' : 'hidden' }}">
+                @if (($dataset['total_transactions'] ?? 0) === 0)
+                    <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
+                        <p class="text-sm font-semibold text-ink">No sales transactions recorded in the {{ strtolower($periodCaption) }}.</p>
+                        <p class="mt-1 text-xs text-muted">Create a laundry receipt to see revenue bars appear here.</p>
+                    </div>
+                @else
+                    <div class="liquid-inset rounded-2xl p-4">
+                        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                            <span class="font-mono font-semibold uppercase tracking-wider">{{ $periodCaption }}</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="h-2.5 w-2.5 rounded-sm bg-ink"></span>
+                                    <span>Paid Revenue</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="h-2.5 w-2.5 rounded-sm bg-ink/25"></span>
+                                    <span>Total Billed</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div
+                            class="grid items-end gap-2 sm:gap-3"
+                            style="grid-template-columns: repeat({{ max(1, count($points)) }}, minmax(0, 1fr));"
+                        >
+                            @foreach ($points as $point)
+                                @php
+                                    $paidPct = (int) ($point['paid_pct'] ?? 0);
+                                    $billedPct = (int) ($point['billed_pct'] ?? 0);
+                                    $tooltipText = sprintf(
+                                        '%s · %d tx · Paid Rp %s · Billed Rp %s',
+                                        $point['range_label'] ?? $point['label'],
+                                        (int) ($point['transactions'] ?? 0),
+                                        number_format((float) ($point['paid_revenue'] ?? 0), 0, ',', '.'),
+                                        number_format((float) ($point['total_billed'] ?? 0), 0, ',', '.')
+                                    );
+                                @endphp
+                                <div
+                                    class="group flex flex-col items-center gap-1.5"
+                                    title="{{ $tooltipText }}"
+                                    data-sales-bar-range="{{ $point['range_label'] ?? $point['label'] }}"
+                                    data-sales-bar-detail="{{ $tooltipText }}"
+                                >
+                                    <span class="hidden font-mono text-[10px] font-semibold text-ink sm:inline">
+                                        {{ (int) ($point['transactions'] ?? 0) > 0 ? (int) $point['transactions'].' tx' : '' }}
+                                    </span>
+                                    <div class="flex h-36 w-full max-w-[54px] items-end justify-center gap-1 rounded-xl bg-ink/[0.04] px-1 pt-2">
+                                        @if ($billedPct > 0)
+                                            <div
+                                                class="w-1/2 rounded-t-md bg-ink/25 transition-all duration-300 group-hover:bg-ink/40"
+                                                style="height: {{ $billedPct }}%"
+                                            ></div>
+                                        @endif
+                                        @if ($paidPct > 0)
+                                            <div
+                                                class="w-1/2 rounded-t-md bg-ink transition-all duration-300 group-hover:opacity-85"
+                                                style="height: {{ $paidPct }}%"
+                                            ></div>
+                                        @endif
+                                    </div>
+                                    <span class="truncate font-mono text-[10px] font-medium text-muted">
+                                        {{ $point['label'] }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-2.5 text-[11px] text-muted">
+                            <span data-sales-readout class="font-mono">Hover or tap any bar for exact figures.</span>
+                            <span class="font-mono font-semibold text-ink">
+                                Total Billed: Rp {{ number_format((float) ($dataset['total_billed'] ?? 0), 0, ',', '.') }}
+                            </span>
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endforeach
     </section>
 
     {{-- Row 3: Fluid Workspace — Segmented View Switcher (List | Board) + Cascade + Dark Hover Tooltip --}}

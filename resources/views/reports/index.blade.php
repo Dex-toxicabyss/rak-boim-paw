@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'Operational Reports - Rak Boim')
-@section('topbar_context', 'Operational Reports · Owner Period Summary')
+@section('title', 'Sales Transaction History — Rak Boim')
+@section('topbar_context', 'Reports · Sales Transaction History')
 
 @section('content')
     <div class="space-y-5">
-        {{-- Header & Period Filter --}}
+        {{-- Header & Filters --}}
         <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
             <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                 <div>
                     <span class="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
-                        Owner Analytics · Period Report
+                        Owner Reports · Transaction History
                     </span>
                     <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">
-                        Operational Reports
+                        Sales Transaction History
                     </h1>
                     <p class="mt-1 text-xs text-muted">
-                        Period-based summary of laundry placements, rack utilization, and movement logs.
+                        Complete list of customer laundry receipts within the selected date range. View weekly and monthly sales charts on the Dashboard.
                     </p>
                 </div>
 
@@ -45,11 +45,38 @@
                             class="glass-input rounded-full px-3.5 py-1.5 font-mono text-xs font-medium"
                         >
                     </div>
+                    <div>
+                        <label for="payment_status" class="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                            Payment
+                        </label>
+                        <select
+                            id="payment_status"
+                            name="payment_status"
+                            class="glass-input rounded-full px-3.5 py-1.5 text-xs font-medium"
+                        >
+                            <option value="all" @selected($paymentStatus === 'all')>All</option>
+                            <option value="lunas" @selected($paymentStatus === 'lunas')>Paid</option>
+                            <option value="belum_lunas" @selected($paymentStatus === 'belum_lunas')>Unpaid</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="search" class="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                            Search
+                        </label>
+                        <input
+                            type="search"
+                            id="search"
+                            name="search"
+                            value="{{ $search }}"
+                            placeholder="Receipt or customer..."
+                            class="glass-input w-44 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-muted"
+                        >
+                    </div>
                     <button type="submit" class="btn-obsidian px-4 py-2 text-xs font-semibold">
                         Apply Filter
                     </button>
                     <a
-                        href="{{ route('reports.export.csv', ['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]) }}"
+                        href="{{ route('reports.export.csv', array_filter(['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d'), 'payment_status' => $paymentStatus === 'all' ? null : $paymentStatus, 'search' => $search])) }}"
                         class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold"
                     >
                         Export CSV
@@ -59,8 +86,13 @@
 
             <div class="mt-3.5 flex flex-wrap items-center gap-2">
                 <span class="inline-flex h-7 items-center rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                    Period: {{ $startDate->format('d M Y') }} - {{ $endDate->format('d M Y') }}
+                    Period: {{ $startDate->format('d M Y') }} – {{ $endDate->format('d M Y') }}
                 </span>
+                @if ($paymentStatus !== 'all' || $search !== '')
+                    <a href="{{ route('reports.index', ['start_date' => $startDate->format('Y-m-d'), 'end_date' => $endDate->format('Y-m-d')]) }}" class="btn-glass liquid-pill h-7 px-3 text-[11px] font-semibold">
+                        Clear Filters
+                    </a>
+                @endif
             </div>
         </section>
 
@@ -69,180 +101,134 @@
         {{-- Summary Cards --}}
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 rounded-[24px] p-5">
-                <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Total Placements</p>
-                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">{{ number_format($totalPlacements) }}</p>
-                <p class="mt-1 text-[11px] text-muted">Placement entries recorded in this period.</p>
+                <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Total Transactions</p>
+                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">{{ number_format($summary['total_transactions']) }}</p>
+                <p class="mt-1 text-[11px] text-muted">Active receipts in selected period.</p>
             </article>
 
             <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 rounded-[24px] p-5">
-                <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Total Weight Placed</p>
-                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">{{ number_format((float) $totalWeightKg, 2) }} kg</p>
-                <p class="mt-1 text-[11px] text-muted">Combined verified weight entered into racks.</p>
+                <div class="flex items-center gap-2">
+                    <span class="status-dot dot-success"></span>
+                    <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Paid Revenue</p>
+                </div>
+                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">Rp {{ number_format((float) $summary['paid_revenue'], 0, ',', '.') }}</p>
+                <p class="mt-1 text-[11px] text-muted">{{ $summary['paid_count'] }} settled receipts.</p>
             </article>
 
             <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 rounded-[24px] p-5">
                 <div class="flex items-center gap-2">
-                    <span class="status-dot dot-success"></span>
-                    <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Active Items in Racks</p>
+                    <span class="status-dot dot-warning"></span>
+                    <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Unpaid Balance</p>
                 </div>
-                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">{{ number_format($activeInRack) }}</p>
-                <p class="mt-1 text-[11px] text-muted">Currently stored placements not yet released.</p>
+                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">Rp {{ number_format((float) $summary['unpaid_amount'], 0, ',', '.') }}</p>
+                <p class="mt-1 text-[11px] text-muted">{{ $summary['unpaid_count'] }} awaiting payment.</p>
             </article>
 
             <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 rounded-[24px] p-5">
-                <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Orders in Period</p>
-                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">{{ number_format($totalOrders) }}</p>
-                <p class="mt-1 text-[11px] text-muted">Active receipts created during this period.</p>
+                <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Total Billed</p>
+                <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">Rp {{ number_format((float) $summary['total_billed'], 0, ',', '.') }}</p>
+                <p class="mt-1 text-[11px] text-muted">Combined value of matching receipts.</p>
             </article>
         </div>
 
-        {{-- Rack Utilization Summary --}}
-        <section class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-5" aria-label="Rack Utilization Summary">
-            <div class="mb-4">
-                <h2 class="text-sm font-bold text-ink">Rack Utilization Summary</h2>
-                <p class="mt-0.5 text-xs text-muted">Current active load across every active warehouse rack.</p>
+        {{-- Transaction History Table --}}
+        <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Sales Transaction History Table">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-ink">Transaction History</h2>
+                    <p class="mt-0.5 text-xs text-muted">Every active laundry receipt filtered by transaction date (`tanggal_masuk`).</p>
+                </div>
+                <a href="{{ route('dashboard') }}" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
+                    View Charts on Dashboard &rarr;
+                </a>
             </div>
 
-            @if ($rackSummary->isEmpty())
-                <div class="liquid-inset rounded-2xl px-6 py-8 text-center text-xs text-muted">
-                    No active racks available for utilization summary.
+            @if ($transactions->isEmpty())
+                <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
+                    <p class="text-sm font-semibold text-ink">No sales transactions found for this filter.</p>
+                    <p class="mt-1 text-xs text-muted">Try expanding the date range or resetting the payment filter.</p>
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[720px] text-left text-xs">
+                    <table class="responsive-table w-full min-w-[920px] text-left text-xs">
                         <thead class="border-b border-ink/10 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                             <tr>
-                                <th class="pb-3 pr-4">Rack</th>
-                                <th class="pb-3 px-3">Label</th>
-                                <th class="pb-3 px-3">Active Load</th>
-                                <th class="pb-3 px-3">Capacity</th>
-                                <th class="pb-3 pl-3">Utilization</th>
+                                <th class="pb-3 pr-4">Receipt</th>
+                                <th class="pb-3 px-3">Customer</th>
+                                <th class="pb-3 px-3">Services</th>
+                                <th class="pb-3 px-3">Date</th>
+                                <th class="pb-3 px-3">Cashier</th>
+                                <th class="pb-3 px-3">Rack</th>
+                                <th class="pb-3 px-3">Laundry Status</th>
+                                <th class="pb-3 px-3">Payment</th>
+                                <th class="pb-3 pl-3 text-right">Total</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-ink/8">
-                            @foreach ($rackSummary as $rack)
+                            @foreach ($transactions as $receipt)
                                 @php
-                                    $loadKg = (float) ($rack->beban_aktif ?? 0);
-                                    $capKg = (float) $rack->kapasitas_kg;
-                                    $pct = $capKg > 0 ? (int) min(100, max(0, round(($loadKg / $capKg) * 100))) : 0;
-                                    $barColor = match (true) {
-                                        $pct >= 100 => 'bg-danger',
-                                        $pct > 80 => 'bg-warning',
-                                        default => 'bg-ink',
+                                    $isPaid = $receipt->status_bayar === 'lunas';
+                                    $activePlacement = $receipt->penempatanAktif->first();
+                                    $statusLabel = match ($receipt->status_cucian) {
+                                        'siap_diambil' => 'Ready for Pickup',
+                                        'sudah_diambil' => 'Picked Up',
+                                        default => 'Processing',
                                     };
-                                    $statusDot = match (true) {
-                                        $pct >= 100 => 'dot-danger',
-                                        $pct > 80 => 'dot-warning',
-                                        default => 'dot-success',
-                                    };
-                                    $statusLabel = match (true) {
-                                        $pct >= 100 => 'Full',
-                                        $pct > 80 => '>80% Load',
-                                        default => 'Available',
-                                    };
+                                    $servicesText = $receipt->details->map(fn ($d): string => trim(
+                                        ($d->layanan?->nama_layanan ?? "Service #{$d->id_layanan}").' ('.(float) $d->jumlah.' '.($d->layanan?->satuan ?? '').')'
+                                    ))->implode(', ');
+                                    $amount = $isPaid ? (float) $receipt->jumlah_bayar : $receipt->totalTagihan();
                                 @endphp
                                 <tr
                                     style="--stagger-index: {{ min($loop->index, 11) }};"
                                     class="cascade-item transition hover:bg-white/40"
                                 >
-                                    <td class="py-3 pr-4">
-                                        <span class="inline-flex items-center rounded-full border border-ink/8 bg-ink/[0.045] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
-                                            {{ $rack->kode_rak }}
-                                        </span>
+                                    <td data-label="Receipt" class="py-3 pr-4 whitespace-nowrap">
+                                        <a href="{{ route('laundries.show', $receipt) }}" class="font-mono text-xs font-bold text-ink underline underline-offset-4">
+                                            {{ $receipt->no_nota }}
+                                        </a>
+                                        <div class="mt-0.5 font-mono text-[10px] text-muted">{{ $receipt->kode_lacak }}</div>
                                     </td>
-                                    <td class="px-3 py-3 font-semibold text-ink">{{ $rack->nama_rak }}</td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
-                                        {{ number_format($loadKg, 1) }} kg
+                                    <td data-label="Customer" class="px-3 py-3 font-semibold text-ink">
+                                        {{ $receipt->nama_pelanggan }}
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-muted">
-                                        {{ number_format($capKg, 1) }} kg
+                                    <td data-label="Services" class="px-3 py-3 max-w-[220px] text-muted">
+                                        {{ $servicesText !== '' ? $servicesText : '-' }}
                                     </td>
-                                    <td class="py-3 pl-3">
-                                        <div class="flex items-center gap-3">
-                                            <div class="h-1.5 min-w-24 flex-1 overflow-hidden rounded-full bg-ink/10">
-                                                @if ($pct > 0)
-                                                    <div class="h-full rounded-full {{ $barColor }}" style="width: {{ $pct }}%"></div>
-                                                @endif
-                                            </div>
-                                            <span class="w-9 text-right font-mono text-[11px] font-semibold text-ink">{{ $pct }}%</span>
-                                            <span class="status-pill liquid-pill">
-                                                <span class="status-dot {{ $statusDot }}"></span>
-                                                <span>{{ $statusLabel }}</span>
-                                            </span>
-                                        </div>
+                                    <td data-label="Date" class="whitespace-nowrap px-3 py-3 font-mono text-muted">
+                                        {{ $receipt->tanggal_masuk?->format('d M Y H:i') ?? '-' }}
                                     </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </section>
-
-        {{-- Period Movement History --}}
-        <section class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5" aria-label="Period Movement History">
-            <div class="mb-4">
-                <h2 class="text-sm font-bold text-ink">Period Movement History</h2>
-                <p class="mt-0.5 text-xs text-muted">Placements entered within the selected date range.</p>
-            </div>
-
-            @if ($logs->isEmpty())
-                <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
-                    <p class="text-sm font-semibold text-ink">No placement records found for this period.</p>
-                    <p class="mt-1 text-xs text-muted">Try a wider date range to view earlier rack movements.</p>
-                </div>
-            @else
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[780px] text-left text-xs">
-                        <thead class="border-b border-ink/10 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
-                            <tr>
-                                <th class="pb-3 pr-4">Receipt</th>
-                                <th class="pb-3 px-3">Rack</th>
-                                <th class="pb-3 px-3">Weight</th>
-                                <th class="pb-3 px-3">Recorded By</th>
-                                <th class="pb-3 px-3">Entered At</th>
-                                <th class="pb-3 pl-3">Released At</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-ink/8">
-                            @foreach ($logs as $log)
-                                <tr
-                                    style="--stagger-index: {{ min($loop->index, 11) }};"
-                                    class="cascade-item transition hover:bg-white/40"
-                                >
-                                    <td class="py-3 pr-4">
-                                        <div class="font-mono text-xs font-semibold text-ink">
-                                            {{ $log->cucian?->no_nota ?? '-' }}
-                                        </div>
-                                        <div class="mt-0.5 text-[11px] text-muted">
-                                            {{ $log->cucian?->nama_pelanggan ?? 'Unknown' }}
-                                        </div>
+                                    <td data-label="Cashier" class="whitespace-nowrap px-3 py-3 text-muted">
+                                        {{ $receipt->diterimaOleh?->name ?? '-' }}
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3">
-                                        <span class="inline-flex items-center rounded-full border border-ink/8 bg-ink/[0.045] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
-                                            {{ $log->rak?->kode_rak ?? '-' }}
-                                        </span>
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
-                                        {{ number_format((float) $log->berat_kg, 2) }} kg
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3 text-muted">
-                                        {{ $log->pencatat?->name ?? '-' }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-muted">
-                                        {{ $log->masuk_rak_pada?->format('Y-m-d H:i') ?? '-' }}
-                                    </td>
-                                    <td class="whitespace-nowrap py-3 pl-3">
-                                        @if ($log->keluar_rak_pada === null)
-                                            <span class="status-pill liquid-pill">
-                                                <span class="status-dot dot-success"></span>
-                                                <span>Active</span>
-                                            </span>
+                                    <td data-label="Rack" class="whitespace-nowrap px-3 py-3">
+                                        @if ($activePlacement?->rak)
+                                            <a href="{{ route('racks.index', ['q' => $activePlacement->rak->kode_rak]) }}" class="inline-flex items-center rounded-full border border-ink/8 bg-ink/[0.045] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ink hover:bg-white/80">
+                                                {{ $activePlacement->rak->kode_rak }}
+                                            </a>
+                                        @elseif ($receipt->status_cucian === 'sudah_diambil')
+                                            <span class="text-muted">Released</span>
                                         @else
-                                            <span class="font-mono text-muted">
-                                                {{ $log->keluar_rak_pada->format('Y-m-d H:i') }}
-                                            </span>
+                                            <span class="text-muted">—</span>
                                         @endif
+                                    </td>
+                                    <td data-label="Laundry Status" class="whitespace-nowrap px-3 py-3">
+                                        <span class="status-pill liquid-pill">
+                                            <span class="status-dot {{ $receipt->status_cucian === 'diproses' ? 'dot-warning' : 'dot-success' }}"></span>
+                                            <span>{{ $statusLabel }}</span>
+                                        </span>
+                                    </td>
+                                    <td data-label="Payment" class="whitespace-nowrap px-3 py-3">
+                                        <span class="status-pill liquid-pill">
+                                            <span class="status-dot {{ $isPaid ? 'dot-success' : 'dot-warning' }}"></span>
+                                            <span>{{ $isPaid ? 'Paid' : 'Unpaid' }}</span>
+                                        </span>
+                                        @if ($isPaid && $receipt->dibayar_pada)
+                                            <div class="mt-0.5 font-mono text-[10px] text-muted">{{ $receipt->dibayar_pada->format('d M Y H:i') }}</div>
+                                        @endif
+                                    </td>
+                                    <td data-label="Total" class="whitespace-nowrap py-3 pl-3 text-right font-mono font-bold text-ink">
+                                        Rp {{ number_format($amount, 2, ',', '.') }}
                                     </td>
                                 </tr>
                             @endforeach
@@ -251,7 +237,7 @@
                 </div>
 
                 <div class="mt-4">
-                    {{ $logs->links() }}
+                    {{ $transactions->links() }}
                 </div>
             @endif
         </section>

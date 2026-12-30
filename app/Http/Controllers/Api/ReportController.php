@@ -4,9 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cucian;
-use App\Models\PenempatanRak;
-use App\Models\Rak;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -14,63 +13,89 @@ use Illuminate\Validation\ValidationException;
 class ReportController extends Controller
 {
     /**
-     * Kembalikan laporan penempatan rak, ringkasan periode, dan utilisasi rak dalam format JSON.
+     * Kembalikan riwayat transaksi penjualan (hanya history transaksi + ringkasan omzet) dalam format JSON.
      */
     public function index(Request $request): JsonResponse
     {
-        [$startDate, $endDate] = $this->resolvePeriod($request);
+        [$startDate, $endDate, $paymentStatus, $search] = $this->resolveFilters($request);
         $perPage = max(1, min(50, (int) $request->query('per_page', 20)));
 
-        $paginator = PenempatanRak::with(['cucian', 'rak', 'pencatat'])
-            ->whereBetween('masuk_rak_pada', [$startDate, $endDate])
-            ->latest('masuk_rak_pada')
+        $baseQuery = Cucian::aktif()
+            ->whereBetween('tanggal_masuk', [$startDate, $endDate])
+            ->when($paymentStatus !== 'all', fn (Builder $q) => $q->where('status_bayar', $paymentStatus))
+            ->when($search !== '', function (Builder $q) use ($search): void {
+                $q->where(function (Builder $sub) use ($search): void {
+                    $sub->whereLike('no_nota', "%{$search}%")
+                        ->orWhereLike('nama_pelanggan', "%{$search}%")
+                        ->orWhereLike('kode_lacak', "%{$search}%");
+                });
+            });
+
+        $allMatching = (clone $baseQuery)->with('details')->get();
+        $paidCount = 0;
+        $unpaidCount = 0;
+        $paidRevenue = 0.0;
+        $unpaidAmount = 0.0;
+        $totalBilled = 0.0;
+
+        foreach ($allMatching as $receipt) {
+            $bill = $receipt->totalTagihan();
+            $totalBilled += $bill;
+            if ($receipt->status_bayar === Cucian::BAYAR_LUNAS) {
+                $paidCount++;
+                $paidRevenue += (float) $receipt->jumlah_bayar;
+            } else {
+                $unpaidCount++;
+                $unpaidAmount += $bill;
+            }
+        }
+
+        $paginator = (clone $baseQuery)
+            ->with(['details.layanan', 'diterimaOleh', 'penempatanAktif.rak'])
+            ->orderByDesc('tanggal_masuk')
+            ->orderByDesc('id_cucian')
             ->paginate($perPage);
-
-        $totalPlacements = PenempatanRak::whereBetween('masuk_rak_pada', [$startDate, $endDate])->count();
-        $totalWeightKg = (float) PenempatanRak::whereBetween('masuk_rak_pada', [$startDate, $endDate])->sum('berat_kg');
-        $activeInRack = PenempatanRak::whereNull('keluar_rak_pada')->count();
-        $totalOrders = Cucian::whereNull('dihapus_pada')
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
-
-        $rackSummary = Rak::where('aktif', true)
-            ->withSum(['penempatanAktif as beban_aktif' => function ($q): void {
-                $q->whereNull('keluar_rak_pada');
-            }], 'berat_kg')
-            ->orderBy('kode_rak')
-            ->get()
-            ->map(fn (Rak $r): array => [
-                'id_rak' => (int) $r->id_rak,
-                'kode_rak' => (string) $r->kode_rak,
-                'nama_rak' => (string) $r->nama_rak,
-                'kapasitas_kg' => (float) $r->kapasitas_kg,
-                'beban_aktif_kg' => round((float) ($r->beban_aktif ?? 0), 2),
-            ])
-            ->values()
-            ->all();
 
         return response()->json([
             'period' => [
                 'start_date' => $startDate->toDateString(),
                 'end_date' => $endDate->toDateString(),
             ],
-            'summary' => [
-                'total_placements' => $totalPlacements,
-                'total_weight_kg' => round($totalWeightKg, 2),
-                'active_in_rack' => $activeInRack,
-                'total_orders' => $totalOrders,
+            'filters' => [
+                'payment_status' => $paymentStatus,
+                'search' => $search,
             ],
-            'rack_summary' => $rackSummary,
-            'logs' => $paginator->getCollection()->map(fn (PenempatanRak $log): array => [
-                'id_penempatan' => (int) $log->id_penempatan,
-                'no_nota' => $log->cucian?->no_nota,
-                'nama_pelanggan' => $log->cucian?->nama_pelanggan,
-                'kode_rak' => $log->rak?->kode_rak,
-                'berat_kg' => (float) $log->berat_kg,
-                'dicatat_oleh' => $log->pencatat?->name,
-                'masuk_rak_pada' => $log->masuk_rak_pada?->toISOString(),
-                'keluar_rak_pada' => $log->keluar_rak_pada?->toISOString(),
-            ])->values()->all(),
+            'summary' => [
+                'total_transactions' => $allMatching->count(),
+                'paid_count' => $paidCount,
+                'unpaid_count' => $unpaidCount,
+                'paid_revenue' => round($paidRevenue, 2),
+                'unpaid_amount' => round($unpaidAmount, 2),
+                'total_billed' => round($totalBilled, 2),
+            ],
+            'transactions' => $paginator->getCollection()->map(function (Cucian $receipt): array {
+                $activePlacement = $receipt->penempatanAktif->first();
+                $services = $receipt->details->map(fn ($d): string => trim(
+                    ($d->layanan?->nama_layanan ?? "Service #{$d->id_layanan}").' ('.(float) $d->jumlah.' '.($d->layanan?->satuan ?? '').')'
+                ))->values()->all();
+
+                return [
+                    'id_cucian' => (int) $receipt->id_cucian,
+                    'no_nota' => (string) $receipt->no_nota,
+                    'kode_lacak' => (string) $receipt->kode_lacak,
+                    'nama_pelanggan' => (string) $receipt->nama_pelanggan,
+                    'services' => $services,
+                    'status_cucian' => (string) $receipt->status_cucian,
+                    'status_bayar' => (string) $receipt->status_bayar,
+                    'total_tagihan' => $receipt->totalTagihan(),
+                    'jumlah_bayar' => (float) $receipt->jumlah_bayar,
+                    'cashier' => $receipt->diterimaOleh?->name,
+                    'kode_rak' => $activePlacement?->rak?->kode_rak,
+                    'tanggal_masuk' => $receipt->tanggal_masuk?->toISOString(),
+                    'dibayar_pada' => $receipt->dibayar_pada?->toISOString(),
+                    'waktu_diambil' => $receipt->waktu_diambil?->toISOString(),
+                ];
+            })->values()->all(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -81,13 +106,15 @@ class ReportController extends Controller
     }
 
     /**
-     * @return array{0: Carbon, 1: Carbon}
+     * @return array{0: Carbon, 1: Carbon, 2: string, 3: string}
      */
-    private function resolvePeriod(Request $request): array
+    private function resolveFilters(Request $request): array
     {
         $validated = $request->validate([
             'start_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'string', 'date_format:Y-m-d'],
+            'payment_status' => ['nullable', 'string'],
+            'search' => ['nullable', 'string', 'max:100'],
         ], [
             'start_date.date_format' => 'Start date must be a valid date in YYYY-MM-DD format.',
             'end_date.date_format' => 'End date must be a valid date in YYYY-MM-DD format.',
@@ -107,6 +134,12 @@ class ReportController extends Controller
             ]);
         }
 
-        return [$startDate, $endDate];
+        $paymentStatus = in_array($validated['payment_status'] ?? 'all', ['all', Cucian::BAYAR_LUNAS, Cucian::BAYAR_BELUM_LUNAS], true)
+            ? ($validated['payment_status'] ?? 'all')
+            : 'all';
+
+        $search = trim($validated['search'] ?? '');
+
+        return [$startDate, $endDate, $paymentStatus, $search];
     }
 }

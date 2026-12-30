@@ -14,7 +14,7 @@
                     </span>
                     <h1 class="mt-0.5 text-xl font-bold tracking-tight text-ink">Laundry Receipts</h1>
                     <p class="mt-1 text-xs text-muted">
-                        Search receipts by receipt number, customer name, or tracking code.
+                        Search receipts by receipt number, customer name, or tracking code. Each row shows live warehouse rack position.
                     </p>
                 </div>
 
@@ -74,11 +74,12 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table role="table" class="responsive-table w-full min-w-[760px] border-collapse text-left text-sm">
+                    <table role="table" class="responsive-table w-full min-w-[820px] border-collapse text-left text-sm">
                         <thead>
                             <tr class="border-b border-ink/10 text-[11px] font-semibold text-muted uppercase">
                                 <th class="px-3 py-3">Receipt</th>
                                 <th class="px-3 py-3">Customer</th>
+                                <th class="px-3 py-3">Rack</th>
                                 <th class="px-3 py-3">Received</th>
                                 <th class="px-3 py-3 text-right">Total</th>
                                 <th class="px-3 py-3">Payment</th>
@@ -91,6 +92,8 @@
                                 @php
                                     $lunas = $cucian->status_bayar === 'lunas';
                                     $diproses = $cucian->status_cucian === 'diproses';
+                                    $activePlacement = $cucian->penempatanAktif->first();
+                                    $canManageRacks = auth()->user()->hasRole('pemilik', 'manajemen_gudang');
                                 @endphp
                                 <tr class="transition hover:bg-white/60">
                                     <td data-label="Receipt" class="px-3 py-3.5">
@@ -101,6 +104,26 @@
                                     </td>
                                     <td data-label="Customer" class="px-3 py-3.5 font-semibold text-ink">
                                         {{ $cucian->nama_pelanggan }}
+                                    </td>
+                                    <td data-label="Rack" class="whitespace-nowrap px-3 py-3.5">
+                                        @if ($activePlacement?->rak)
+                                            @if ($canManageRacks)
+                                                <a href="{{ route('racks.index', ['q' => $activePlacement->rak->kode_rak]) }}"
+                                                    class="liquid-pill glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink hover:bg-white/80">
+                                                    <span>{{ $activePlacement->rak->kode_rak }}</span>
+                                                    <span class="font-normal text-muted">&middot; {{ number_format((float) $activePlacement->berat_kg, 1) }} kg</span>
+                                                </a>
+                                            @else
+                                                <span class="liquid-pill glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold text-ink">
+                                                    <span>{{ $activePlacement->rak->kode_rak }}</span>
+                                                    <span class="font-normal text-muted">&middot; {{ number_format((float) $activePlacement->berat_kg, 1) }} kg</span>
+                                                </span>
+                                            @endif
+                                        @elseif ($cucian->status_cucian === 'sudah_diambil')
+                                            <span class="font-mono text-[11px] text-muted">Released</span>
+                                        @else
+                                            <span class="font-mono text-[11px] text-muted">Not on Rack</span>
+                                        @endif
                                     </td>
                                     <td data-label="Received" class="px-3 py-3.5 text-muted">
                                         {{ $cucian->tanggal_masuk?->format('d M Y H:i') }}

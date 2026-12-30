@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DetailCucian;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -20,21 +22,28 @@ class DashboardController extends Controller
         /** @var User $user */
         $user = $request->user();
         $search = trim((is_string($request->query('q')) ? $request->query('q') : ''));
+        $rawPeriod = $request->query('period', 'week');
+        $chartPeriod = is_string($rawPeriod) && $rawPeriod === 'month' ? 'month' : 'week';
 
         $laundryStats = $this->resolveLaundryStats($search);
         $rackSummary = $this->resolveRacksAndCapacity();
-        $pendingDeletes = $this->resolvePendingDeletes();
+        $pendingEdits = $this->resolvePendingDeletes();
+        $salesChart = $this->resolveSalesChart();
 
         $kpis = [
             'total_active' => $laundryStats['total_active'],
+            'ready_pickup' => $laundryStats['ready_pickup'],
             'unclaimed' => $laundryStats['unclaimed'],
             'claimed' => $laundryStats['claimed'],
-            'pending_delete' => $pendingDeletes,
+            'pending_delete' => $pendingEdits,
+            'pending_edit' => $pendingEdits,
         ];
 
         return view('dashboard', [
             'user' => $user,
             'search' => $search,
+            'chartPeriod' => $chartPeriod,
+            'salesChart' => $salesChart,
             'kpis' => $kpis,
             'warehouseCapacity' => $rackSummary['capacity'],
             'racks' => $rackSummary['racks'],
@@ -45,7 +54,8 @@ class DashboardController extends Controller
             'sidebarPantauan' => [
                 'ready_pickup' => $laundryStats['ready_pickup'],
                 'high_load_racks' => $rackSummary['high_load_racks'],
-                'pending_delete' => $pendingDeletes,
+                'pending_delete' => $pendingEdits,
+                'pending_edit' => $pendingEdits,
             ],
             'quickActions' => $this->buildQuickActions($user),
             'roleHeadline' => $this->resolveRoleHeadline($user),
@@ -401,10 +411,9 @@ class DashboardController extends Controller
                 : 'TRK-'.str_pad((string) ($rowId ?? 0), 4, '0', STR_PAD_LEFT);
 
             $detailInfo = $rowId !== null ? ($detailSummaries[$rowId] ?? null) : null;
-            $weightVal = $detailInfo !== null
-                ? (float) $detailInfo['total_qty']
-                : (float) ($row->joined_placement_weight ?? ($row->berat_kg ?? ($row->total_berat_kg ?? 0)));
-            $unitLabel = $detailInfo['unit_label'] ?? 'Kg';
+            $weightLabel = $detailInfo !== null
+                ? $detailInfo['weight_label']
+                : number_format((float) ($row->joined_placement_weight ?? ($row->berat_kg ?? ($row->total_berat_kg ?? 0))), 2).' Kg';
 
             $rawStatus = $statusCol !== null ? (string) ($row->{$statusCol} ?? 'diproses') : 'diproses';
             $statusMeta = $this->mapStatusMeta($rawStatus);
@@ -428,7 +437,7 @@ class DashboardController extends Controller
                 'customer_name' => $customerCol !== null ? (string) ($row->{$customerCol} ?? 'Customer') : 'Customer',
                 'tracking_code' => $trackingCode,
                 'service_name' => $detailInfo['service_name'] ?? 'Laundry Service',
-                'weight_label' => number_format($weightVal, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel,
+                'weight_label' => $weightLabel,
                 'rack_code' => (string) ($row->joined_rack_code ?? '-'),
                 'payment_label' => $this->mapPaymentLabel($rawPayment !== null ? (string) $rawPayment : null),
                 'status_group' => $statusMeta['group'],
@@ -519,19 +528,27 @@ class DashboardController extends Controller
             $primaryName = (string) ($first->service_name ?? 'Laundry Service');
             $extraCount = $group->count() - 1;
             $label = $extraCount > 0 ? $primaryName.' (+'.$extraCount.')' : $primaryName;
-            $rawUnit = strtoupper((string) ($first->service_unit ?? 'Kg'));
-            $unitLabel = match ($rawUnit) {
-                'PCS', 'SATUAN' => 'Pcs',
-                'M', 'METER' => 'm',
-                'TRIP' => 'Trip',
-                default => 'Kg',
-            };
-            $totalQty = (float) $group->sum(fn (object $item): float => (float) ($item->qty_value ?? 0));
+
+            $totalsByUnit = [];
+            foreach ($group as $item) {
+                $rawUnit = strtoupper((string) ($item->service_unit ?? 'Kg'));
+                $unitLabel = match ($rawUnit) {
+                    'PCS', 'SATUAN' => 'Pcs',
+                    'M', 'METER' => 'm',
+                    'TRIP' => 'Trip',
+                    default => 'Kg',
+                };
+                $totalsByUnit[$unitLabel] = ($totalsByUnit[$unitLabel] ?? 0.0) + (float) ($item->qty_value ?? 0);
+            }
+
+            $parts = [];
+            foreach ($totalsByUnit as $unitLabel => $qty) {
+                $parts[] = number_format($qty, $unitLabel === 'Pcs' ? 0 : 2).' '.$unitLabel;
+            }
 
             $summaries[$parentId] = [
                 'service_name' => $label,
-                'unit_label' => $unitLabel,
-                'total_qty' => $totalQty,
+                'weight_label' => $parts !== [] ? implode(' · ', $parts) : '0.00 Kg',
             ];
         }
 
@@ -737,7 +754,10 @@ class DashboardController extends Controller
             ? 'beban_saat_ini_kg'
             : (Schema::hasColumn('rak', 'current_load_kg') ? 'current_load_kg' : null);
 
-        $allRacks = DB::table('rak')->orderBy($codeCol)->get();
+        $allRacks = DB::table('rak')
+            ->when(Schema::hasColumn('rak', 'aktif'), fn ($q) => $q->where('aktif', true))
+            ->orderBy($codeCol)
+            ->get();
 
         $activeLoadsByRack = [];
         if (Schema::hasTable('penempatan_rak')) {
@@ -854,9 +874,9 @@ class DashboardController extends Controller
         ];
 
         if ($user->hasRole(User::ROLE_PEMILIK, User::ROLE_MANAJEMEN_GUDANG)) {
-            $approvalUrl = $firstUrl(['persetujuan-hapus.index', 'deletions.index', 'delete-requests.index']);
+            $approvalUrl = $firstUrl(['edit-approvals.index', 'persetujuan-hapus.index', 'deletions.index', 'delete-requests.index']);
             $actions[] = [
-                'label' => 'Delete Approvals',
+                'label' => 'Edit Approvals',
                 'url' => $approvalUrl,
                 'variant' => 'secondary',
                 'enabled' => $approvalUrl !== '#',
@@ -877,6 +897,177 @@ class DashboardController extends Controller
     }
 
     /**
+     * Bangun dataset grafik penjualan mingguan (8 minggu) dan bulanan (6 bulan) secara defensif.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function resolveSalesChart(): array
+    {
+        $now = now();
+        $weekBuckets = [];
+        for ($i = 7; $i >= 0; $i--) {
+            $start = $now->copy()->startOfWeek()->subWeeks($i);
+            $end = $start->copy()->endOfWeek();
+            $key = $start->format('Y-m-d');
+            $weekBuckets[$key] = [
+                'key' => $key,
+                'label' => $start->format('d M'),
+                'range_label' => $start->format('d M').' – '.$end->format('d M'),
+                'start' => $start,
+                'end' => $end,
+                'paid_revenue' => 0.0,
+                'total_billed' => 0.0,
+                'transactions' => 0,
+                'paid_count' => 0,
+            ];
+        }
+
+        $monthBuckets = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $start = $now->copy()->startOfMonth()->subMonths($i);
+            $end = $start->copy()->endOfMonth();
+            $key = $start->format('Y-m');
+            $monthBuckets[$key] = [
+                'key' => $key,
+                'label' => $start->format('M y'),
+                'range_label' => $start->format('F Y'),
+                'start' => $start,
+                'end' => $end,
+                'paid_revenue' => 0.0,
+                'total_billed' => 0.0,
+                'transactions' => 0,
+                'paid_count' => 0,
+            ];
+        }
+
+        if (Schema::hasTable('cucian')) {
+            $pkCol = Schema::hasColumn('cucian', 'id_cucian') ? 'id_cucian' : 'id';
+            $dateCol = Schema::hasColumn('cucian', 'tanggal_masuk')
+                ? 'tanggal_masuk'
+                : (Schema::hasColumn('cucian', 'created_at') ? 'created_at' : null);
+            $hasPaidAmount = Schema::hasColumn('cucian', 'jumlah_bayar');
+            $hasPaymentStatus = Schema::hasColumn('cucian', 'status_bayar');
+
+            if ($dateCol !== null) {
+                $earliest = min(
+                    reset($weekBuckets)['start'],
+                    reset($monthBuckets)['start']
+                );
+
+                $rows = DB::table('cucian')
+                    ->when(Schema::hasColumn('cucian', 'dihapus_pada'), fn ($q) => $q->whereNull('dihapus_pada'))
+                    ->where($dateCol, '>=', $earliest)
+                    ->where($dateCol, '<=', $now->copy()->endOfDay())
+                    ->select(array_values(array_filter([
+                        $pkCol.' as pk',
+                        $dateCol.' as tx_date',
+                        $hasPaymentStatus ? 'status_bayar' : null,
+                        $hasPaidAmount ? 'jumlah_bayar' : null,
+                    ])))
+                    ->get();
+
+                $billedByReceipt = [];
+                if (
+                    $rows->isNotEmpty()
+                    && Schema::hasTable('detail_cucian')
+                    && Schema::hasColumn('detail_cucian', 'tarif_saat_transaksi')
+                ) {
+                    $dcFk = Schema::hasColumn('detail_cucian', 'id_cucian') ? 'id_cucian' : 'cucian_id';
+                    $qtyCol = Schema::hasColumn('detail_cucian', 'jumlah') ? 'jumlah' : 'jumlah_layanan';
+                    $ids = $rows->pluck('pk')->all();
+                    foreach (DB::table('detail_cucian')->whereIn($dcFk, $ids)->get() as $d) {
+                        $rid = $d->{$dcFk};
+                        $billedByReceipt[$rid] = ($billedByReceipt[$rid] ?? 0.0)
+                            + DetailCucian::calculateSubtotal($d->{$qtyCol} ?? 0, $d->tarif_saat_transaksi ?? 0);
+                    }
+                }
+
+                foreach ($rows as $row) {
+                    if (empty($row->tx_date)) {
+                        continue;
+                    }
+                    $txDate = Carbon::parse($row->tx_date);
+                    $isPaid = $hasPaymentStatus && in_array(strtolower(trim((string) $row->status_bayar)), ['lunas', 'paid'], true);
+                    $billed = round((float) ($billedByReceipt[$row->pk] ?? ($hasPaidAmount ? $row->jumlah_bayar : 0)), 2);
+                    $paid = $isPaid ? round((float) ($hasPaidAmount ? ($row->jumlah_bayar ?? $billed) : $billed), 2) : 0.0;
+
+                    $wKey = $txDate->copy()->startOfWeek()->format('Y-m-d');
+                    if (isset($weekBuckets[$wKey])) {
+                        $weekBuckets[$wKey]['transactions']++;
+                        $weekBuckets[$wKey]['total_billed'] += $billed;
+                        if ($isPaid) {
+                            $weekBuckets[$wKey]['paid_count']++;
+                            $weekBuckets[$wKey]['paid_revenue'] += $paid;
+                        }
+                    }
+
+                    $mKey = $txDate->format('Y-m');
+                    if (isset($monthBuckets[$mKey])) {
+                        $monthBuckets[$mKey]['transactions']++;
+                        $monthBuckets[$mKey]['total_billed'] += $billed;
+                        if ($isPaid) {
+                            $monthBuckets[$mKey]['paid_count']++;
+                            $monthBuckets[$mKey]['paid_revenue'] += $paid;
+                        }
+                    }
+                }
+            }
+        }
+
+        $finalize = function (array $buckets): array {
+            $points = [];
+            $maxRevenue = 0.0;
+            $maxTransactions = 0;
+            $totalPaid = 0.0;
+            $totalBilled = 0.0;
+            $totalTx = 0;
+            $paidCount = 0;
+
+            foreach ($buckets as $b) {
+                $paid = round($b['paid_revenue'], 2);
+                $billed = round($b['total_billed'], 2);
+                $maxRevenue = max($maxRevenue, $paid, $billed);
+                $maxTransactions = max($maxTransactions, $b['transactions']);
+                $totalPaid += $paid;
+                $totalBilled += $billed;
+                $totalTx += $b['transactions'];
+                $paidCount += $b['paid_count'];
+            }
+
+            foreach ($buckets as $b) {
+                $paid = round($b['paid_revenue'], 2);
+                $billed = round($b['total_billed'], 2);
+                $points[] = [
+                    'key' => $b['key'],
+                    'label' => $b['label'],
+                    'range_label' => $b['range_label'],
+                    'paid_revenue' => $paid,
+                    'total_billed' => $billed,
+                    'transactions' => $b['transactions'],
+                    'paid_count' => $b['paid_count'],
+                    'paid_pct' => $maxRevenue > 0 && $paid > 0 ? max(6, (int) round(($paid / $maxRevenue) * 100)) : 0,
+                    'billed_pct' => $maxRevenue > 0 && $billed > 0 ? max(6, (int) round(($billed / $maxRevenue) * 100)) : 0,
+                ];
+            }
+
+            return [
+                'points' => $points,
+                'max_revenue' => round($maxRevenue, 2),
+                'max_transactions' => $maxTransactions,
+                'total_paid_revenue' => round($totalPaid, 2),
+                'total_billed' => round($totalBilled, 2),
+                'total_transactions' => $totalTx,
+                'paid_count' => $paidCount,
+            ];
+        };
+
+        return [
+            'week' => $finalize($weekBuckets),
+            'month' => $finalize($monthBuckets),
+        ];
+    }
+
+    /**
      * Subjudul konteks peran pada Dashboard Bento Grid.
      */
     private function resolveRoleHeadline(User $user): array
@@ -885,17 +1076,17 @@ class DashboardController extends Controller
             User::ROLE_PEMILIK => [
                 'eyebrow' => 'Warehouse Overview · Owner',
                 'title' => 'Rak Boim Dashboard',
-                'description' => 'Monitor 6 rack loads, unclaimed laundry, pending delete approvals, and staff accounts.',
+                'description' => 'Monitor rack loads, sales trends, ready pickups, pending edit appeals, and staff accounts.',
             ],
             User::ROLE_MANAJEMEN_GUDANG => [
                 'eyebrow' => 'Warehouse Overview · Manager',
                 'title' => 'Warehouse Operations Control',
-                'description' => 'Manage rack slot capacities, transfer items between racks, and verify Cashier delete requests.',
+                'description' => 'Manage rack capacities, place laundry into racks for pickup, and verify Cashier edit appeals.',
             ],
             default => [
                 'eyebrow' => 'Warehouse Overview · Cashier',
                 'title' => 'Cashier Operations Desk',
-                'description' => 'Log incoming laundry into available racks, update pickup status, and monitor receipt tracking codes.',
+                'description' => 'Log incoming laundry, collect payments, verify ready pickups, and submit receipt edit appeals.',
             ],
         };
     }

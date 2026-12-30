@@ -32,7 +32,20 @@ class StorageLogController extends Controller
         }
 
         $logs = $query->paginate(15)->withQueryString();
-        $racks = Rak::orderBy('kode_rak')->get();
+        $activeLoads = PenempatanRak::query()
+            ->selectRaw('id_rak, SUM(berat_kg) as total_load')
+            ->whereNull('keluar_rak_pada')
+            ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
+            ->groupBy('id_rak')
+            ->pluck('total_load', 'id_rak');
+
+        $racks = Rak::orderBy('kode_rak')->get()->map(function (Rak $rack) use ($activeLoads): Rak {
+            $load = (float) ($activeLoads[$rack->id_rak] ?? 0);
+            $rack->setAttribute('beban_aktif', round($load, 2));
+            $rack->setAttribute('sisa_kapasitas_kg', max(0.0, round((float) $rack->kapasitas_kg - $load, 2)));
+
+            return $rack;
+        });
         $activeRacks = $racks->where('aktif', true)->values();
         $cucians = Cucian::query()
             ->whereNull('dihapus_pada')
@@ -122,6 +135,7 @@ class StorageLogController extends Controller
             $bebanAktif = (float) PenempatanRak::query()
                 ->where('id_rak', $rak->id_rak)
                 ->whereNull('keluar_rak_pada')
+                ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
                 ->sum('berat_kg');
 
             if (round($bebanAktif + $beratKg, 2) > round((float) $rak->kapasitas_kg, 2)) {
@@ -143,8 +157,7 @@ class StorageLogController extends Controller
             $cucian->update(['status_cucian' => Cucian::STATUS_SIAP_DIAMBIL]);
         });
 
-        return redirect()->route('storages.index')
-            ->with('success', 'Laundry successfully placed into the rack.');
+        return $this->redirectAfterMutation($request, (int) $validated['id_cucian'], 'Laundry successfully placed into the rack.');
     }
 
     public function move(Request $request, PenempatanRak $penempatan)
@@ -208,6 +221,7 @@ class StorageLogController extends Controller
             $bebanAktif = (float) PenempatanRak::query()
                 ->where('id_rak', $rakTujuan->id_rak)
                 ->whereNull('keluar_rak_pada')
+                ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
                 ->sum('berat_kg');
 
             if (round($bebanAktif + (float) $current->berat_kg, 2) > round((float) $rakTujuan->kapasitas_kg, 2)) {
@@ -233,7 +247,15 @@ class StorageLogController extends Controller
             return $rakTujuan;
         });
 
-        return redirect()->route('storages.index')
-            ->with('success', "Laundry successfully moved to {$rakTujuan->kode_rak}.");
+        return $this->redirectAfterMutation($request, (int) $penempatan->id_cucian, "Laundry successfully moved to {$rakTujuan->kode_rak}.");
+    }
+
+    private function redirectAfterMutation(Request $request, int $cucianId, string $message)
+    {
+        return match ($request->input('redirect_to')) {
+            'racks' => redirect()->route('racks.index')->with('success', $message),
+            'receipt' => redirect()->route('laundries.show', $cucianId)->with('success', $message),
+            default => redirect()->route('storages.index')->with('success', $message),
+        };
     }
 }

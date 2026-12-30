@@ -120,26 +120,26 @@ class LaundryTransactionTest extends TestCase
         $cucian = $this->buatNota();
 
         $this->get(route('laundries.edit', $cucian))->assertOk()
-            ->assertSee('request deletion from the receipt')
-            ->assertDontSee('review this receipt in Deletions');
+            ->assertSee('request an edit appeal from the receipt')
+            ->assertDontSee('visit <a href="'.route('edit-approvals.index'), false);
 
         $owner = User::factory()->create(['role' => User::ROLE_PEMILIK]);
         $this->actingAs($owner)->get(route('laundries.edit', $cucian))->assertOk()
-            ->assertSee('review this receipt in Deletions')
-            ->assertSee(route('deletions.index', ['tab' => 'direct', 'search' => $cucian->no_nota]))
-            ->assertDontSee('request deletion from the receipt');
+            ->assertSee('Edit Approvals')
+            ->assertSee(route('edit-approvals.index'))
+            ->assertDontSee('request an edit appeal from the receipt');
     }
 
     public function test_pickup_review_identifies_customer_payment_and_consequence_without_mutation(): void
     {
         $cucian = $this->buatNota();
-        $cucian->update(['status_cucian' => Cucian::STATUS_SIAP_DIAMBIL]);
+        $cucian->update(['status_cucian' => Cucian::STATUS_SIAP_DIAMBIL, 'status_bayar' => Cucian::BAYAR_LUNAS, 'jumlah_bayar' => 59000, 'dibayar_pada' => now()]);
 
         $this->get(route('laundries.show', $cucian))->assertOk()
             ->assertSee('Confirm pickup?')
             ->assertSee($cucian->no_nota)
             ->assertSee('Daniel')
-            ->assertSee('Unpaid — payment is still due')
+            ->assertSee('Payment: <strong>Paid</strong>', false)
             ->assertSee('You cannot undo pickup from this screen.');
 
         $this->assertSame(Cucian::STATUS_SIAP_DIAMBIL, $cucian->fresh()->status_cucian);
@@ -150,7 +150,13 @@ class LaundryTransactionTest extends TestCase
     {
         $cucian = $this->buatNota();
 
-        // Uang kurang dari total ditolak.
+        // Uang kurang dari total ditolak & tombol Record Payment awalnya disabled.
+        $this->get(route('laundries.show', $cucian))
+            ->assertOk()
+            ->assertSee('data-payment-submit', false)
+            ->assertSee('disabled', false)
+            ->assertSee('Verify Pickup');
+
         $this->patch(route('laundries.pay', $cucian), ['uang_diterima' => 50000])
             ->assertSessionHasErrors('uang_diterima');
 
@@ -158,39 +164,67 @@ class LaundryTransactionTest extends TestCase
         $this->patch(route('laundries.pay', $cucian), ['uang_diterima' => 60000]);
         $this->assertSame(Cucian::BAYAR_LUNAS, $cucian->fresh()->status_bayar);
 
-        // Belum siap diambil: pickup ditolak.
-        $this->patch(route('laundries.pickup', $cucian));
+        // Belum siap diambil (belum ditempatkan Gudang di rak): pickup ditolak.
+        $this->patch(route('laundries.pickup', $cucian))
+            ->assertSessionHas('error');
         $this->assertSame(Cucian::STATUS_DIPROSES, $cucian->fresh()->status_cucian);
 
-        // Ubah status menjadi siap diambil, lalu pickup berhasil.
+        // Upaya manual mengubah status lewat Edit Nota ditolak agar flow Gudang tidak di-bypass.
         $this->put(route('laundries.update', $cucian), [
             'nama_pelanggan' => 'Daniel',
             'status_cucian' => Cucian::STATUS_SIAP_DIAMBIL,
+        ])->assertSessionHasErrors('status_cucian');
+        $this->assertSame(Cucian::STATUS_DIPROSES, $cucian->fresh()->status_cucian);
+
+        // Gudang menempatkan cucian di rak -> status otomatis menjadi siap_diambil.
+        $rackId = DB::table('rak')->insertGetId([
+            'kode_rak' => 'RAK-TEST-01',
+            'nama_rak' => 'Test Rack',
+            'kapasitas_kg' => 20,
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
-        $this->patch(route('laundries.pickup', $cucian));
+        $this->actingAs($this->gudang)->post(route('storages.store'), [
+            'id_cucian' => $cucian->id_cucian,
+            'id_rak' => $rackId,
+            'berat_kg' => 3.0,
+        ])->assertRedirect(route('storages.index'));
+        $this->assertSame(Cucian::STATUS_SIAP_DIAMBIL, $cucian->fresh()->status_cucian);
+
+        // Kasir baru dapat ACC pickup setelah Ready for Pickup & Paid.
+        $this->actingAs($this->kasir)->patch(route('laundries.pickup', $cucian))
+            ->assertRedirect(route('laundries.show', $cucian));
 
         $cucian->refresh();
         $this->assertSame(Cucian::STATUS_SUDAH_DIAMBIL, $cucian->status_cucian);
         $this->assertNotNull($cucian->waktu_diambil);
     }
 
-    public function test_only_kasir_can_request_deletion_and_duplicates_are_blocked(): void
+    public function test_only_kasir_can_request_edit_appeal_and_duplicates_are_blocked(): void
     {
         $cucian = $this->buatNota();
-        $alasan = ['alasan_pengajuan' => 'Customer cancelled the order at the counter.'];
+        $payload = [
+            'nama_pelanggan_baru' => 'Daniel Updated',
+            'jumlah' => [$this->idCuciSetrika => 4, $this->idBedcover => 1],
+            'alasan_pengajuan' => 'Customer corrected weight and name at counter.',
+        ];
 
-        $this->post(route('laundries.request-delete', $cucian), $alasan);
-        $this->post(route('laundries.request-delete', $cucian), $alasan);
+        $this->post(route('laundries.request-edit', $cucian), $payload)
+            ->assertRedirect(route('laundries.show', $cucian));
+        $this->post(route('laundries.request-edit', $cucian), $payload)
+            ->assertSessionHas('error');
 
         $this->assertDatabaseCount('permintaan_hapus', 1);
         $this->assertDatabaseHas('permintaan_hapus', [
             'id_cucian' => $cucian->id_cucian,
+            'nama_pelanggan_baru' => 'Daniel Updated',
             'status_verifikasi' => 'menunggu',
         ]);
         $this->assertNull($cucian->fresh()->dihapus_pada);
 
         $this->actingAs($this->gudang)
-            ->post(route('laundries.request-delete', $cucian), $alasan)
+            ->post(route('laundries.request-edit', $cucian), $payload)
             ->assertForbidden();
     }
 
@@ -234,11 +268,20 @@ class LaundryTransactionTest extends TestCase
             ->post(route('laundries.request-delete', $cucian), ['alasan_pengajuan' => 'Owner test reason here'])
             ->assertForbidden();
 
-        // Mark picked up, then verify edit/update/request-delete are blocked
-        $this->actingAs($this->kasir)->put(route('laundries.update', $cucian), [
-            'nama_pelanggan' => 'Rizky',
-            'status_cucian' => Cucian::STATUS_SIAP_DIAMBIL,
-        ])->assertRedirect(route('laundries.show', $cucian));
+        // Mark picked up via Warehouse placement + payment + pickup, then verify guards
+        $rackId = DB::table('rak')->insertGetId([
+            'kode_rak' => 'RAK-EDGE-01',
+            'nama_rak' => 'Edge Rack',
+            'kapasitas_kg' => 20,
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->actingAs($this->gudang)->post(route('storages.store'), [
+            'id_cucian' => $cucian->id_cucian,
+            'id_rak' => $rackId,
+            'berat_kg' => 2.0,
+        ])->assertRedirect(route('storages.index'));
         $this->actingAs($this->kasir)->patch(route('laundries.pickup', $cucian))
             ->assertRedirect(route('laundries.show', $cucian));
 
@@ -246,9 +289,9 @@ class LaundryTransactionTest extends TestCase
             ->assertRedirect(route('laundries.show', $cucian));
         $this->actingAs($this->kasir)->put(route('laundries.update', $cucian), [
             'nama_pelanggan' => 'Edited After Pickup',
-            'status_cucian' => Cucian::STATUS_DIPROSES,
         ])->assertRedirect(route('laundries.show', $cucian));
-        $this->actingAs($this->kasir)->post(route('laundries.request-delete', $cucian), [
+        $this->actingAs($this->kasir)->post(route('laundries.request-edit', $cucian), [
+            'nama_pelanggan_baru' => 'Blocked Edit',
             'alasan_pengajuan' => 'Should be blocked after pickup.',
         ])->assertSessionHas('error');
         $this->assertDatabaseCount('permintaan_hapus', 0);
@@ -258,33 +301,39 @@ class LaundryTransactionTest extends TestCase
         $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))->assertNotFound();
     }
 
-    public function test_unpaid_receipt_can_be_picked_up_and_paid_later_and_uses_liquid_glass_pagination(): void
+    public function test_unpaid_receipt_cannot_be_picked_up_and_index_shows_rack_and_liquid_glass_pagination(): void
     {
         $cucian = $this->buatNota();
 
-        // Move to Ready for Pickup while still unpaid
-        $this->actingAs($this->kasir)->put(route('laundries.update', $cucian), [
-            'nama_pelanggan' => 'Daniel',
-            'status_cucian' => Cucian::STATUS_SIAP_DIAMBIL,
-        ])->assertRedirect(route('laundries.show', $cucian));
+        // Warehouse places unpaid receipt on rack -> Ready for Pickup
+        $rackId = DB::table('rak')->insertGetId([
+            'kode_rak' => 'RAK-PAY-01',
+            'nama_rak' => 'Pay Rack',
+            'kapasitas_kg' => 20,
+            'aktif' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $this->actingAs($this->gudang)->post(route('storages.store'), [
+            'id_cucian' => $cucian->id_cucian,
+            'id_rak' => $rackId,
+            'berat_kg' => 3.0,
+        ])->assertRedirect(route('storages.index'));
 
         $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))
             ->assertOk()
-            ->assertSee('Unpaid receipt — pay now or settle after handover.');
+            ->assertSee('Settle payment first before verifying pickup.')
+            ->assertSee('RAK-PAY-01');
 
-        // Pickup succeeds even while unpaid
+        // Pickup blocked while unpaid
         $this->actingAs($this->kasir)->patch(route('laundries.pickup', $cucian))
-            ->assertRedirect(route('laundries.show', $cucian));
+            ->assertSessionHas('error');
 
         $cucian->refresh();
-        $this->assertSame(Cucian::STATUS_SUDAH_DIAMBIL, $cucian->status_cucian);
+        $this->assertSame(Cucian::STATUS_SIAP_DIAMBIL, $cucian->status_cucian);
         $this->assertSame(Cucian::BAYAR_BELUM_LUNAS, $cucian->status_bayar);
 
-        // Payment form stays visible after pickup so customer can pay later
-        $this->actingAs($this->kasir)->get(route('laundries.show', $cucian))
-            ->assertOk()
-            ->assertSee('Record Payment');
-
+        // Settle payment, then pickup succeeds
         $this->actingAs($this->kasir)->patch(route('laundries.pay', $cucian), ['uang_diterima' => 59000])
             ->assertRedirect(route('laundries.show', $cucian));
 
@@ -292,6 +341,10 @@ class LaundryTransactionTest extends TestCase
         $this->assertSame(Cucian::BAYAR_LUNAS, $cucian->status_bayar);
         $this->assertEquals(59000, (float) $cucian->jumlah_bayar);
         $this->assertNotNull($cucian->dibayar_pada);
+
+        $this->actingAs($this->kasir)->patch(route('laundries.pickup', $cucian))
+            ->assertRedirect(route('laundries.show', $cucian));
+        $this->assertSame(Cucian::STATUS_SUDAH_DIAMBIL, $cucian->fresh()->status_cucian);
 
         // Seed extra receipts (> 10) to trigger pagination view and verify no dark-mode/blue classes
         for ($i = 1; $i <= 11; $i++) {
@@ -307,6 +360,7 @@ class LaundryTransactionTest extends TestCase
 
         $this->actingAs($this->kasir)->get(route('laundries.index'))
             ->assertOk()
+            ->assertSee('Rack')
             ->assertSee('Pagination Navigation')
             ->assertSee('obsidian-pill')
             ->assertDontSee('dark:bg-gray-800')

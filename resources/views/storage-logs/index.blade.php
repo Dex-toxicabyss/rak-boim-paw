@@ -45,13 +45,6 @@
             </div>
         </section>
 
-        @if (session('success'))
-            <div role="status" class="liquid-card glass-surface animate-glass-in delay-1 flex items-start gap-2.5 rounded-2xl border border-success/20 px-4 py-3 text-xs font-medium text-ink">
-                <span class="status-dot dot-success mt-1"></span>
-                <span>{{ session('success') }}</span>
-            </div>
-        @endif
-
         <x-validation-summary />
 
         {{-- Place Laundry into Rack --}}
@@ -93,7 +86,7 @@
                             <option value="">Select rack...</option>
                             @foreach ($activeRacks as $rack)
                                 <option value="{{ $rack->id_rak }}" @selected(old('id_rak') == $rack->id_rak)>
-                                    {{ $rack->kode_rak }} - {{ $rack->nama_rak }} ({{ number_format((float) $rack->kapasitas_kg, 1) }} kg)
+                                    {{ $rack->kode_rak }} - {{ $rack->nama_rak }} (avail {{ number_format((float) $rack->getAttribute('sisa_kapasitas_kg'), 1) }} / {{ number_format((float) $rack->kapasitas_kg, 1) }} kg)
                                 </option>
                             @endforeach
                         </select>
@@ -192,9 +185,15 @@
                                     class="cascade-item transition hover:bg-white/40"
                                 >
                                     <td class="py-3 pr-4">
-                                        <div class="font-mono text-xs font-semibold text-ink">
-                                            {{ $log->cucian?->no_nota ?? '-' }}
-                                        </div>
+                                        @if ($log->cucian && $log->cucian->dihapus_pada === null)
+                                            <a href="{{ route('laundries.show', $log->cucian) }}" class="font-mono text-xs font-semibold text-ink underline underline-offset-4">
+                                                {{ $log->cucian->no_nota }}
+                                            </a>
+                                        @else
+                                            <div class="font-mono text-xs font-semibold text-ink">
+                                                {{ $log->cucian?->no_nota ?? '-' }}
+                                            </div>
+                                        @endif
                                         <div class="mt-0.5 text-[11px] text-muted">
                                             {{ $log->cucian?->nama_pelanggan ?? 'Unknown' }}
                                         </div>
@@ -234,12 +233,13 @@
                                             <form action="{{ route('storages.move', $log->id_penempatan) }}" method="POST" class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                                 @csrf
                                                 <input type="hidden" name="id_rak_asal" value="{{ $log->id_rak }}">
+                                                <input type="hidden" name="id_penempatan_move" value="{{ $log->id_penempatan }}">
                                                 <select name="id_rak_tujuan" required aria-label="Destination rack for {{ $log->cucian?->no_nota ?? 'laundry' }}" class="glass-input rounded-full px-2.5 py-1 text-[11px] font-medium">
                                                     <option value="">Move to...</option>
                                                     @foreach ($activeRacks as $rack)
                                                         @if ((int) $rack->id_rak !== (int) $log->id_rak)
-                                                            <option value="{{ $rack->id_rak }}" @selected(old('id_rak_tujuan') == $rack->id_rak)>
-                                                                {{ $rack->kode_rak }}
+                                                            <option value="{{ $rack->id_rak }}" @selected((string) old('id_penempatan_move') === (string) $log->id_penempatan && (string) old('id_rak_tujuan') === (string) $rack->id_rak)>
+                                                                {{ $rack->kode_rak }} (avail {{ number_format((float) $rack->getAttribute('sisa_kapasitas_kg'), 1) }} kg)
                                                             </option>
                                                         @endif
                                                     @endforeach

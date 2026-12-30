@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\PenempatanRak;
 use App\Models\Rak;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,9 +24,10 @@ class RackController extends Controller
         $search = trim(is_string($request->query('q')) ? $request->query('q') : '');
 
         $activeLoads = $this->resolveActiveLoadsByRack();
+        $activePlacements = $this->resolveActivePlacementsByRack();
 
-        $allRacks = Rak::orderBy('kode_rak')->get()->map(function (Rak $rak) use ($activeLoads): array {
-            return $this->formatRack($rak, $activeLoads[(int) $rak->id_rak] ?? 0.0);
+        $allRacks = Rak::orderBy('kode_rak')->get()->map(function (Rak $rak) use ($activeLoads, $activePlacements): array {
+            return $this->formatRack($rak, $activeLoads[(int) $rak->id_rak] ?? 0.0, $activePlacements->get((int) $rak->id_rak, collect()));
         });
 
         $summary = [
@@ -51,9 +53,10 @@ class RackController extends Controller
     public function show(Rak $rack): JsonResponse
     {
         $activeLoad = $this->resolveActiveLoadForRack((int) $rack->id_rak);
+        $activeItems = $this->resolveActivePlacementsByRack()->get((int) $rack->id_rak, collect());
 
         return response()->json([
-            'data' => $this->formatRack($rack, $activeLoad),
+            'data' => $this->formatRack($rack, $activeLoad, $activeItems),
         ]);
     }
 
@@ -168,12 +171,24 @@ class RackController extends Controller
     }
 
     /**
+     * @param  Collection<int, PenempatanRak>|null  $activeItems
      * @return array<string, mixed>
      */
-    private function formatRack(Rak $rak, float $activeLoad): array
+    private function formatRack(Rak $rak, float $activeLoad, ?Collection $activeItems = null): array
     {
         $capacity = (float) $rak->kapasitas_kg;
         $pct = $capacity > 0 ? (int) min(100, max(0, round(($activeLoad / $capacity) * 100))) : 0;
+        $items = ($activeItems ?? collect())->map(fn (PenempatanRak $p): array => [
+            'id_penempatan' => (int) $p->id_penempatan,
+            'id_cucian' => (int) $p->id_cucian,
+            'no_nota' => $p->cucian?->no_nota,
+            'kode_lacak' => $p->cucian?->kode_lacak,
+            'nama_pelanggan' => $p->cucian?->nama_pelanggan,
+            'status_cucian' => $p->cucian?->status_cucian,
+            'status_bayar' => $p->cucian?->status_bayar,
+            'berat_kg' => (float) $p->berat_kg,
+            'masuk_rak_pada' => $p->masuk_rak_pada?->toISOString(),
+        ])->values()->all();
 
         return [
             'id_rak' => (int) $rak->id_rak,
@@ -181,9 +196,28 @@ class RackController extends Controller
             'nama_rak' => (string) $rak->nama_rak,
             'kapasitas_kg' => round($capacity, 2),
             'beban_aktif_kg' => round($activeLoad, 2),
+            'sisa_kapasitas_kg' => max(0.0, round($capacity - $activeLoad, 2)),
             'persen' => $pct,
             'aktif' => (bool) $rak->aktif,
+            'active_items' => $items,
         ];
+    }
+
+    /**
+     * @return Collection<int, Collection<int, PenempatanRak>>
+     */
+    private function resolveActivePlacementsByRack(): Collection
+    {
+        if (! Schema::hasTable('penempatan_rak') || ! Schema::hasTable('cucian')) {
+            return collect();
+        }
+
+        return PenempatanRak::with('cucian')
+            ->whereNull('keluar_rak_pada')
+            ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
+            ->orderByDesc('masuk_rak_pada')
+            ->get()
+            ->groupBy('id_rak');
     }
 
     /**

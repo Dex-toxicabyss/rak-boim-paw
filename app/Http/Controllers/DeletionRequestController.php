@@ -13,7 +13,7 @@ use Illuminate\View\View;
 class DeletionRequestController extends Controller
 {
     /**
-     * Tampilkan antrean verifikasi penghapusan, riwayat keputusan, dan daftar nota aktif untuk koreksi internal.
+     * Tampilkan antrean verifikasi revisi nota (aju banding), riwayat keputusan, dan arsip darurat internal.
      */
     public function index(Request $request): View
     {
@@ -46,7 +46,7 @@ class DeletionRequestController extends Controller
                 ->paginate(15)
                 ->withQueryString();
         } else {
-            $rows = PermintaanHapus::with(['cucian', 'pengaju', 'pemutus'])
+            $rows = PermintaanHapus::with(['cucian.details.layanan', 'pengaju', 'pemutus'])
                 ->where('status_verifikasi', $statuses[$tab])
                 ->orderByDesc($tab === 'pending' ? 'diajukan_pada' : 'diputuskan_pada')
                 ->orderByDesc('id_permintaan')
@@ -70,12 +70,12 @@ class DeletionRequestController extends Controller
     }
 
     /**
-     * Setujui permintaan hapus dalam transaksi: tandai disetujui, soft-delete nota, & lepaskan beban rak aktif.
+     * Setujui pengajuan revisi (aju banding): terapkan perubahan nama pelanggan / layanan ke nota tanpa menghapusnya.
      */
     public function approve(PermintaanHapus $permintaan): RedirectResponse
     {
-        $approved = DB::transaction(function () use ($permintaan): bool {
-            Cucian::query()->whereKey($permintaan->id_cucian)->lockForUpdate()->firstOrFail();
+        $result = DB::transaction(function () use ($permintaan): array {
+            $cucian = Cucian::query()->whereKey($permintaan->id_cucian)->lockForUpdate()->first();
 
             $locked = PermintaanHapus::query()
                 ->whereKey($permintaan->getKey())
@@ -83,11 +83,49 @@ class DeletionRequestController extends Controller
                 ->first();
 
             if ($locked === null || $locked->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
-                return false;
+                return ['ok' => false, 'message' => 'This edit request has already been processed.'];
             }
 
-            $now = now();
+            if ($cucian === null || $cucian->dihapus_pada !== null) {
+                return ['ok' => false, 'message' => 'This receipt has already been archived and cannot be edited.'];
+            }
 
+            if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+                return ['ok' => false, 'message' => 'Picked-up receipts can no longer be edited.'];
+            }
+
+            $paymentReset = false;
+
+            if ($locked->nama_pelanggan_baru !== null && trim($locked->nama_pelanggan_baru) !== '') {
+                $cucian->nama_pelanggan = trim($locked->nama_pelanggan_baru);
+            }
+
+            if (is_array($locked->perubahan_layanan) && $locked->perubahan_layanan !== []) {
+                $cucian->details()->delete();
+                foreach ($locked->perubahan_layanan as $item) {
+                    $cucian->details()->create([
+                        'id_layanan' => (int) $item['id_layanan'],
+                        'jumlah' => round((float) $item['jumlah'], 2),
+                        'tarif_saat_transaksi' => round((float) $item['tarif_saat_transaksi'], 2),
+                    ]);
+                }
+
+                $newTotal = $cucian->load('details')->totalTagihan();
+                if ($cucian->status_bayar === Cucian::BAYAR_LUNAS) {
+                    if ($newTotal > round((float) $cucian->jumlah_bayar, 2)) {
+                        $cucian->status_bayar = Cucian::BAYAR_BELUM_LUNAS;
+                        $cucian->jumlah_bayar = 0;
+                        $cucian->dibayar_pada = null;
+                        $paymentReset = true;
+                    } else {
+                        $cucian->jumlah_bayar = $newTotal;
+                    }
+                }
+            }
+
+            $cucian->save();
+
+            $now = now();
             $locked->update([
                 'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
                 'diputuskan_oleh' => auth()->id(),
@@ -98,27 +136,32 @@ class DeletionRequestController extends Controller
                 ->where('id_permintaan', '!=', $locked->id_permintaan)
                 ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
                 ->update([
-                    'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                    'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
                     'diputuskan_oleh' => auth()->id(),
                     'diputuskan_pada' => $now,
                 ]);
 
-            $this->softDeleteReceiptAndReleaseRack((int) $locked->id_cucian, $now);
-
-            return true;
+            return [
+                'ok' => true,
+                'nota' => $cucian->no_nota,
+                'payment_reset' => $paymentReset,
+            ];
         });
 
-        if (! $approved) {
-            return back()->withErrors(['status' => 'This deletion request has already been processed.']);
+        if (! $result['ok']) {
+            return back()->withErrors(['status' => $result['message']]);
         }
 
-        $nota = $permintaan->cucian?->no_nota ?? "#{$permintaan->id_cucian}";
+        $message = "Edit request approved. Receipt {$result['nota']} has been updated.";
+        if ($result['payment_reset']) {
+            $message .= ' Payment reset to Unpaid due to higher total.';
+        }
 
-        return back()->with('success', "Deletion request approved. Receipt {$nota} was archived and released from racks.");
+        return back()->with('success', $message);
     }
 
     /**
-     * Tolak permintaan hapus dari Kasir (nota cucian tetap aktif di gudang).
+     * Tolak pengajuan revisi dari Kasir (nota tetap seperti semula).
      */
     public function reject(PermintaanHapus $permintaan): RedirectResponse
     {
@@ -142,14 +185,14 @@ class DeletionRequestController extends Controller
         });
 
         if (! $rejected) {
-            return back()->withErrors(['status' => 'This deletion request has already been processed.']);
+            return back()->withErrors(['status' => 'This edit request has already been processed.']);
         }
 
-        return back()->with('success', 'Deletion request was rejected; the receipt remains active.');
+        return back()->with('success', 'Edit request was rejected; the receipt remains unchanged.');
     }
 
     /**
-     * Hapus langsung (soft-delete) nota untuk koreksi kesalahan input internal oleh Owner/Warehouse Manager.
+     * Arsip darurat (soft-delete) nota untuk koreksi internal oleh Owner/Warehouse Manager.
      */
     public function directDelete(Cucian $cucian): RedirectResponse
     {
@@ -170,7 +213,7 @@ class DeletionRequestController extends Controller
             PermintaanHapus::where('id_cucian', $locked->id_cucian)
                 ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
                 ->update([
-                    'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                    'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
                     'diputuskan_oleh' => auth()->id(),
                     'diputuskan_pada' => $now,
                 ]);
@@ -179,15 +222,12 @@ class DeletionRequestController extends Controller
         });
 
         if (! $deleted) {
-            return back()->withErrors(['status' => 'This receipt has already been deleted.']);
+            return back()->withErrors(['status' => 'This receipt has already been archived.']);
         }
 
-        return back()->with('success', "Receipt {$cucian->no_nota} was soft-deleted and released from any active rack.");
+        return back()->with('success', "Receipt {$cucian->no_nota} was archived and released from any active rack.");
     }
 
-    /**
-     * Tandai dihapus_pada pada cucian (sekali saja, tanpa menimpa jejak waktu hapus lama) dan tutup penempatan_rak aktif.
-     */
     private function softDeleteReceiptAndReleaseRack(int $cucianId, mixed $timestamp): void
     {
         Cucian::where('id_cucian', $cucianId)

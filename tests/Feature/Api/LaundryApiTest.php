@@ -76,8 +76,26 @@ class LaundryApiTest extends TestCase
         $this->putJson("/api/laundries/{$cucianId}", [
             'nama_pelanggan' => 'Andi Wijaya',
             'status_cucian' => Cucian::STATUS_SIAP_DIAMBIL,
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['status_cucian']);
+
+        $this->putJson("/api/laundries/{$cucianId}", [
+            'nama_pelanggan' => 'Andi Wijaya',
         ])->assertOk()
-            ->assertJsonPath('data.status_cucian', Cucian::STATUS_SIAP_DIAMBIL);
+            ->assertJsonPath('data.nama_pelanggan', 'Andi Wijaya');
+
+        $placement = PenempatanRak::create([
+            'id_cucian' => $cucianId,
+            'id_rak' => $rack->id_rak,
+            'dicatat_oleh' => $kasir->id,
+            'berat_kg' => 3,
+            'masuk_rak_pada' => now(),
+        ]);
+        Cucian::whereKey($cucianId)->update(['status_cucian' => Cucian::STATUS_SIAP_DIAMBIL]);
+
+        // Unpaid pickup must be rejected.
+        $this->patchJson("/api/laundries/{$cucianId}/pickup")
+            ->assertStatus(422);
 
         $this->patchJson("/api/laundries/{$cucianId}/pay", [
             'uang_diterima' => 25000,
@@ -89,14 +107,6 @@ class LaundryApiTest extends TestCase
             'uang_diterima' => 25000,
         ])->assertStatus(422);
 
-        $placement = PenempatanRak::create([
-            'id_cucian' => $cucianId,
-            'id_rak' => $rack->id_rak,
-            'dicatat_oleh' => $kasir->id,
-            'berat_kg' => 3,
-            'masuk_rak_pada' => now(),
-        ]);
-
         $this->patchJson("/api/laundries/{$cucianId}/pickup")
             ->assertOk()
             ->assertJsonPath('data.status_cucian', Cucian::STATUS_SUDAH_DIAMBIL);
@@ -105,7 +115,6 @@ class LaundryApiTest extends TestCase
 
         $this->putJson("/api/laundries/{$cucianId}", [
             'nama_pelanggan' => 'Andi Edit',
-            'status_cucian' => Cucian::STATUS_DIPROSES,
         ])->assertStatus(422);
     }
 
@@ -136,17 +145,21 @@ class LaundryApiTest extends TestCase
         $this->postJson('/api/laundries', [])->assertForbidden();
 
         Sanctum::actingAs($owner);
-        $this->postJson("/api/laundries/{$cucian->id_cucian}/request-delete", [
+        $this->postJson("/api/laundries/{$cucian->id_cucian}/request-edit", [
+            'nama_pelanggan_baru' => 'Dina Updated',
             'alasan_pengajuan' => 'Kesalahan input pelanggan di nota ini.',
         ])->assertForbidden();
 
         Sanctum::actingAs($kasir);
-        $this->postJson("/api/laundries/{$cucian->id_cucian}/request-delete", [
+        $this->postJson("/api/laundries/{$cucian->id_cucian}/request-edit", [
+            'nama_pelanggan_baru' => 'Dina Updated',
             'alasan_pengajuan' => 'Kesalahan input pelanggan di nota ini.',
         ])->assertCreated()
-            ->assertJsonPath('data.status_verifikasi', 'menunggu');
+            ->assertJsonPath('data.status_verifikasi', 'menunggu')
+            ->assertJsonPath('data.nama_pelanggan_baru', 'Dina Updated');
 
-        $this->postJson("/api/laundries/{$cucian->id_cucian}/request-delete", [
+        $this->postJson("/api/laundries/{$cucian->id_cucian}/request-edit", [
+            'nama_pelanggan_baru' => 'Dina Twice',
             'alasan_pengajuan' => 'Pengajuan ganda yang harus ditolak.',
         ])->assertStatus(422);
     }

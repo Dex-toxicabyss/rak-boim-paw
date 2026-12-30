@@ -7,8 +7,15 @@
     @php
         $total = $cucian->totalTagihan();
         $lunas = $cucian->status_bayar === 'lunas';
+        $readyForPickup = $cucian->status_cucian === 'siap_diambil';
+        $pickedUp = $cucian->status_cucian === 'sudah_diambil';
         $bolehKelola = auth()->user()->hasRole('pemilik', 'kasir');
+        $bolehGudang = auth()->user()->hasRole('pemilik', 'manajemen_gudang');
         $permintaanMenunggu = $cucian->permintaanHapus->firstWhere('status_verifikasi', 'menunggu');
+        $activePlacement = $cucian->penempatanAktif->first();
+        $currentQtyMap = $cucian->details->mapWithKeys(fn ($d): array => [(int) $d->id_layanan => (float) $d->jumlah])->all();
+        $oldAmount = old('uang_diterima');
+        $initialPayEnabled = is_numeric($oldAmount) && (float) $oldAmount >= $total;
     @endphp
 
     <div class="mx-auto max-w-4xl space-y-4">
@@ -40,7 +47,7 @@
                         <span class="status-dot {{ $lunas ? 'dot-success' : 'dot-warning' }}"></span>
                         <span>{{ $lunas ? 'Paid' : 'Unpaid' }}</span>
                     </span>
-                    @if ($bolehKelola && $cucian->status_cucian !== 'sudah_diambil')
+                    @if ($bolehKelola && ! $pickedUp)
                         <a href="{{ route('laundries.edit', $cucian) }}"
                             class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
                             Edit
@@ -69,7 +76,101 @@
             </div>
         </section>
 
-        {{-- 2. Rincian layanan --}}
+        {{-- 2. Warehouse Rack Location & Correlation --}}
+        <section class="liquid-card glass-surface animate-glass-in delay-1 rounded-[24px] p-5" aria-label="Warehouse Rack Location">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-ink">Warehouse Rack</h2>
+                    <p class="mt-0.5 text-xs text-muted">
+                        Warehouse placement transitions this receipt to Ready for Pickup.
+                    </p>
+                </div>
+                @if ($bolehGudang)
+                    <a href="{{ route('racks.index', $activePlacement?->rak ? ['q' => $activePlacement->rak->kode_rak] : []) }}"
+                        class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
+                        Rack Inventory &rarr;
+                    </a>
+                @endif
+            </div>
+
+            @if ($activePlacement?->rak)
+                <div class="liquid-inset mt-3 grid gap-3 rounded-2xl p-4 text-xs sm:grid-cols-3">
+                    <div>
+                        <span class="text-muted">Rack Slot:</span>
+                        <span class="ml-1 font-mono font-bold text-ink">{{ $activePlacement->rak->kode_rak }} · {{ $activePlacement->rak->nama_rak }}</span>
+                    </div>
+                    <div>
+                        <span class="text-muted">Verified Weight:</span>
+                        <span class="ml-1 font-mono font-semibold text-ink">{{ number_format((float) $activePlacement->berat_kg, 2) }} kg</span>
+                    </div>
+                    <div>
+                        <span class="text-muted">Placed At:</span>
+                        <span class="ml-1 font-mono text-ink">{{ $activePlacement->masuk_rak_pada?->format('d M Y H:i') ?? '-' }}</span>
+                    </div>
+                </div>
+
+                @if ($bolehGudang && ! $pickedUp)
+                    <form action="{{ route('storages.move', $activePlacement) }}" method="POST" class="mt-3 flex flex-wrap items-end gap-2">
+                        @csrf
+                        <input type="hidden" name="redirect_to" value="receipt">
+                        <div class="min-w-[200px] flex-1">
+                            <label for="move_id_rak_tujuan" class="mb-1 block text-xs font-semibold text-ink">Move to Another Rack</label>
+                            <select id="move_id_rak_tujuan" name="id_rak_tujuan" required class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                                <option value="">Select destination rack...</option>
+                                @foreach (($activeRacks ?? collect()) as $rack)
+                                    @if ((int) $rack->id_rak !== (int) $activePlacement->id_rak)
+                                        <option value="{{ $rack->id_rak }}">
+                                            {{ $rack->kode_rak }} — {{ $rack->nama_rak }} (avail {{ number_format((float) $rack->getAttribute('sisa_kapasitas_kg'), 1) }} kg)
+                                        </option>
+                                    @endif
+                                @endforeach
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">
+                            Move Rack
+                        </button>
+                    </form>
+                @endif
+            @elseif ($pickedUp)
+                <p class="mt-3 text-xs text-muted">Released from warehouse rack upon customer pickup.</p>
+            @else
+                <div class="liquid-inset mt-3 rounded-2xl p-4 text-xs text-muted">
+                    <p class="flex items-center gap-2 font-medium text-warning-ink">
+                        <span class="status-dot dot-warning"></span>
+                        <span>Not placed on a rack yet. Warehouse must assign a rack before Cashier can verify pickup.</span>
+                    </p>
+
+                    @if ($bolehGudang && ($activeRacks ?? collect())->isNotEmpty())
+                        <form action="{{ route('storages.store') }}" method="POST" class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:items-end">
+                            @csrf
+                            <input type="hidden" name="id_cucian" value="{{ $cucian->id_cucian }}">
+                            <input type="hidden" name="redirect_to" value="receipt">
+                            <div>
+                                <label for="inline_id_rak" class="mb-1 block font-semibold text-ink">Select Rack</label>
+                                <select id="inline_id_rak" name="id_rak" required class="glass-input w-full rounded-xl px-3 py-2 text-xs text-ink">
+                                    <option value="">Choose rack...</option>
+                                    @foreach ($activeRacks as $rack)
+                                        <option value="{{ $rack->id_rak }}">
+                                            {{ $rack->kode_rak }} — {{ $rack->nama_rak }} (avail {{ number_format((float) $rack->getAttribute('sisa_kapasitas_kg'), 1) }} kg)
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label for="inline_berat_kg" class="mb-1 block font-semibold text-ink">Weight (kg)</label>
+                                <input id="inline_berat_kg" name="berat_kg" type="number" step="0.01" min="0.01" required placeholder="e.g., 4.50"
+                                    class="glass-input w-full rounded-xl px-3 py-2 font-mono text-xs text-ink">
+                            </div>
+                            <button type="submit" class="btn-obsidian px-4 py-2 text-xs font-semibold">
+                                Place &amp; Mark Ready
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+        </section>
+
+        {{-- 3. Rincian layanan --}}
         <section class="liquid-card glass-surface animate-glass-in delay-1 rounded-[24px] p-5">
             <h2 class="mb-3 text-sm font-bold text-ink">Services</h2>
             <div class="overflow-x-auto">
@@ -113,84 +214,235 @@
             </div>
         </section>
 
-        {{-- 3. Record Payment & Verify Pickup (Pemilik, Kasir) --}}
+        {{-- 4. Record Payment & Verify Pickup (Pemilik, Kasir) --}}
         @if ($bolehKelola)
-            <section class="liquid-card glass-surface animate-glass-in delay-2 grid gap-4 rounded-[24px] p-5
-                sm:grid-cols-2">
+            <section class="liquid-card glass-surface animate-glass-in delay-2 grid gap-4 rounded-[24px] p-5 sm:grid-cols-2">
                 <div class="liquid-inset rounded-2xl p-4">
                     <h2 class="text-sm font-bold text-ink">Record Payment</h2>
                     @if ($lunas)
-                        <p class="mt-2 text-xs text-muted">
-                            Paid Rp {{ number_format($cucian->jumlah_bayar, 2, ',', '.') }}
-                            on {{ $cucian->dibayar_pada?->format('d M Y H:i') }}.
+                        <p class="mt-2 flex items-center gap-2 text-xs text-ink">
+                            <span class="status-dot dot-success"></span>
+                            <span>
+                                Paid Rp {{ number_format($cucian->jumlah_bayar, 2, ',', '.') }}
+                                on {{ $cucian->dibayar_pada?->format('d M Y H:i') }}.
+                            </span>
                         </p>
                     @else
-                        <form action="{{ route('laundries.pay', $cucian) }}" method="POST" data-prevent-repeat
-                            class="mt-3 flex flex-wrap items-center gap-2">
+                        <form
+                            action="{{ route('laundries.pay', $cucian) }}"
+                            method="POST"
+                            data-payment-form
+                            data-payment-required="{{ number_format($total, 2, '.', '') }}"
+                            data-prevent-repeat
+                            class="mt-3 space-y-2.5"
+                        >
                             @csrf
                             @method('PATCH')
-                            <label for="uang_diterima" class="w-full text-sm font-semibold">Amount received (Rp)</label>
-                            <input id="uang_diterima" type="number" name="uang_diterima" min="0" step="0.01" required
-                                aria-label="Amount received in Rupiah"
-                                value="{{ is_scalar(old('uang_diterima', $total)) ? old('uang_diterima', $total) : '' }}"
-                                class="glass-input min-w-[140px] flex-1 rounded-xl px-3 py-1.5 font-mono text-xs">
-                            <button type="submit" class="btn-obsidian shrink-0 px-4 py-2 text-xs">Record Payment</button>
+                            <label for="uang_diterima" class="block text-xs font-semibold text-ink">
+                                Amount received (min. Rp {{ number_format($total, 2, ',', '.') }})
+                            </label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <input
+                                    id="uang_diterima"
+                                    type="number"
+                                    name="uang_diterima"
+                                    min="0"
+                                    step="0.01"
+                                    required
+                                    data-payment-input
+                                    aria-label="Amount received in Rupiah"
+                                    placeholder="{{ number_format($total, 2, '.', '') }}"
+                                    value="{{ is_scalar($oldAmount) ? $oldAmount : '' }}"
+                                    class="glass-input min-w-[140px] flex-1 rounded-xl px-3 py-1.5 font-mono text-xs"
+                                >
+                                <button
+                                    type="submit"
+                                    data-payment-submit
+                                    @disabled(! $initialPayEnabled)
+                                    aria-disabled="{{ $initialPayEnabled ? 'false' : 'true' }}"
+                                    class="btn-obsidian shrink-0 px-4 py-2 text-xs"
+                                >
+                                    Record Payment
+                                </button>
+                            </div>
+                            <p data-payment-hint class="text-[11px] text-muted">
+                                Enter an amount equal to or greater than Rp {{ number_format($total, 2, ',', '.') }} to enable Record Payment.
+                            </p>
                         </form>
                     @endif
                 </div>
 
                 <div class="liquid-inset rounded-2xl p-4">
                     <h2 class="text-sm font-bold text-ink">Verify Pickup</h2>
-                    @if ($cucian->status_cucian === 'siap_diambil')
-                        @if (! $lunas)
-                            <p class="mt-2 flex items-start gap-2 text-xs font-medium text-warning-ink">
-                                <span class="status-dot dot-warning mt-1.5 shrink-0"></span>
-                                <span>Unpaid receipt — pay now or settle after handover.</span>
-                            </p>
-                        @endif
-                        <form id="pickup-form" action="{{ route('laundries.pickup', $cucian) }}" method="POST" data-confirm-pickup data-prevent-repeat class="mt-3">
-                            @csrf
-                            @method('PATCH')
-                            <noscript>
-                                <label class="mb-3 flex items-start gap-2 text-sm">
-                                    <input type="checkbox" required class="t-checkbox">
-                                    I confirm {{ $cucian->no_nota }} for {{ $cucian->nama_pelanggan }} has been collected. This closes the receipt and releases its rack. Payment: {{ $lunas ? 'Paid' : 'Unpaid' }}.
-                                </label>
-                            </noscript>
-                            <button type="submit" class="btn-obsidian px-4 py-2 text-xs">Verify Pickup</button>
-                        </form>
-                    @elseif ($cucian->status_cucian === 'sudah_diambil')
-                        <p class="mt-2 text-xs text-muted">Already picked up by the customer.</p>
+
+                    @if ($pickedUp)
+                        <p class="mt-2 flex items-center gap-2 text-xs text-muted">
+                            <span class="status-dot dot-success"></span>
+                            <span>Already picked up by the customer.</span>
+                        </p>
                     @else
-                        <p class="mt-2 text-xs text-muted">Change the status to Ready for Pickup first.</p>
+                        <ul class="mt-2 space-y-1 text-[11px] text-muted">
+                            <li class="flex items-center gap-2">
+                                <span class="status-dot {{ $readyForPickup ? 'dot-success' : 'dot-warning' }}"></span>
+                                <span>Warehouse Ready for Pickup (placed on rack): <strong class="text-ink">{{ $readyForPickup ? 'Yes' : 'Pending' }}</strong></span>
+                            </li>
+                            <li class="flex items-center gap-2">
+                                <span class="status-dot {{ $lunas ? 'dot-success' : 'dot-warning' }}"></span>
+                                <span>Payment Settled (Paid): <strong class="text-ink">{{ $lunas ? 'Yes' : 'Unpaid' }}</strong></span>
+                            </li>
+                        </ul>
+
+                        @if ($readyForPickup && $lunas)
+                            <form id="pickup-form" action="{{ route('laundries.pickup', $cucian) }}" method="POST" data-confirm-pickup data-prevent-repeat class="mt-3">
+                                @csrf
+                                @method('PATCH')
+                                <noscript>
+                                    <label class="mb-3 flex items-start gap-2 text-sm">
+                                        <input type="checkbox" required class="t-checkbox">
+                                        I confirm {{ $cucian->no_nota }} for {{ $cucian->nama_pelanggan }} has been collected. This closes the receipt and releases its rack.
+                                    </label>
+                                </noscript>
+                                <button type="submit" class="btn-obsidian px-4 py-2 text-xs">Verify Pickup</button>
+                            </form>
+                        @else
+                            <div class="mt-3 space-y-2">
+                                <button type="button" disabled aria-disabled="true" class="btn-obsidian px-4 py-2 text-xs">
+                                    Verify Pickup
+                                </button>
+                                <p class="text-[11px] font-medium text-warning-ink">
+                                    @if (! $readyForPickup && ! $lunas)
+                                        Complete payment and wait for Warehouse to mark Ready for Pickup.
+                                    @elseif (! $lunas)
+                                        Settle payment first before verifying pickup.
+                                    @else
+                                        Waiting for Warehouse to place laundry on a rack (Ready for Pickup).
+                                    @endif
+                                </p>
+                            </div>
+                        @endif
                     @endif
                 </div>
             </section>
         @endif
 
-        {{-- 4. Request Deletion (hanya Kasir & belum diambil) --}}
-        @if (auth()->user()->hasRole('kasir') && $cucian->status_cucian !== 'sudah_diambil')
-            <section id="request-deletion" class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5">
-                <h2 class="text-sm font-bold text-ink">Request Deletion</h2>
+        {{-- 5. Request Receipt Edit / Aju Banding (hanya Kasir & belum diambil) --}}
+        @if (auth()->user()->hasRole('kasir') && ! $pickedUp)
+            <section id="request-edit" class="liquid-card glass-surface animate-glass-in delay-3 rounded-[24px] p-5">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-sm font-bold text-ink">Request Receipt Edit (Appeal)</h2>
+                        <p class="mt-0.5 text-xs text-muted">
+                            Spotted a mistake on this receipt? Propose corrections below for Owner or Warehouse Manager approval.
+                        </p>
+                    </div>
+                </div>
+
                 @if ($permintaanMenunggu)
-                    <p class="mt-2 text-xs text-muted">
-                        <span class="status-pill liquid-pill">
-                            <span class="status-dot dot-warning"></span>
-                            <span>Pending Verification</span>
-                        </span>
-                        Reason: {{ $permintaanMenunggu->alasan_pengajuan }}
-                    </p>
+                    <div class="liquid-inset mt-3 space-y-2 rounded-2xl p-4 text-xs text-muted">
+                        <div class="flex items-center gap-2">
+                            <span class="status-pill liquid-pill">
+                                <span class="status-dot dot-warning"></span>
+                                <span>Pending Approval</span>
+                            </span>
+                            <span class="text-ink">Submitted {{ $permintaanMenunggu->diajukan_pada?->format('d M Y H:i') }}</span>
+                        </div>
+                        <p><strong class="text-ink">Reason:</strong> {{ $permintaanMenunggu->alasan_pengajuan }}</p>
+                        @if ($permintaanMenunggu->nama_pelanggan_baru)
+                            <p><strong class="text-ink">Proposed Customer Name:</strong> {{ $cucian->nama_pelanggan }} &rarr; <span class="font-semibold text-ink">{{ $permintaanMenunggu->nama_pelanggan_baru }}</span></p>
+                        @endif
+                        @if (is_array($permintaanMenunggu->perubahan_layanan) && $permintaanMenunggu->perubahan_layanan !== [])
+                            <p>
+                                <strong class="text-ink">Proposed Total:</strong>
+                                Rp {{ number_format($total, 2, ',', '.') }} &rarr;
+                                <span class="font-mono font-bold text-ink">Rp {{ number_format((float) $permintaanMenunggu->proposedTotal(), 2, ',', '.') }}</span>
+                            </p>
+                        @endif
+                    </div>
                 @else
-                    <form action="{{ route('laundries.request-delete', $cucian) }}" method="POST"
-                        class="mt-3 space-y-3">
+                    <form action="{{ route('laundries.request-edit', $cucian) }}" method="POST" class="mt-4 space-y-4">
                         @csrf
-                        <label for="alasan_pengajuan" class="block text-sm font-semibold">Reason for deletion (10–500 characters)</label>
-                        <textarea id="alasan_pengajuan" name="alasan_pengajuan" rows="3" required minlength="10" maxlength="500"
-                            placeholder="Explain why this receipt should be deleted (min. 10 characters)"
-                            class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm"
-                        >{{ is_scalar(old('alasan_pengajuan')) ? old('alasan_pengajuan') : '' }}</textarea>
-                        <button type="submit" class="btn-glass liquid-pill btn-danger-soft px-4 py-2 text-xs font-semibold">
-                            Request Deletion
+
+                        <div>
+                            <label for="nama_pelanggan_baru" class="mb-1 block text-xs font-semibold text-ink">
+                                Corrected Customer Name
+                            </label>
+                            <input
+                                id="nama_pelanggan_baru"
+                                name="nama_pelanggan_baru"
+                                type="text"
+                                maxlength="100"
+                                value="{{ is_scalar(old('nama_pelanggan_baru', $cucian->nama_pelanggan)) ? old('nama_pelanggan_baru', $cucian->nama_pelanggan) : $cucian->nama_pelanggan }}"
+                                class="glass-input w-full rounded-xl px-3.5 py-2 text-xs font-medium"
+                            >
+                        </div>
+
+                        <div>
+                            <p class="mb-1.5 text-xs font-semibold text-ink">Corrected Service Quantities</p>
+                            <div class="liquid-inset overflow-hidden rounded-2xl p-2">
+                                <div class="max-h-[280px] overflow-x-auto overflow-y-auto px-1">
+                                    <table class="w-full min-w-[460px] text-left text-xs">
+                                        <thead class="sticky top-0 bg-white/90 backdrop-blur-md">
+                                            <tr class="text-[10px] font-semibold text-muted uppercase">
+                                                <th class="px-2 py-2">Service</th>
+                                                <th class="px-2 py-2 text-right">Rate</th>
+                                                <th class="px-2 py-2 text-right">Min</th>
+                                                <th class="px-2 py-2 text-right">Qty</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-ink/8">
+                                            @foreach (($daftarLayananEdit ?? collect()) as $layanan)
+                                                @php
+                                                    $defaultQty = $currentQtyMap[(int) $layanan->id_layanan] ?? '';
+                                                    $oldQty = old('jumlah.'.$layanan->id_layanan, $defaultQty);
+                                                    $existingRate = $cucian->details->firstWhere('id_layanan', $layanan->id_layanan)?->tarif_saat_transaksi;
+                                                    $displayRate = $existingRate ?? $layanan->tarif_aktif;
+                                                @endphp
+                                                <tr>
+                                                    <td class="px-2 py-2 font-medium text-ink">
+                                                        {{ $layanan->nama_layanan }}
+                                                        @if (! $layanan->aktif)
+                                                            <span class="ml-1 text-[10px] text-muted">(Archived)</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="whitespace-nowrap px-2 py-2 text-right font-mono text-muted">
+                                                        Rp {{ number_format((float) $displayRate, 2, ',', '.') }}/{{ $layanan->satuan }}
+                                                    </td>
+                                                    <td class="whitespace-nowrap px-2 py-2 text-right font-mono text-muted">
+                                                        {{ (float) $layanan->minimal_jumlah }}
+                                                    </td>
+                                                    <td class="px-2 py-2 text-right">
+                                                        <input
+                                                            type="number"
+                                                            step="0.01"
+                                                            min="0"
+                                                            max="9999"
+                                                            name="jumlah[{{ $layanan->id_layanan }}]"
+                                                            aria-label="Proposed quantity for {{ $layanan->nama_layanan }}"
+                                                            value="{{ is_scalar($oldQty) ? $oldQty : '' }}"
+                                                            placeholder="0"
+                                                            class="glass-input w-20 rounded-lg px-2 py-1 text-right font-mono text-xs"
+                                                        >
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="alasan_pengajuan" class="mb-1 block text-xs font-semibold text-ink">
+                                Reason for Edit Appeal (10–500 characters)
+                            </label>
+                            <textarea id="alasan_pengajuan" name="alasan_pengajuan" rows="3" required minlength="10" maxlength="500"
+                                placeholder="Explain what was entered incorrectly and why this receipt should be revised (min. 10 characters)"
+                                class="glass-input w-full rounded-2xl px-4 py-2.5 text-sm"
+                            >{{ is_scalar(old('alasan_pengajuan')) ? old('alasan_pengajuan') : '' }}</textarea>
+                        </div>
+
+                        <button type="submit" class="btn-obsidian px-4 py-2 text-xs font-semibold">
+                            Submit Edit Appeal
                         </button>
                     </form>
                 @endif
@@ -200,14 +452,14 @@
 @endsection
 
 @push('modals')
-    @if ($bolehKelola && $cucian->status_cucian === 'siap_diambil')
+    @if ($bolehKelola && $readyForPickup && $lunas)
         <div id="confirm-pickup-modal" role="dialog" aria-modal="true" aria-labelledby="pickup-title"
             aria-describedby="pickup-description" aria-hidden="true" class="t-modal-backdrop">
             <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
                 <h2 id="pickup-title" class="text-lg font-bold">Confirm pickup?</h2>
                 <p class="mt-3 break-words font-mono font-semibold">{{ $cucian->no_nota }}</p>
                 <p class="mt-1 break-words text-base font-semibold">{{ $cucian->nama_pelanggan }}</p>
-                <p class="mt-2 text-sm">Payment: <strong>{{ $lunas ? 'Paid' : 'Unpaid — payment is still due' }}</strong></p>
+                <p class="mt-2 text-sm">Payment: <strong>Paid</strong></p>
                 <p id="pickup-description" class="mt-4 text-sm text-muted">
                     Confirm only after handing the laundry to this customer. This closes the receipt and releases its rack space.
                     You cannot undo pickup from this screen.

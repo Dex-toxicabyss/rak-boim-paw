@@ -106,7 +106,8 @@ class ServiceAndDeletionApiTest extends TestCase
         $reqApprove = PermintaanHapus::create([
             'id_cucian' => $cucian1->id_cucian,
             'diajukan_oleh' => $kasir->id,
-            'alasan_pengajuan' => 'Double entry receipt needs archive.',
+            'alasan_pengajuan' => 'Correcting customer name spelling on receipt.',
+            'nama_pelanggan_baru' => 'Rina Corrected',
             'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
             'diajukan_pada' => now(),
         ]);
@@ -123,46 +124,49 @@ class ServiceAndDeletionApiTest extends TestCase
         $reqReject = PermintaanHapus::create([
             'id_cucian' => $cucian2->id_cucian,
             'diajukan_oleh' => $kasir->id,
-            'alasan_pengajuan' => 'Testing rejection of deletion request.',
+            'alasan_pengajuan' => 'Testing rejection of edit appeal request.',
+            'nama_pelanggan_baru' => 'Tono Wrong',
             'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
             'diajukan_pada' => now(),
         ]);
 
         Sanctum::actingAs($kasir);
-        $this->getJson('/api/deletions')->assertForbidden();
+        $this->getJson('/api/edit-approvals')->assertForbidden();
 
         Sanctum::actingAs($gudang);
-        $this->getJson('/api/deletions?tab=pending')
+        $this->getJson('/api/edit-approvals?tab=pending')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('summary.pending', 2);
 
-        $this->postJson("/api/deletions/{$reqApprove->id_permintaan}/approve")
+        $this->postJson("/api/edit-approvals/{$reqApprove->id_permintaan}/approve")
             ->assertOk()
-            ->assertJsonPath('data.status_verifikasi', PermintaanHapus::STATUS_DISETUJUI);
+            ->assertJsonPath('data.status_verifikasi', PermintaanHapus::STATUS_DISETUJUI)
+            ->assertJsonPath('data.nama_pelanggan', 'Rina Corrected');
 
-        $this->assertNotNull($cucian1->fresh()->dihapus_pada);
-        $this->assertNotNull($placement->fresh()->keluar_rak_pada);
+        $this->assertNull($cucian1->fresh()->dihapus_pada);
+        $this->assertSame('Rina Corrected', $cucian1->fresh()->nama_pelanggan);
+        $this->assertNull($placement->fresh()->keluar_rak_pada);
 
-        $this->postJson("/api/deletions/{$reqApprove->id_permintaan}/approve")
+        $this->postJson("/api/edit-approvals/{$reqApprove->id_permintaan}/approve")
             ->assertStatus(422);
 
         Sanctum::actingAs($owner);
-        $this->postJson("/api/deletions/{$reqReject->id_permintaan}/reject")
+        $this->postJson("/api/edit-approvals/{$reqReject->id_permintaan}/reject")
             ->assertOk()
             ->assertJsonPath('data.status_verifikasi', PermintaanHapus::STATUS_DITOLAK);
-        $this->assertNull($cucian2->fresh()->dihapus_pada);
+        $this->assertSame('Tono', $cucian2->fresh()->nama_pelanggan);
 
-        $this->getJson('/api/deletions?tab=direct&search=TRK-REJ002')
+        $this->getJson('/api/edit-approvals?tab=direct&search=TRK-REJ002')
             ->assertOk()
             ->assertJsonCount(1, 'data');
 
-        $this->deleteJson("/api/deletions/direct/{$cucian2->id_cucian}")
+        $this->deleteJson("/api/edit-approvals/direct/{$cucian2->id_cucian}")
             ->assertOk()
             ->assertJsonPath('data.deleted', true);
         $this->assertNotNull($cucian2->fresh()->dihapus_pada);
 
-        $this->deleteJson("/api/deletions/direct/{$cucian2->id_cucian}")
+        $this->deleteJson("/api/edit-approvals/direct/{$cucian2->id_cucian}")
             ->assertStatus(422);
     }
 }

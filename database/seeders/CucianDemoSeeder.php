@@ -110,7 +110,7 @@ class CucianDemoSeeder extends Seeder
 
             if ($nota['status_bayar'] === 'lunas') {
                 DB::table('cucian')->where('id_cucian', $idCucian)->update([
-                    'jumlah_bayar' => $total,
+                    'jumlah_bayar' => round($total, 2),
                     'dibayar_pada' => $tanggal,
                 ]);
             }

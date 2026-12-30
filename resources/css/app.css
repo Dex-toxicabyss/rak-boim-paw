@@ -643,6 +643,14 @@
         transition-duration: 90ms;
     }
 
+    .btn-obsidian:disabled,
+    .btn-glass:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+    }
+
     .btn-glass {
         position: relative;
         overflow: hidden;

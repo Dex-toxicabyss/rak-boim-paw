@@ -131,6 +131,8 @@
                         $pct = (int) $rak->getAttribute('persen');
                         $loadKg = (float) $rak->getAttribute('beban_aktif');
                         $capKg = (float) $rak->kapasitas_kg;
+                        $sisaKg = (float) $rak->getAttribute('sisa_kapasitas_kg');
+                        $activeItems = $rak->getAttribute('active_items') ?? collect();
                         $hasLoad = $loadKg > 0;
 
                         $barColor = match (true) {
@@ -200,9 +202,67 @@
                                     <div class="animate-bar-x h-full rounded-full {{ $barColor }}" style="width: {{ $pct }}%"></div>
                                 @endif
                             </div>
+
+                            {{-- Stored Laundry Correlation List --}}
+                            <div class="liquid-inset mt-4 rounded-2xl p-3">
+                                <div class="mb-2 flex items-center justify-between gap-2">
+                                    <span class="font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
+                                        Stored Laundry ({{ $activeItems->count() }})
+                                    </span>
+                                    <span class="font-mono text-[10px] font-semibold text-muted">
+                                        Avail: {{ number_format($sisaKg, 1) }} kg
+                                    </span>
+                                </div>
+
+                                @if ($activeItems->isEmpty())
+                                    <p class="py-1.5 text-[11px] text-muted">No laundry stored on this rack.</p>
+                                @else
+                                    <ul class="space-y-1.5">
+                                        @foreach ($activeItems as $placement)
+                                            @php
+                                                $rcpt = $placement->cucian;
+                                                $isPaid = $rcpt?->status_bayar === 'lunas';
+                                            @endphp
+                                            @if ($rcpt)
+                                                <li class="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2.5 py-1.5 text-[11px]">
+                                                    <div class="min-w-0 flex-1">
+                                                        <a href="{{ route('laundries.show', $rcpt) }}" class="font-mono font-bold text-ink underline underline-offset-2 hover:opacity-80">
+                                                            {{ $rcpt->no_nota }}
+                                                        </a>
+                                                        <span class="ml-1 truncate text-muted">{{ $rcpt->nama_pelanggan }}</span>
+                                                        <div class="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-muted">
+                                                            <span class="status-dot {{ $isPaid ? 'dot-success' : 'dot-warning' }}"></span>
+                                                            <span>{{ $isPaid ? 'Paid' : 'Unpaid' }}</span>
+                                                            <span>&middot;</span>
+                                                            <span>{{ number_format((float) $placement->berat_kg, 2) }} kg</span>
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        data-modal-open="move-placement-modal-{{ $placement->id_penempatan }}"
+                                                        class="btn-glass liquid-pill shrink-0 cursor-pointer px-2.5 py-1 text-[10px] font-semibold"
+                                                    >
+                                                        Move
+                                                    </button>
+                                                </li>
+                                            @endif
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </div>
                         </div>
 
                         <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-ink/8 pt-3.5">
+                            @if ($rak->aktif && $sisaKg > 0 && ($unassignedReceipts ?? collect())->isNotEmpty())
+                                <button
+                                    type="button"
+                                    data-modal-open="place-rack-modal-{{ $rak->id_rak }}"
+                                    class="btn-obsidian cursor-pointer px-3 py-1.5 text-xs"
+                                >
+                                    + Place
+                                </button>
+                            @endif
+
                             <a href="{{ route('racks.edit', $rak) }}" class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
                                 Edit
                             </a>
@@ -249,6 +309,131 @@
 @endsection
 
 @push('modals')
+    @foreach ($raks as $rak)
+        @php
+            $sisaKg = (float) $rak->getAttribute('sisa_kapasitas_kg');
+            $activeItems = $rak->getAttribute('active_items') ?? collect();
+        @endphp
+
+        @if ($rak->aktif && $sisaKg > 0 && ($unassignedReceipts ?? collect())->isNotEmpty())
+            <div
+                id="place-rack-modal-{{ $rak->id_rak }}"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="place-rack-title-{{ $rak->id_rak }}"
+                aria-hidden="true"
+                class="t-modal-backdrop"
+            >
+                <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+                    <h3 id="place-rack-title-{{ $rak->id_rak }}" class="text-base font-bold text-ink">
+                        Place Laundry into {{ $rak->kode_rak }}
+                    </h3>
+                    <p class="mt-1 text-xs text-muted">
+                        {{ $rak->nama_rak }} &middot; Remaining capacity: {{ number_format($sisaKg, 2) }} kg. Placing a receipt marks it Ready for Pickup.
+                    </p>
+
+                    <form action="{{ route('storages.store') }}" method="POST" class="mt-4 space-y-3">
+                        @csrf
+                        <input type="hidden" name="id_rak" value="{{ $rak->id_rak }}">
+                        <input type="hidden" name="redirect_to" value="racks">
+
+                        <div>
+                            <label for="place-cucian-{{ $rak->id_rak }}" class="mb-1 block text-xs font-semibold text-ink">
+                                Unassigned Receipt
+                            </label>
+                            <select id="place-cucian-{{ $rak->id_rak }}" name="id_cucian" required class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                                <option value="">Select receipt...</option>
+                                @foreach ($unassignedReceipts as $rcpt)
+                                    <option value="{{ $rcpt->id_cucian }}">
+                                        {{ $rcpt->no_nota }} — {{ $rcpt->nama_pelanggan }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="place-berat-{{ $rak->id_rak }}" class="mb-1 block text-xs font-semibold text-ink">
+                                Verified Weight (kg, max {{ number_format($sisaKg, 2) }})
+                            </label>
+                            <input
+                                id="place-berat-{{ $rak->id_rak }}"
+                                name="berat_kg"
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                max="{{ $sisaKg }}"
+                                required
+                                placeholder="e.g., 4.50"
+                                class="glass-input w-full rounded-xl px-3 py-2 font-mono text-xs"
+                            >
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2 pt-2">
+                            <button type="button" data-modal-close class="btn-glass liquid-pill cursor-pointer px-4 py-2 text-xs font-semibold">
+                                Cancel
+                            </button>
+                            <button type="submit" class="btn-obsidian cursor-pointer px-4 py-2 text-xs font-semibold">
+                                Save to {{ $rak->kode_rak }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        @endif
+
+        @foreach ($activeItems as $placement)
+            @if ($placement->cucian)
+                <div
+                    id="move-placement-modal-{{ $placement->id_penempatan }}"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="move-placement-title-{{ $placement->id_penempatan }}"
+                    aria-hidden="true"
+                    class="t-modal-backdrop"
+                >
+                    <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+                        <h3 id="move-placement-title-{{ $placement->id_penempatan }}" class="text-base font-bold text-ink">
+                            Move {{ $placement->cucian->no_nota }} from {{ $rak->kode_rak }}
+                        </h3>
+                        <p class="mt-1 text-xs text-muted">
+                            {{ $placement->cucian->nama_pelanggan }} &middot; {{ number_format((float) $placement->berat_kg, 2) }} kg
+                        </p>
+
+                        <form action="{{ route('storages.move', $placement) }}" method="POST" class="mt-4 space-y-3">
+                            @csrf
+                            <input type="hidden" name="redirect_to" value="racks">
+
+                            <div>
+                                <label for="move-dest-{{ $placement->id_penempatan }}" class="mb-1 block text-xs font-semibold text-ink">
+                                    Destination Rack
+                                </label>
+                                <select id="move-dest-{{ $placement->id_penempatan }}" name="id_rak_tujuan" required class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+                                    <option value="">Select rack...</option>
+                                    @foreach (($activeRacks ?? collect()) as $destRack)
+                                        @if ((int) $destRack->id_rak !== (int) $rak->id_rak)
+                                            <option value="{{ $destRack->id_rak }}">
+                                                {{ $destRack->kode_rak }} — {{ $destRack->nama_rak }} (avail {{ number_format((float) $destRack->getAttribute('sisa_kapasitas_kg'), 1) }} kg)
+                                            </option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="flex items-center justify-end gap-2 pt-2">
+                                <button type="button" data-modal-close class="btn-glass liquid-pill cursor-pointer px-4 py-2 text-xs font-semibold">
+                                    Cancel
+                                </button>
+                                <button type="submit" class="btn-obsidian cursor-pointer px-4 py-2 text-xs font-semibold">
+                                    Move Laundry
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            @endif
+        @endforeach
+    @endforeach
+
     @foreach ($raks as $rak)
         @php
             $hasLoad = ((float) $rak->getAttribute('beban_aktif')) > 0;

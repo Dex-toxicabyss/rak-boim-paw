@@ -88,10 +88,11 @@ class AuthDashboardUserApiTest extends TestCase
             ->assertJsonStructure([
                 'user' => ['id', 'name', 'role', 'role_label'],
                 'search',
-                'kpis' => ['total_active', 'unclaimed', 'claimed', 'ready_pickup', 'pending_delete', 'high_load_racks'],
+                'kpis' => ['total_active', 'unclaimed', 'claimed', 'ready_pickup', 'pending_delete', 'pending_edit', 'high_load_racks'],
                 'warehouse_capacity' => ['current_load_kg', 'max_capacity_kg', 'percentage', 'rack_count'],
                 'racks',
                 'active_items',
+                'sales_chart' => ['week', 'month'],
             ]);
     }
 

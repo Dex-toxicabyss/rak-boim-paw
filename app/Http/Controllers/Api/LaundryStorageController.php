@@ -11,7 +11,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class LaundryStorageController extends Controller
@@ -36,7 +35,7 @@ class LaundryStorageController extends Controller
         $status = is_string($rawStatus) ? $rawStatus : '';
         $perPage = max(1, min(50, (int) $request->query('per_page', 10)));
 
-        $query = Cucian::aktif()->with('details');
+        $query = Cucian::aktif()->with(['details', 'penempatanAktif.rak']);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
@@ -64,13 +63,13 @@ class LaundryStorageController extends Controller
     }
 
     /**
-     * Tampilkan detail satu nota aktif beserta rincian layanan dan permintaan hapus.
+     * Tampilkan detail satu nota aktif beserta rincian layanan, rak aktif, dan pengajuan revisi.
      */
     public function show(Cucian $cucian): JsonResponse
     {
         $this->pastikanNotaAktif($cucian);
 
-        $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']);
+        $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus', 'penempatanAktif.rak']);
 
         return response()->json([
             'data' => $this->formatCucian($cucian, true),
@@ -118,7 +117,7 @@ class LaundryStorageController extends Controller
                 ]);
             }
 
-            return $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']);
+            return $cucian->load(['details.layanan', 'diterimaOleh', 'permintaanHapus', 'penempatanAktif.rak']);
         });
 
         return response()->json([
@@ -128,7 +127,7 @@ class LaundryStorageController extends Controller
     }
 
     /**
-     * Perbarui nama pelanggan atau status cucian (Processing / Ready for Pickup).
+     * Perbarui nama pelanggan; perubahan status manual ditolak agar flow Gudang terjaga.
      */
     public function update(Request $request, Cucian $cucian): JsonResponse
     {
@@ -145,20 +144,27 @@ class LaundryStorageController extends Controller
 
             $validated = $request->validate([
                 'nama_pelanggan' => ['required', 'string', 'max:100'],
-                'status_cucian' => ['required', Rule::in([Cucian::STATUS_DIPROSES, Cucian::STATUS_SIAP_DIAMBIL])],
+                'status_cucian' => ['nullable', 'string'],
             ], [
                 'nama_pelanggan.required' => 'Customer name is required.',
-                'status_cucian.in' => 'Status can only be Processing or Ready for Pickup.',
             ]);
+
+            if (array_key_exists('status_cucian', $validated) && $validated['status_cucian'] !== null && $validated['status_cucian'] !== $locked->status_cucian) {
+                $message = 'Laundry status can only become Ready for Pickup when Warehouse places it into a rack.';
+
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['status_cucian' => [$message]],
+                ], 422);
+            }
 
             $locked->update([
                 'nama_pelanggan' => trim($validated['nama_pelanggan']),
-                'status_cucian' => $validated['status_cucian'],
             ]);
 
             return response()->json([
                 'message' => "Receipt {$locked->no_nota} was updated.",
-                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']), true),
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus', 'penempatanAktif.rak']), true),
             ]);
         }, 3);
     }
@@ -200,13 +206,13 @@ class LaundryStorageController extends Controller
             return response()->json([
                 'message' => 'Payment recorded. Change: Rp '.number_format($change, 2, ',', '.').'.',
                 'change' => $change,
-                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']), true),
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus', 'penempatanAktif.rak']), true),
             ]);
         }, 3);
     }
 
     /**
-     * Verifikasi pengambilan cucian dan lepaskan penempatan rak aktif.
+     * Verifikasi pengambilan cucian (wajib Ready for Pickup & Paid) dan lepaskan penempatan rak aktif.
      */
     public function pickup(Cucian $cucian): JsonResponse
     {
@@ -217,7 +223,13 @@ class LaundryStorageController extends Controller
 
             if ($locked->status_cucian !== Cucian::STATUS_SIAP_DIAMBIL) {
                 return response()->json([
-                    'message' => 'Only receipts that are Ready for Pickup can be handed over.',
+                    'message' => 'Only receipts placed on a rack (Ready for Pickup) by Warehouse can be handed over.',
+                ], 422);
+            }
+
+            if ($locked->status_bayar !== Cucian::BAYAR_LUNAS) {
+                return response()->json([
+                    'message' => 'Payment must be settled (Paid) before verifying pickup.',
                 ], 422);
             }
 
@@ -235,15 +247,23 @@ class LaundryStorageController extends Controller
 
             return response()->json([
                 'message' => "Receipt {$locked->no_nota} was handed over to the customer.",
-                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus']), true),
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus', 'penempatanAktif.rak']), true),
             ]);
         }, 3);
     }
 
     /**
-     * Kasir mengajukan permintaan penghapusan nota untuk diverifikasi Owner/Manajemen Gudang.
+     * Alias lama untuk kompatibilitas endpoint request-delete.
      */
     public function requestDelete(Request $request, Cucian $cucian): JsonResponse
+    {
+        return $this->requestEdit($request, $cucian);
+    }
+
+    /**
+     * Kasir mengajukan revisi / aju banding nota untuk diverifikasi Owner/Manajemen Gudang.
+     */
+    public function requestEdit(Request $request, Cucian $cucian): JsonResponse
     {
         return DB::transaction(function () use ($request, $cucian): JsonResponse {
             $locked = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
@@ -252,15 +272,19 @@ class LaundryStorageController extends Controller
 
             if ($locked->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
                 return response()->json([
-                    'message' => 'Picked-up receipts cannot be requested for deletion.',
+                    'message' => 'Picked-up receipts can no longer be appealed for edits.',
                 ], 422);
             }
 
             $validated = $request->validate([
                 'alasan_pengajuan' => ['required', 'string', 'min:10', 'max:500'],
+                'nama_pelanggan_baru' => ['nullable', 'string', 'max:100'],
+                'jumlah' => ['nullable', 'array'],
+                'jumlah.*' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:9999'],
             ], [
-                'alasan_pengajuan.required' => 'Please write the reason for deletion.',
+                'alasan_pengajuan.required' => 'Please write the reason for this edit appeal.',
                 'alasan_pengajuan.min' => 'The reason must be at least 10 characters.',
+                'jumlah.*.numeric' => 'Quantity must be a number.',
             ]);
 
             $masihMenunggu = $locked->permintaanHapus()
@@ -269,23 +293,73 @@ class LaundryStorageController extends Controller
 
             if ($masihMenunggu) {
                 return response()->json([
-                    'message' => 'A deletion request for this receipt is already pending verification.',
+                    'message' => 'An edit appeal for this receipt is already pending verification.',
+                ], 422);
+            }
+
+            $locked->load('details.layanan');
+            $beforeSnapshot = [
+                'nama_pelanggan' => $locked->nama_pelanggan,
+                'total_tagihan' => $locked->totalTagihan(),
+                'details' => $locked->details->map(fn (DetailCucian $d): array => [
+                    'id_layanan' => (int) $d->id_layanan,
+                    'nama_layanan' => (string) ($d->layanan?->nama_layanan ?? "Service #{$d->id_layanan}"),
+                    'satuan' => (string) ($d->layanan?->satuan ?? ''),
+                    'jumlah' => (float) $d->jumlah,
+                    'tarif_saat_transaksi' => (float) $d->tarif_saat_transaksi,
+                ])->values()->all(),
+            ];
+
+            $proposedName = null;
+            if (array_key_exists('nama_pelanggan_baru', $validated) && $validated['nama_pelanggan_baru'] !== null) {
+                $trimmed = trim($validated['nama_pelanggan_baru']);
+                if ($trimmed !== '' && $trimmed !== $locked->nama_pelanggan) {
+                    $proposedName = $trimmed;
+                }
+            }
+
+            $proposedItems = null;
+            if (array_key_exists('jumlah', $validated) && is_array($validated['jumlah'])) {
+                $existingRates = $locked->details->mapWithKeys(
+                    fn (DetailCucian $d): array => [(int) $d->id_layanan => (float) $d->tarif_saat_transaksi]
+                )->all();
+
+                $candidateItems = $this->siapkanItemRevisi($validated['jumlah'], $existingRates);
+
+                if ($this->itemsChanged($locked, $candidateItems)) {
+                    $proposedItems = $candidateItems;
+                }
+            }
+
+            if ($proposedName === null && $proposedItems === null) {
+                $message = 'Please change the customer name or at least one service quantity to submit an edit request.';
+
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['alasan_pengajuan' => [$message]],
                 ], 422);
             }
 
             $permintaan = $locked->permintaanHapus()->create([
                 'diajukan_oleh' => $request->user()->id,
-                'alasan_pengajuan' => $validated['alasan_pengajuan'],
+                'alasan_pengajuan' => trim($validated['alasan_pengajuan']),
+                'nama_pelanggan_baru' => $proposedName,
+                'perubahan_layanan' => $proposedItems,
+                'data_sebelumnya' => $beforeSnapshot,
                 'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
                 'diajukan_pada' => now(),
             ]);
 
             return response()->json([
-                'message' => 'Deletion request submitted. Waiting for Warehouse Manager or Owner verification.',
+                'message' => 'Edit appeal submitted. Waiting for Warehouse Manager or Owner approval.',
                 'data' => [
                     'id_permintaan' => (int) $permintaan->id_permintaan,
                     'id_cucian' => (int) $permintaan->id_cucian,
                     'alasan_pengajuan' => (string) $permintaan->alasan_pengajuan,
+                    'nama_pelanggan_baru' => $permintaan->nama_pelanggan_baru,
+                    'perubahan_layanan' => $permintaan->perubahan_layanan,
+                    'data_sebelumnya' => $permintaan->data_sebelumnya,
+                    'proposed_total' => $permintaan->proposedTotal(),
                     'status_verifikasi' => (string) $permintaan->status_verifikasi,
                     'diajukan_pada' => $permintaan->diajukan_pada?->toISOString(),
                 ],
@@ -298,6 +372,16 @@ class LaundryStorageController extends Controller
      */
     private function formatCucian(Cucian $cucian, bool $includeRelations = false): array
     {
+        $activePlacement = $cucian->relationLoaded('penempatanAktif') ? $cucian->penempatanAktif->first() : null;
+        $activeRack = $activePlacement ? [
+            'id_penempatan' => (int) $activePlacement->id_penempatan,
+            'id_rak' => (int) $activePlacement->id_rak,
+            'kode_rak' => $activePlacement->rak?->kode_rak,
+            'nama_rak' => $activePlacement->rak?->nama_rak,
+            'berat_kg' => (float) $activePlacement->berat_kg,
+            'masuk_rak_pada' => $activePlacement->masuk_rak_pada?->toISOString(),
+        ] : null;
+
         $payload = [
             'id_cucian' => (int) $cucian->id_cucian,
             'no_nota' => (string) $cucian->no_nota,
@@ -308,6 +392,7 @@ class LaundryStorageController extends Controller
             'status_bayar' => (string) $cucian->status_bayar,
             'total_tagihan' => $cucian->relationLoaded('details') ? $cucian->totalTagihan() : 0.0,
             'jumlah_bayar' => $cucian->jumlah_bayar !== null ? (float) $cucian->jumlah_bayar : null,
+            'active_rack' => $activeRack,
             'tanggal_masuk' => $cucian->tanggal_masuk?->toISOString(),
             'dibayar_pada' => $cucian->dibayar_pada?->toISOString(),
             'waktu_diambil' => $cucian->waktu_diambil?->toISOString(),
@@ -332,6 +417,10 @@ class LaundryStorageController extends Controller
                 ? $cucian->permintaanHapus->map(fn (PermintaanHapus $p): array => [
                     'id_permintaan' => (int) $p->id_permintaan,
                     'alasan_pengajuan' => (string) $p->alasan_pengajuan,
+                    'nama_pelanggan_baru' => $p->nama_pelanggan_baru,
+                    'perubahan_layanan' => $p->perubahan_layanan,
+                    'data_sebelumnya' => $p->data_sebelumnya,
+                    'proposed_total' => $p->proposedTotal(),
                     'status_verifikasi' => (string) $p->status_verifikasi,
                     'diajukan_pada' => $p->diajukan_pada?->toISOString(),
                 ])->values()->all()
@@ -398,6 +487,84 @@ class LaundryStorageController extends Controller
         )));
 
         return $items;
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $jumlahPerLayanan
+     * @param  array<int, float>  $existingRates
+     * @return array<int, array<string, mixed>>
+     */
+    private function siapkanItemRevisi(array $jumlahPerLayanan, array $existingRates): array
+    {
+        $items = [];
+
+        foreach ($jumlahPerLayanan as $idLayanan => $jumlah) {
+            if ($jumlah === null || (float) $jumlah <= 0) {
+                continue;
+            }
+
+            $serviceId = (int) $idLayanan;
+            $isExisting = array_key_exists($serviceId, $existingRates);
+
+            $layanan = DB::table('layanan')
+                ->where('id_layanan', $serviceId)
+                ->when(! $isExisting, fn ($q) => $q->where('aktif', true))
+                ->first();
+
+            if (! $layanan) {
+                throw ValidationException::withMessages([
+                    'jumlah' => 'One of the selected services is no longer available.',
+                ]);
+            }
+
+            if ((float) $jumlah < (float) $layanan->minimal_jumlah) {
+                throw ValidationException::withMessages([
+                    'jumlah.'.$idLayanan => "Minimum quantity for {$layanan->nama_layanan} is "
+                        .(float) $layanan->minimal_jumlah." {$layanan->satuan}.",
+                ]);
+            }
+
+            $items[] = [
+                'id_layanan' => $serviceId,
+                'nama_layanan' => (string) $layanan->nama_layanan,
+                'satuan' => (string) $layanan->satuan,
+                'jumlah' => round((float) $jumlah, 2),
+                'tarif_saat_transaksi' => $isExisting ? $existingRates[$serviceId] : (float) $layanan->tarif_aktif,
+            ];
+        }
+
+        if ($items === []) {
+            throw ValidationException::withMessages([
+                'jumlah' => 'Please keep or enter a quantity for at least one service.',
+            ]);
+        }
+
+        $this->validateTotal(array_sum(array_map(
+            fn (array $item): float => DetailCucian::calculateSubtotal($item['jumlah'], $item['tarif_saat_transaksi']),
+            $items
+        )));
+
+        return $items;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $candidateItems
+     */
+    private function itemsChanged(Cucian $cucian, array $candidateItems): bool
+    {
+        $currentMap = [];
+        foreach ($cucian->details as $d) {
+            $currentMap[(int) $d->id_layanan] = round((float) $d->jumlah, 2);
+        }
+        ksort($currentMap);
+
+        $proposedMap = [];
+        foreach ($candidateItems as $item) {
+            $proposedMap[(int) $item['id_layanan']] = round((float) $item['jumlah'], 2);
+        }
+        ksort($proposedMap);
+
+        return $currentMap !== $proposedMap;
     }
 
     private function validateTotal(float $total): void

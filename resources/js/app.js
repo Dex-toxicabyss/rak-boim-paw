@@ -1076,6 +1076,110 @@ document.addEventListener('DOMContentLoaded', () => {
         if (summaryIndex === 0) summary.focus();
     });
 
+    const syncPaymentForms = () => {
+        const moneyFmt = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.querySelectorAll('[data-payment-form]').forEach((form) => {
+            const input = form.querySelector('[data-payment-input]');
+            const button = form.querySelector('[data-payment-submit]');
+            const hint = form.querySelector('[data-payment-hint]');
+            const required = Number(form.getAttribute('data-payment-required') || 0);
+            if (!input || !button) {
+                return;
+            }
+            const raw = input.value.trim();
+            const val = raw === '' ? NaN : Number(raw);
+            const ok = Number.isFinite(val) && val >= required;
+            button.disabled = !ok;
+            button.setAttribute('aria-disabled', ok ? 'false' : 'true');
+            if (hint) {
+                if (raw === '') {
+                    hint.textContent = `Enter an amount equal to or greater than Rp ${moneyFmt.format(required)} to enable Record Payment.`;
+                } else if (!ok) {
+                    const short = Math.max(0, required - (Number.isFinite(val) ? val : 0));
+                    hint.textContent = `Short by Rp ${moneyFmt.format(short)}. Record Payment stays disabled until full amount is entered.`;
+                } else {
+                    const change = Math.max(0, val - required);
+                    hint.textContent = `Ready to record payment. Change: Rp ${moneyFmt.format(change)}.`;
+                }
+            }
+        });
+    };
+
+    document.querySelectorAll('[data-payment-form] [data-payment-input]').forEach((input) => {
+        input.addEventListener('input', syncPaymentForms);
+    });
+    syncPaymentForms();
+
+    // Dashboard Weekly / Monthly Sales Overview Chart Switcher
+    document.querySelectorAll('[data-sales-chart]').forEach((chartRoot) => {
+        const switcher = chartRoot.querySelector('[data-sales-switcher]');
+        const indicator = switcher?.querySelector('.segmented-indicator');
+        const buttons = Array.from(chartRoot.querySelectorAll('[data-period-target]'));
+        const panels = Array.from(chartRoot.querySelectorAll('[data-sales-panel]'));
+        const summaries = Array.from(chartRoot.querySelectorAll('[data-sales-summary]'));
+
+        const positionIndicator = (activeBtn) => {
+            if (!indicator || !activeBtn) {
+                return;
+            }
+            indicator.style.width = `${activeBtn.offsetWidth}px`;
+            indicator.style.transform = `translateX(${activeBtn.offsetLeft - 3}px)`;
+        };
+
+        const applyPeriod = (period, updateUrl = false) => {
+            const targetPeriod = period === 'month' ? 'month' : 'week';
+            let activeBtn = null;
+            buttons.forEach((btn) => {
+                const isActive = btn.getAttribute('data-period-target') === targetPeriod;
+                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+                if (isActive) {
+                    activeBtn = btn;
+                }
+            });
+            panels.forEach((panel) => {
+                panel.classList.toggle('hidden', panel.getAttribute('data-sales-panel') !== targetPeriod);
+            });
+            summaries.forEach((summary) => {
+                const active = summary.getAttribute('data-sales-summary') === targetPeriod;
+                summary.classList.toggle('hidden', !active);
+                summary.classList.toggle('flex', active);
+            });
+            requestAnimationFrame(() => positionIndicator(activeBtn));
+
+            if (updateUrl && window.history?.replaceState) {
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('period', targetPeriod);
+                    window.history.replaceState({}, '', url.toString());
+                } catch {}
+            }
+        };
+
+        buttons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                applyPeriod(btn.getAttribute('data-period-target') || 'week', true);
+            });
+        });
+
+        chartRoot.querySelectorAll('[data-sales-bar-detail]').forEach((bar) => {
+            const showDetail = () => {
+                const panel = bar.closest('[data-sales-panel]');
+                const readout = panel?.querySelector('[data-sales-readout]');
+                if (readout) {
+                    readout.textContent = bar.getAttribute('data-sales-bar-detail') || '';
+                }
+            };
+            bar.addEventListener('pointerenter', showDetail);
+            bar.addEventListener('click', showDetail);
+        });
+
+        applyPeriod(chartRoot.getAttribute('data-initial-period') || 'week', false);
+        window.addEventListener('resize', () => {
+            const activeBtn = buttons.find((b) => b.getAttribute('aria-pressed') === 'true');
+            positionIndicator(activeBtn);
+        });
+    });
+
     document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {
         form.addEventListener('submit', (event) => {
             if (event.defaultPrevented) return;
@@ -1106,5 +1210,6 @@ document.addEventListener('DOMContentLoaded', () => {
             pickupConfirm.disabled = false;
             pickupConfirm.textContent = 'Confirm Pickup';
         }
+        syncPaymentForms();
     });
 });

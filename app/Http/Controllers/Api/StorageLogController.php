@@ -131,6 +131,7 @@ class StorageLogController extends Controller
             $bebanAktif = (float) PenempatanRak::query()
                 ->where('id_rak', $rak->id_rak)
                 ->whereNull('keluar_rak_pada')
+                ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
                 ->sum('berat_kg');
 
             if (round($bebanAktif + $beratKg, 2) > round((float) $rak->kapasitas_kg, 2)) {
@@ -224,6 +225,7 @@ class StorageLogController extends Controller
             $bebanAktif = (float) PenempatanRak::query()
                 ->where('id_rak', $rakTujuan->id_rak)
                 ->whereNull('keluar_rak_pada')
+                ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
                 ->sum('berat_kg');
 
             if (round($bebanAktif + (float) $current->berat_kg, 2) > round((float) $rakTujuan->kapasitas_kg, 2)) {

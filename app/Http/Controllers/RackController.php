@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cucian;
+use App\Models\PenempatanRak;
 use App\Models\Rak;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,14 +25,17 @@ class RackController extends Controller
         $search = trim((is_string($request->query('q')) ? $request->query('q') : ''));
 
         $activeLoads = $this->resolveActiveLoadsByRack();
+        $activePlacementsByRack = $this->resolveActivePlacementsByRack();
 
-        $allRacks = Rak::orderBy('kode_rak')->get()->map(function (Rak $rak) use ($activeLoads): Rak {
+        $allRacks = Rak::orderBy('kode_rak')->get()->map(function (Rak $rak) use ($activeLoads, $activePlacementsByRack): Rak {
             $load = $activeLoads[$rak->id_rak] ?? 0.0;
             $capacity = (float) $rak->kapasitas_kg;
             $pct = $capacity > 0 ? (int) min(100, max(0, round(($load / $capacity) * 100))) : 0;
 
             $rak->setAttribute('beban_aktif', round($load, 2));
+            $rak->setAttribute('sisa_kapasitas_kg', max(0.0, round($capacity - $load, 2)));
             $rak->setAttribute('persen', $pct);
+            $rak->setAttribute('active_items', $activePlacementsByRack->get((int) $rak->id_rak, collect()));
 
             return $rak;
         });
@@ -45,9 +50,19 @@ class RackController extends Controller
         ];
 
         $raks = $this->applyFilters($allRacks, $filter, $statusFilter, $search);
+        $activeRacks = $allRacks->where('aktif', true)->values();
+        $unassignedReceipts = (Schema::hasTable('cucian') && Schema::hasTable('penempatan_rak'))
+            ? Cucian::aktif()
+                ->where('status_cucian', '!=', Cucian::STATUS_SUDAH_DIAMBIL)
+                ->whereDoesntHave('penempatanAktif')
+                ->orderByDesc('tanggal_masuk')
+                ->get()
+            : collect();
 
         return view('racks.index', [
             'raks' => $raks,
+            'activeRacks' => $activeRacks,
+            'unassignedReceipts' => $unassignedReceipts,
             'filter' => $filter,
             'statusFilter' => $statusFilter,
             'search' => $search,
@@ -239,6 +254,25 @@ class RackController extends Controller
         }
 
         return $loads;
+    }
+
+    /**
+     * Ambil daftar penempatan aktif beserta data nota per rak untuk korelasi langsung Rak ↔ Cucian.
+     *
+     * @return Collection<int, Collection<int, PenempatanRak>>
+     */
+    private function resolveActivePlacementsByRack(): Collection
+    {
+        if (! Schema::hasTable('penempatan_rak') || ! Schema::hasTable('cucian')) {
+            return collect();
+        }
+
+        return PenempatanRak::with('cucian')
+            ->whereNull('keluar_rak_pada')
+            ->whereHas('cucian', fn ($q) => $q->whereNull('dihapus_pada'))
+            ->orderByDesc('masuk_rak_pada')
+            ->get()
+            ->groupBy('id_rak');
     }
 
     /**

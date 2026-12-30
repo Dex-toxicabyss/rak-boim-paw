@@ -78,9 +78,10 @@ Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
             Route::patch('/{cucian}/pickup', 'pickup')->whereNumber('cucian')->name('pickup');
         });
 
-        // Hanya Kasir yang boleh mengajukan penghapusan nota.
+        // Hanya Kasir yang boleh mengajukan revisi / aju banding nota.
         Route::middleware('role:kasir')->group(function (): void {
-            Route::post('/{cucian}/request-delete', 'requestDelete')->whereNumber('cucian')->name('request-delete');
+            Route::post('/{cucian}/request-edit', 'requestEdit')->whereNumber('cucian')->name('request-edit');
+            Route::post('/{cucian}/request-delete', 'requestEdit')->whereNumber('cucian')->name('request-delete');
         });
     });
 
@@ -93,6 +94,13 @@ Route::middleware(['auth', 'role:pemilik'])->prefix('services')->name('services.
     Route::get('/{service}/edit', [ServiceCategoryController::class, 'edit'])->name('edit');
     Route::put('/{service}', [ServiceCategoryController::class, 'update'])->name('update');
     Route::patch('/{service}/toggle', [ServiceCategoryController::class, 'toggleStatus'])->name('toggle');
+});
+
+Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('edit-approvals')->name('edit-approvals.')->group(function (): void {
+    Route::get('/', [DeletionRequestController::class, 'index'])->name('index');
+    Route::post('/{permintaan}/reject', [DeletionRequestController::class, 'reject'])->name('reject');
+    Route::post('/{permintaan}/approve', [DeletionRequestController::class, 'approve'])->name('approve');
+    Route::delete('/direct/{cucian}', [DeletionRequestController::class, 'directDelete'])->name('direct');
 });
 
 Route::middleware(['auth', 'role:pemilik,manajemen_gudang'])->prefix('deletions')->name('deletions.')->group(function (): void {

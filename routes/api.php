@@ -67,7 +67,8 @@ Route::middleware(['auth:sanctum', 'role:pemilik,kasir,manajemen_gudang'])
         });
 
         Route::middleware('role:kasir')->group(function (): void {
-            Route::post('/{cucian}/request-delete', 'requestDelete')->whereNumber('cucian')->name('request-delete');
+            Route::post('/{cucian}/request-edit', 'requestEdit')->whereNumber('cucian')->name('request-edit');
+            Route::post('/{cucian}/request-delete', 'requestEdit')->whereNumber('cucian')->name('request-delete');
         });
     });
 
@@ -79,6 +80,13 @@ Route::middleware(['auth:sanctum', 'role:pemilik'])->prefix('services')->name('a
     Route::get('/{service}', [ServiceCategoryController::class, 'show'])->whereNumber('service')->name('show');
     Route::put('/{service}', [ServiceCategoryController::class, 'update'])->whereNumber('service')->name('update');
     Route::patch('/{service}/toggle', [ServiceCategoryController::class, 'toggleStatus'])->whereNumber('service')->name('toggle');
+});
+
+Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('edit-approvals')->name('api.edit-approvals.')->group(function (): void {
+    Route::get('/', [DeletionRequestController::class, 'index'])->name('index');
+    Route::post('/{permintaan}/reject', [DeletionRequestController::class, 'reject'])->whereNumber('permintaan')->name('reject');
+    Route::post('/{permintaan}/approve', [DeletionRequestController::class, 'approve'])->whereNumber('permintaan')->name('approve');
+    Route::delete('/direct/{cucian}', [DeletionRequestController::class, 'directDelete'])->whereNumber('cucian')->name('direct');
 });
 
 Route::middleware(['auth:sanctum', 'role:pemilik,manajemen_gudang'])->prefix('deletions')->name('api.deletions.')->group(function (): void {

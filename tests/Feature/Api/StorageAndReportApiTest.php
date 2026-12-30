@@ -102,9 +102,9 @@ class StorageAndReportApiTest extends TestCase
             ->assertOk()
             ->assertJsonStructure([
                 'period' => ['start_date', 'end_date'],
-                'summary' => ['total_placements', 'total_weight_kg', 'active_in_rack', 'total_orders'],
-                'rack_summary',
-                'logs',
+                'filters' => ['payment_status', 'search'],
+                'summary' => ['total_transactions', 'paid_count', 'unpaid_count', 'paid_revenue', 'unpaid_amount', 'total_billed'],
+                'transactions',
                 'meta' => ['current_page', 'last_page', 'per_page', 'total'],
             ]);
     }

@@ -1043,7 +1043,7 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertSee(route('laundries.index'), false);
             $dashboard->assertSee(route('racks.index'), false);
             $dashboard->assertSee(route('storages.index'), false);
-            $dashboard->assertSee(route('deletions.index'), false);
+            $dashboard->assertSee(route('edit-approvals.index'), false);
             $dashboard->assertSee(route('services.index'), false);
             $dashboard->assertSee(route('reports.index'), false);
             $dashboard->assertSee(route('public.tracking'), false);
@@ -1053,7 +1053,7 @@ class AuthAndUserManagementTest extends TestCase
             $dashboard->assertSee('3.50 Kg');
             $dashboard->assertSee('Ready for Pickup');
             $dashboard->assertSee('data-tip-payment="Paid"', false);
-            $dashboard->assertSee('Delete Approvals (1)');
+            $dashboard->assertSee('Edit Approvals (1)');
         } finally {
             if (! $hadPermintaan) {
                 Schema::dropIfExists('permintaan_hapus');

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Schema;
 class DeletionRequestController extends Controller
 {
     /**
-     * Tampilkan antrean verifikasi penghapusan, riwayat keputusan, atau nota aktif untuk hapus langsung.
+     * Tampilkan antrean verifikasi revisi nota (aju banding), riwayat keputusan, atau nota aktif untuk arsip darurat.
      */
     public function index(Request $request): JsonResponse
     {
@@ -74,7 +74,7 @@ class DeletionRequestController extends Controller
             ]);
         }
 
-        $paginator = PermintaanHapus::with(['cucian', 'pengaju', 'pemutus'])
+        $paginator = PermintaanHapus::with(['cucian.details.layanan', 'pengaju', 'pemutus'])
             ->where('status_verifikasi', $statuses[$tab])
             ->orderByDesc($tab === 'pending' ? 'diajukan_pada' : 'diputuskan_pada')
             ->orderByDesc('id_permintaan')
@@ -89,6 +89,10 @@ class DeletionRequestController extends Controller
                 'no_nota' => $p->cucian?->no_nota,
                 'nama_pelanggan' => $p->cucian?->nama_pelanggan,
                 'alasan_pengajuan' => (string) $p->alasan_pengajuan,
+                'nama_pelanggan_baru' => $p->nama_pelanggan_baru,
+                'perubahan_layanan' => $p->perubahan_layanan,
+                'data_sebelumnya' => $p->data_sebelumnya,
+                'proposed_total' => $p->proposedTotal(),
                 'status_verifikasi' => (string) $p->status_verifikasi,
                 'pengaju' => $p->pengaju ? ['id' => $p->pengaju->id, 'name' => $p->pengaju->name] : null,
                 'pemutus' => $p->pemutus ? ['id' => $p->pemutus->id, 'name' => $p->pemutus->name] : null,
@@ -105,14 +109,14 @@ class DeletionRequestController extends Controller
     }
 
     /**
-     * Setujui permintaan hapus: soft-delete nota & lepaskan beban rak aktif.
+     * Setujui pengajuan revisi (aju banding): terapkan perubahan ke nota tanpa menghapusnya.
      */
     public function approve(Request $request, PermintaanHapus $permintaan): JsonResponse
     {
         $actorId = $request->user()->id;
 
-        $approved = DB::transaction(function () use ($permintaan, $actorId): bool {
-            Cucian::query()->whereKey($permintaan->id_cucian)->lockForUpdate()->firstOrFail();
+        $result = DB::transaction(function () use ($permintaan, $actorId): array {
+            $cucian = Cucian::query()->whereKey($permintaan->id_cucian)->lockForUpdate()->first();
 
             $locked = PermintaanHapus::query()
                 ->whereKey($permintaan->getKey())
@@ -120,11 +124,49 @@ class DeletionRequestController extends Controller
                 ->first();
 
             if ($locked === null || $locked->status_verifikasi !== PermintaanHapus::STATUS_MENUNGGU) {
-                return false;
+                return ['ok' => false, 'message' => 'This edit request has already been processed.'];
             }
 
-            $now = now();
+            if ($cucian === null || $cucian->dihapus_pada !== null) {
+                return ['ok' => false, 'message' => 'This receipt has already been archived and cannot be edited.'];
+            }
 
+            if ($cucian->status_cucian === Cucian::STATUS_SUDAH_DIAMBIL) {
+                return ['ok' => false, 'message' => 'Picked-up receipts can no longer be edited.'];
+            }
+
+            $paymentReset = false;
+
+            if ($locked->nama_pelanggan_baru !== null && trim($locked->nama_pelanggan_baru) !== '') {
+                $cucian->nama_pelanggan = trim($locked->nama_pelanggan_baru);
+            }
+
+            if (is_array($locked->perubahan_layanan) && $locked->perubahan_layanan !== []) {
+                $cucian->details()->delete();
+                foreach ($locked->perubahan_layanan as $item) {
+                    $cucian->details()->create([
+                        'id_layanan' => (int) $item['id_layanan'],
+                        'jumlah' => round((float) $item['jumlah'], 2),
+                        'tarif_saat_transaksi' => round((float) $item['tarif_saat_transaksi'], 2),
+                    ]);
+                }
+
+                $newTotal = $cucian->load('details')->totalTagihan();
+                if ($cucian->status_bayar === Cucian::BAYAR_LUNAS) {
+                    if ($newTotal > round((float) $cucian->jumlah_bayar, 2)) {
+                        $cucian->status_bayar = Cucian::BAYAR_BELUM_LUNAS;
+                        $cucian->jumlah_bayar = 0;
+                        $cucian->dibayar_pada = null;
+                        $paymentReset = true;
+                    } else {
+                        $cucian->jumlah_bayar = $newTotal;
+                    }
+                }
+            }
+
+            $cucian->save();
+
+            $now = now();
             $locked->update([
                 'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
                 'diputuskan_oleh' => $actorId,
@@ -135,35 +177,47 @@ class DeletionRequestController extends Controller
                 ->where('id_permintaan', '!=', $locked->id_permintaan)
                 ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
                 ->update([
-                    'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                    'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
                     'diputuskan_oleh' => $actorId,
                     'diputuskan_pada' => $now,
                 ]);
 
-            $this->softDeleteReceiptAndReleaseRack((int) $locked->id_cucian, $now);
-
-            return true;
+            return [
+                'ok' => true,
+                'nota' => $cucian->no_nota,
+                'payment_reset' => $paymentReset,
+                'status_bayar' => $cucian->status_bayar,
+                'total_tagihan' => $cucian->load('details')->totalTagihan(),
+                'nama_pelanggan' => $cucian->nama_pelanggan,
+            ];
         });
 
-        if (! $approved) {
+        if (! $result['ok']) {
             return response()->json([
-                'message' => 'This deletion request has already been processed.',
+                'message' => $result['message'],
             ], 422);
         }
 
-        $nota = $permintaan->cucian?->no_nota ?? "#{$permintaan->id_cucian}";
+        $message = "Edit request approved. Receipt {$result['nota']} has been updated.";
+        if ($result['payment_reset']) {
+            $message .= ' Payment reset to Unpaid due to higher total.';
+        }
 
         return response()->json([
-            'message' => "Deletion request approved. Receipt {$nota} was archived and released from racks.",
+            'message' => $message,
             'data' => [
                 'id_permintaan' => (int) $permintaan->id_permintaan,
                 'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                'payment_reset' => $result['payment_reset'],
+                'status_bayar' => $result['status_bayar'],
+                'total_tagihan' => $result['total_tagihan'],
+                'nama_pelanggan' => $result['nama_pelanggan'],
             ],
         ]);
     }
 
     /**
-     * Tolak permintaan hapus dari Kasir (nota tetap aktif).
+     * Tolak pengajuan revisi dari Kasir (nota tetap seperti semula).
      */
     public function reject(Request $request, PermintaanHapus $permintaan): JsonResponse
     {
@@ -190,12 +244,12 @@ class DeletionRequestController extends Controller
 
         if (! $rejected) {
             return response()->json([
-                'message' => 'This deletion request has already been processed.',
+                'message' => 'This edit request has already been processed.',
             ], 422);
         }
 
         return response()->json([
-            'message' => 'Deletion request was rejected; the receipt remains active.',
+            'message' => 'Edit request was rejected; the receipt remains unchanged.',
             'data' => [
                 'id_permintaan' => (int) $permintaan->id_permintaan,
                 'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
@@ -204,7 +258,7 @@ class DeletionRequestController extends Controller
     }
 
     /**
-     * Hapus langsung (soft-delete) nota untuk koreksi kesalahan input internal.
+     * Arsip darurat (soft-delete) nota untuk koreksi kesalahan input internal.
      */
     public function directDelete(Request $request, Cucian $cucian): JsonResponse
     {
@@ -227,7 +281,7 @@ class DeletionRequestController extends Controller
             PermintaanHapus::where('id_cucian', $locked->id_cucian)
                 ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
                 ->update([
-                    'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                    'status_verifikasi' => PermintaanHapus::STATUS_DITOLAK,
                     'diputuskan_oleh' => $actorId,
                     'diputuskan_pada' => $now,
                 ]);
@@ -237,12 +291,12 @@ class DeletionRequestController extends Controller
 
         if (! $deleted) {
             return response()->json([
-                'message' => 'This receipt has already been deleted.',
+                'message' => 'This receipt has already been archived.',
             ], 422);
         }
 
         return response()->json([
-            'message' => "Receipt {$cucian->no_nota} was soft-deleted and released from any active rack.",
+            'message' => "Receipt {$cucian->no_nota} was archived and released from any active rack.",
             'data' => [
                 'id_cucian' => (int) $cucian->id_cucian,
                 'deleted' => true,

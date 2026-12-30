@@ -105,10 +105,14 @@ class UserController extends Controller
      */
     public function edit(User $user): View
     {
+        $roleOptions = $user->isPemilik()
+            ? [User::ROLE_PEMILIK => 'Owner'] + $this->staffRoleOptions()
+            : $this->staffRoleOptions();
+
         return view('users.edit', [
             'userItem' => $user,
             'isSelf' => $user->id === auth()->id(),
-            'staffRoles' => $this->staffRoleOptions(),
+            'staffRoles' => $roleOptions,
         ]);
     }
 

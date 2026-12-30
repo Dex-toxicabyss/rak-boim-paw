@@ -111,21 +111,47 @@ class DeletionRequestTest extends TestCase
         $this->actingAs($kasir)->get(route('deletions.index', ['tab' => 'approved']))->assertForbidden();
     }
 
-    public function test_approve_soft_deletes_cucian_releases_rack_and_reject_keeps_receipt_active(): void
+    public function test_approve_applies_edit_keeps_receipt_and_rack_active_reject_keeps_unchanged_and_archive_deletes(): void
     {
         $this->seed();
         $gudang = User::where('email', 'gudang@boimlaundry.test')->firstOrFail();
         $kasir = User::where('email', 'kasir@boimlaundry.test')->firstOrFail();
 
-        $cucianApprove = Cucian::whereNull('dihapus_pada')->firstOrFail();
+        $cucianApprove = Cucian::whereNull('dihapus_pada')
+            ->where('status_cucian', '!=', Cucian::STATUS_SUDAH_DIAMBIL)
+            ->firstOrFail();
+        $cucianApprove->load('details.layanan');
+        $firstDetail = $cucianApprove->details->firstOrFail();
+        $originalName = $cucianApprove->nama_pelanggan;
+        $cucianApprove->update([
+            'status_bayar' => Cucian::BAYAR_LUNAS,
+            'jumlah_bayar' => $cucianApprove->totalTagihan(),
+            'dibayar_pada' => now(),
+        ]);
+
         $cucianReject = Cucian::whereNull('dihapus_pada')
             ->where('id_cucian', '!=', $cucianApprove->id_cucian)
             ->firstOrFail();
 
+        $newQty = (float) $firstDetail->jumlah + 2.0;
+        $proposedLines = [[
+            'id_layanan' => (int) $firstDetail->id_layanan,
+            'nama_layanan' => (string) ($firstDetail->layanan?->nama_layanan ?? 'Service'),
+            'satuan' => (string) ($firstDetail->layanan?->satuan ?? 'kg'),
+            'jumlah' => $newQty,
+            'tarif_saat_transaksi' => (float) $firstDetail->tarif_saat_transaksi,
+        ]];
+
         $approveReq = PermintaanHapus::create([
             'id_cucian' => $cucianApprove->id_cucian,
             'diajukan_oleh' => $kasir->id,
-            'alasan_pengajuan' => 'Duplicate intake entry',
+            'alasan_pengajuan' => 'Customer updated name and added weight',
+            'nama_pelanggan_baru' => 'Corrected Customer Name',
+            'perubahan_layanan' => $proposedLines,
+            'data_sebelumnya' => [
+                'nama_pelanggan' => $originalName,
+                'total_tagihan' => $cucianApprove->totalTagihan(),
+            ],
             'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
             'diajukan_pada' => now(),
         ]);
@@ -133,7 +159,8 @@ class DeletionRequestTest extends TestCase
         $siblingReq = PermintaanHapus::create([
             'id_cucian' => $cucianApprove->id_cucian,
             'diajukan_oleh' => $kasir->id,
-            'alasan_pengajuan' => 'Second request for same receipt',
+            'alasan_pengajuan' => 'Conflicting second edit appeal',
+            'nama_pelanggan_baru' => 'Other Name',
             'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
             'diajukan_pada' => now(),
         ]);
@@ -142,6 +169,7 @@ class DeletionRequestTest extends TestCase
             'id_cucian' => $cucianReject->id_cucian,
             'diajukan_oleh' => $kasir->id,
             'alasan_pengajuan' => 'Requested by mistake',
+            'nama_pelanggan_baru' => 'Should Not Apply',
             'status_verifikasi' => PermintaanHapus::STATUS_MENUNGGU,
             'diajukan_pada' => now(),
         ]);
@@ -149,6 +177,7 @@ class DeletionRequestTest extends TestCase
         $rackId = DB::table('rak')->value('id_rak');
         $this->assertNotNull($rackId, 'Seeder must create at least one rack for placement assertions.');
 
+        DB::table('penempatan_rak')->where('id_cucian', $cucianApprove->id_cucian)->delete();
         DB::table('penempatan_rak')->insert([
             'id_cucian' => $cucianApprove->id_cucian,
             'id_rak' => $rackId,
@@ -157,35 +186,39 @@ class DeletionRequestTest extends TestCase
             'keluar_rak_pada' => null,
         ]);
 
-        $this->actingAs($gudang)->post(route('deletions.approve', $approveReq))->assertRedirect();
+        $this->actingAs($gudang)->post(route('edit-approvals.approve', $approveReq))->assertRedirect();
 
         $this->assertSame(PermintaanHapus::STATUS_DISETUJUI, $approveReq->fresh()->status_verifikasi);
-        $this->assertSame(PermintaanHapus::STATUS_DISETUJUI, $siblingReq->fresh()->status_verifikasi);
+        $this->assertSame(PermintaanHapus::STATUS_DITOLAK, $siblingReq->fresh()->status_verifikasi);
         $this->assertSame($gudang->id, $approveReq->fresh()->diputuskan_oleh);
-        $this->assertNotNull($cucianApprove->fresh()->dihapus_pada);
 
-        $this->assertDatabaseMissing('penempatan_rak', [
+        $cucianApprove->refresh()->load('details');
+        $this->assertNull($cucianApprove->dihapus_pada);
+        $this->assertSame('Corrected Customer Name', $cucianApprove->nama_pelanggan);
+        $this->assertCount(1, $cucianApprove->details);
+        $this->assertEquals($newQty, (float) $cucianApprove->details->first()->jumlah);
+
+        $this->assertDatabaseHas('penempatan_rak', [
             'id_cucian' => $cucianApprove->id_cucian,
             'keluar_rak_pada' => null,
         ]);
 
-        $this->get(route('public.tracking', ['kode' => $cucianApprove->kode_lacak]))
+        // Re-approving an already processed request must be rejected.
+        $this->actingAs($gudang)->post(route('edit-approvals.approve', $approveReq))->assertSessionHasErrors('status');
+
+        $this->actingAs($gudang)->post(route('edit-approvals.reject', $rejectReq))->assertRedirect();
+
+        $this->assertSame(PermintaanHapus::STATUS_DITOLAK, $rejectReq->fresh()->status_verifikasi);
+        $this->assertNotSame('Should Not Apply', $cucianReject->fresh()->nama_pelanggan);
+        $this->assertNull($cucianReject->fresh()->dihapus_pada);
+
+        // Emergency archive (directDelete) still soft-deletes and hides from public tracking
+        $this->actingAs($gudang)->delete(route('edit-approvals.direct', $cucianReject))->assertRedirect();
+        $this->assertNotNull($cucianReject->fresh()->dihapus_pada);
+        $this->get(route('public.tracking', ['kode' => $cucianReject->kode_lacak]))
             ->assertOk()
             ->assertSee('Tracking code not found');
 
-        // Re-approving an already processed request must be rejected, not re-stamped.
-        $this->actingAs($gudang)->post(route('deletions.approve', $approveReq))->assertSessionHasErrors('status');
-
-        $this->actingAs($gudang)->post(route('deletions.reject', $rejectReq))->assertRedirect();
-
-        $this->assertSame(PermintaanHapus::STATUS_DITOLAK, $rejectReq->fresh()->status_verifikasi);
-        $this->assertNull($cucianReject->fresh()->dihapus_pada);
-
-        $this->actingAs($gudang)->delete(route('deletions.direct', $cucianReject))->assertRedirect();
-        $this->assertNotNull($cucianReject->fresh()->dihapus_pada);
-
-        // Deleting an already deleted receipt must be rejected, not re-stamped.
-        $this->actingAs($gudang)->delete(route('deletions.direct', $cucianReject))->assertSessionHasErrors('status');
-        $this->assertNotNull($cucianReject->fresh()->dihapus_pada);
+        $this->actingAs($gudang)->delete(route('edit-approvals.direct', $cucianReject))->assertSessionHasErrors('status');
     }
 }

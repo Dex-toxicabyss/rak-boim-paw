@@ -43,7 +43,7 @@
     $gudangUrl = $firstRoute(['cucian.index', 'laundries.index', 'laundry-storages.index', 'laundry-items.index', 'laundry.index']);
     $racksUrl = $firstRoute(['rak.index', 'racks.index']);
     $historyUrl = $firstRoute(['histori.index', 'storages.index', 'storage-logs.index', 'storage-history.index']);
-    $deleteReqUrl = $firstRoute(['persetujuan-hapus.index', 'deletions.index', 'delete-requests.index']);
+    $deleteReqUrl = $firstRoute(['edit-approvals.index', 'persetujuan-hapus.index', 'deletions.index', 'delete-requests.index']);
     $servicesUrl = $firstRoute(['layanan.index', 'service-categories.index', 'services.index']);
     $usersUrl = $firstRoute(['users.index', 'akun.index']);
     $reportsUrl = $firstRoute(['laporan.index', 'reports.index', 'storage-logs.index', 'storages.index']);
@@ -114,12 +114,17 @@
             if (\Illuminate\Support\Facades\Schema::hasTable('rak')) {
                 $pkCol = \Illuminate\Support\Facades\Schema::hasColumn('rak', 'id_rak') ? 'id_rak' : 'id';
                 $capCol = \Illuminate\Support\Facades\Schema::hasColumn('rak', 'kapasitas_kg') ? 'kapasitas_kg' : 'max_capacity_kg';
-                $totalMax = (float) \Illuminate\Support\Facades\DB::table('rak')->sum($capCol);
+                $activeRackQuery = \Illuminate\Support\Facades\DB::table('rak')
+                    ->when(\Illuminate\Support\Facades\Schema::hasColumn('rak', 'aktif'), fn ($q) => $q->where('aktif', true));
+                $activeRackIds = (clone $activeRackQuery)->pluck($pkCol)->all();
+                $totalMax = (float) (clone $activeRackQuery)->sum($capCol);
                 $totalLoad = 0.0;
 
-                if (\Illuminate\Support\Facades\Schema::hasTable('penempatan_rak')) {
+                if (\Illuminate\Support\Facades\Schema::hasTable('penempatan_rak') && $activeRackIds !== []) {
+                    $prRakFk = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'id_rak') ? 'id_rak' : 'rack_id';
                     $prWeightCol = \Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'berat_kg') ? 'berat_kg' : 'weight_kg';
-                    $q = \Illuminate\Support\Facades\DB::table('penempatan_rak as pr');
+                    $q = \Illuminate\Support\Facades\DB::table('penempatan_rak as pr')
+                        ->whereIn('pr.'.$prRakFk, $activeRackIds);
                     if (\Illuminate\Support\Facades\Schema::hasColumn('penempatan_rak', 'keluar_rak_pada')) {
                         $q->whereNull('pr.keluar_rak_pada');
                     }
@@ -130,7 +135,7 @@
                     }
                     $totalLoad = (float) $q->sum('pr.'.$prWeightCol);
                 } elseif (\Illuminate\Support\Facades\Schema::hasColumn('rak', 'beban_saat_ini_kg')) {
-                    $totalLoad = (float) \Illuminate\Support\Facades\DB::table('rak')->sum('beban_saat_ini_kg');
+                    $totalLoad = (float) (clone $activeRackQuery)->sum('beban_saat_ini_kg');
                 }
 
                 $pct = $totalMax > 0 ? (int) min(100, round(($totalLoad / $totalMax) * 100)) : 0;
@@ -183,7 +188,9 @@
                     }
                 }
 
-                return \Illuminate\Support\Facades\DB::table('rak')->get()->filter(function (object $rack) use ($pkCol, $capCol, $loads): bool {
+                return \Illuminate\Support\Facades\DB::table('rak')
+                    ->when(\Illuminate\Support\Facades\Schema::hasColumn('rak', 'aktif'), fn ($q) => $q->where('aktif', true))
+                    ->get()->filter(function (object $rack) use ($pkCol, $capCol, $loads): bool {
                     $load = $loads[$rack->{$pkCol}] ?? (float) ($rack->beban_saat_ini_kg ?? 0);
                     $max = (float) ($rack->{$capCol} ?? 0);
 
@@ -487,14 +494,14 @@
                                     <span class="sidebar-label flex-1 pr-1 text-xs">Storage History</span>
                                 </a>
 
-                                {{-- Delete Approvals (Zona Adhwa — guarded) --}}
+                                {{-- Edit Approvals (Zona Adhwa — guarded) --}}
                                 <a
                                     href="{{ $deleteReqUrl }}"
                                     data-nav-link
                                     data-dock-item
-                                    data-dock-label="Delete Approvals{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
-                                    @if (request()->routeIs('persetujuan-hapus.*', 'deletions.*', 'delete-requests.*')) data-nav-active="true" @endif
-                                    class="sidebar-nav-item {{ request()->routeIs('persetujuan-hapus.*', 'deletions.*', 'delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
+                                    data-dock-label="Edit Approvals{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
+                                    @if (request()->routeIs('edit-approvals.*', 'persetujuan-hapus.*', 'deletions.*', 'delete-requests.*')) data-nav-active="true" @endif
+                                    class="sidebar-nav-item {{ request()->routeIs('edit-approvals.*', 'persetujuan-hapus.*', 'deletions.*', 'delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="relative flex h-5 w-5 shrink-0 items-center justify-center">
                                         <svg class="h-[17px] w-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -509,7 +516,7 @@
                                         @endif
                                     </span>
                                     <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-1 text-xs">
-                                        <span class="truncate">Delete Approvals</span>
+                                        <span class="truncate">Edit Approvals</span>
                                         @if ($pendingDeleteCount > 0)
                                             <span class="sidebar-pending-count t-badge-pulse items-center justify-center rounded-full bg-danger px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
                                                 {{ $pendingDeleteCount }}
@@ -584,7 +591,7 @@
                         <div class="sidebar-collapsed-only mt-2.5 flex justify-center">
                             <div
                                 data-dock-item
-                                data-dock-label="Monitoring: {{ $readyPickupCount }} Ready · {{ $highLoadRacksCount }} Racks &gt;80% · {{ $pendingDeleteCount }} Pending Deletes"
+                                data-dock-label="Monitoring: {{ $readyPickupCount }} Ready · {{ $highLoadRacksCount }} Racks &gt;80% · {{ $pendingDeleteCount }} Pending Edits"
                                 class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2 py-1.5"
                             >
                                 <span class="status-dot dot-success"></span>
@@ -616,7 +623,7 @@
                                 <div class="flex items-center justify-between gap-2">
                                     <span class="inline-flex items-center gap-2 font-medium text-ink">
                                         <span class="status-dot dot-danger"></span>
-                                        <span class="whitespace-nowrap">Pending Deletes</span>
+                                        <span class="whitespace-nowrap">Pending Edits</span>
                                     </span>
                                     <span class="font-mono font-bold text-ink">{{ $pendingDeleteCount }}</span>
                                 </div>
@@ -796,14 +803,14 @@
                     <button
                         type="button"
                         data-cmdk-item
-                        data-cmdk-label="Delete Approvals"
-                        data-cmdk-keywords="approve reject soft delete pending queue"
+                        data-cmdk-label="Edit Approvals"
+                        data-cmdk-keywords="approve reject edit appeal revision pending queue"
                         data-cmdk-href="{{ $deleteReqUrl }}"
                         class="t-cmdk-item cursor-pointer"
                     >
                         <div>
-                            <p class="text-xs font-semibold text-ink">Delete Approvals</p>
-                            <p class="text-[11px] text-muted">Review cashier deletion requests ({{ $pendingDeleteCount }} pending)</p>
+                            <p class="text-xs font-semibold text-ink">Edit Approvals</p>
+                            <p class="text-[11px] text-muted">Review cashier receipt edit appeals ({{ $pendingDeleteCount }} pending)</p>
                         </div>
                         <span class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-ink">
                             <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger t-badge-pulse' : 'dot-success' }}"></span>
