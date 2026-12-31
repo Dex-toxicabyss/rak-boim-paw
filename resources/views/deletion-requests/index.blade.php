@@ -18,15 +18,15 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                    <span class="status-dot {{ $summary['pending'] > 0 ? 'dot-danger t-badge-pulse' : 'dot-success' }}"></span>
+                    <span class="status-dot {{ $summary['pending'] > 0 ? 'dot-danger' : 'dot-success' }}" aria-hidden="true"></span>
                     <span>Pending: {{ $summary['pending'] }}</span>
                 </span>
                 <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                    <span class="status-dot dot-success"></span>
+                    <span class="status-dot dot-success" aria-hidden="true"></span>
                     <span>Approved: {{ $summary['approved'] }}</span>
                 </span>
                 <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                    <span class="status-dot dot-warning"></span>
+                    <span class="status-dot {{ $summary['rejected'] > 0 ? 'dot-warning' : 'dot-obsidian' }}" aria-hidden="true"></span>
                     <span>Rejected: {{ $summary['rejected'] }}</span>
                 </span>
             </div>
@@ -174,14 +174,14 @@
                                                 </p>
                                             @endif
                                             @if ($adj && ($adj['type'] ?? null) === 'refund_due')
-                                                <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning-ink">
+                                                <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-warning-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-warning-ink">
                                                     Refund Due: Rp {{ number_format((float) ($adj['refund_due'] ?? 0), 0, ',', '.') }}
                                                     @if (! empty($adj['refund_settled_at']))
                                                         &middot; Settled
                                                     @endif
                                                 </span>
                                             @elseif ($adj && ($adj['type'] ?? null) === 'balance_due')
-                                                <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning-ink">
+                                                <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-warning-surface px-2 py-0.5 font-mono text-[10px] font-semibold text-warning-ink">
                                                     Balance Due: Rp {{ number_format((float) ($adj['amount_due'] ?? 0), 0, ',', '.') }}
                                                 </span>
                                             @endif
@@ -200,17 +200,18 @@
                                     </td>
                                     <td data-label="{{ $tab === 'pending' ? 'Actions' : 'Decision' }}" class="py-3 pl-3 text-right">
                                         @if ($tab === 'pending')
-                                            <div class="inline-flex items-center gap-2">
-                                                <form action="{{ route('edit-approvals.reject', $item) }}" method="POST">
-                                                    @csrf
-                                                    <button type="submit" class="btn-glass liquid-pill cursor-pointer px-3 py-1.5 text-xs font-semibold">
-                                                        Reject
-                                                    </button>
-                                                </form>
+                                            <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                                                <button
+                                                    type="button"
+                                                    data-modal-open="reject-edit-modal-{{ $item->id_permintaan }}"
+                                                    class="btn-glass liquid-pill cursor-pointer whitespace-nowrap px-3 py-1.5 text-xs font-semibold"
+                                                >
+                                                    Reject
+                                                </button>
                                                 <button
                                                     type="button"
                                                     data-modal-open="approve-edit-modal-{{ $item->id_permintaan }}"
-                                                    class="btn-obsidian cursor-pointer px-3 py-1.5 text-xs font-semibold"
+                                                    class="btn-obsidian cursor-pointer whitespace-nowrap px-3 py-1.5 text-xs font-semibold"
                                                 >
                                                     Approve &amp; Apply
                                                 </button>
@@ -494,8 +495,40 @@
         @endforeach
     @endif
 
+    @if ($tab === 'pending')
+        @foreach ($rows as $item)
+            <div
+                id="reject-edit-modal-{{ $item->id_permintaan }}"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="reject-edit-title-{{ $item->id_permintaan }}"
+                aria-hidden="true"
+                class="t-modal-backdrop"
+            >
+                <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+                    <h2 id="reject-edit-title-{{ $item->id_permintaan }}" class="text-lg font-bold text-ink">
+                        Reject edit appeal for {{ $item->cucian?->no_nota ?? 'receipt' }}?
+                    </h2>
+                    <p class="mt-2 text-xs leading-relaxed text-muted">
+                        Requested by <strong class="text-ink">{{ $item->pengaju?->name ?? 'Cashier' }}</strong>.
+                        Rejecting leaves the original receipt items and totals unchanged.
+                    </p>
+                    <form action="{{ route('edit-approvals.reject', $item) }}" method="POST" data-prevent-repeat class="mt-5 flex flex-wrap justify-end gap-2.5">
+                        @csrf
+                        <button type="button" data-modal-close data-modal-autofocus class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">Cancel</button>
+                        <button type="submit" class="btn-obsidian btn-danger-solid px-4 py-2 text-xs font-semibold">Confirm Reject</button>
+                    </form>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
     @if ($tab === 'direct')
         @foreach ($activeReceipts as $receipt)
+            @php
+                $isRcptPaid = $receipt->status_bayar === 'lunas';
+                $rcptRack = $receipt->penempatanAktif->first();
+            @endphp
             <div
                 id="direct-delete-modal-{{ $receipt->id_cucian }}"
                 role="dialog"
@@ -509,17 +542,31 @@
                     <h2 id="direct-delete-title-{{ $receipt->id_cucian }}" class="text-lg font-bold text-ink">
                         Archive receipt {{ $receipt->no_nota }}?
                     </h2>
-                    <p class="mt-3 break-words text-base font-semibold">{{ $receipt->nama_pelanggan }}</p>
-                    <p class="mt-1 break-words font-mono text-sm">{{ $receipt->kode_lacak }}</p>
-                    <p id="direct-delete-description-{{ $receipt->id_cucian }}" class="mt-4 text-sm text-muted">
+                    <div class="liquid-inset mt-3 space-y-1.5 rounded-2xl p-3.5 text-xs">
+                        <div class="flex justify-between gap-2"><span class="text-muted">Customer</span><span class="font-semibold text-ink">{{ $receipt->nama_pelanggan }}</span></div>
+                        <div class="flex justify-between gap-2"><span class="text-muted">Tracking</span><span class="font-mono font-semibold text-ink">{{ $receipt->kode_lacak }}</span></div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-muted">Payment</span>
+                            <span class="font-semibold {{ $isRcptPaid ? 'text-warning-ink' : 'text-ink' }}">
+                                {{ $isRcptPaid ? 'Paid (Rp '.number_format((float) $receipt->jumlah_bayar, 0, ',', '.').')' : 'Unpaid' }}
+                            </span>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <span class="text-muted">Rack Placement</span>
+                            <span class="font-mono font-semibold text-ink">
+                                {{ $rcptRack?->rak ? $rcptRack->rak->kode_rak.' ('.number_format((float) $rcptRack->berat_kg, 2).' kg)' : 'None' }}
+                            </span>
+                        </div>
+                    </div>
+                    <p id="direct-delete-description-{{ $receipt->id_cucian }}" class="mt-4 text-xs leading-relaxed text-muted">
                         This hides the receipt from the active queue and customer tracking and releases its rack space.
                         You cannot restore it from this screen.
                     </p>
-                    <form action="{{ route('edit-approvals.direct', $receipt) }}" method="POST" class="mt-6 flex flex-wrap justify-end gap-3">
+                    <form action="{{ route('edit-approvals.direct', $receipt) }}" method="POST" data-prevent-repeat class="mt-5 flex flex-wrap justify-end gap-2.5">
                         @csrf
                         @method('DELETE')
-                        <button type="button" data-modal-close data-modal-autofocus class="btn-glass px-4 py-2.5 text-sm">Cancel</button>
-                        <button type="submit" class="btn-obsidian btn-danger-solid px-4 py-2.5 text-sm">Archive Receipt</button>
+                        <button type="button" data-modal-close data-modal-autofocus class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">Cancel</button>
+                        <button type="submit" class="btn-obsidian btn-danger-solid px-4 py-2 text-xs font-semibold">Archive Receipt</button>
                     </form>
                 </div>
             </div>

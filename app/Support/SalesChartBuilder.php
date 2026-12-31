@@ -353,11 +353,11 @@ class SalesChartBuilder
 
         $currRev = $count >= 1 ? (float) $points[$count - 1]['paid_revenue'] : 0.0;
         $prevRev = $count >= 2 ? (float) $points[$count - 2]['paid_revenue'] : 0.0;
-        $growth = self::computeGrowth($currRev, $prevRev, $period === 'month' ? 'mo' : 'wk');
+        $growth = self::computeGrowth($currRev, $prevRev, $period === 'month' ? 'month' : 'week');
 
         $currTx = $count >= 1 ? (float) $points[$count - 1]['transactions'] : 0.0;
         $prevTx = $count >= 2 ? (float) $points[$count - 2]['transactions'] : 0.0;
-        $txGrowth = self::computeGrowth($currTx, $prevTx, $period === 'month' ? 'mo' : 'wk');
+        $txGrowth = self::computeGrowth($currTx, $prevTx, $period === 'month' ? 'month' : 'week');
 
         return [
             'points' => $points,
@@ -408,7 +408,7 @@ class SalesChartBuilder
             return [
                 'pct' => 0.0,
                 'direction' => 'flat',
-                'label' => "Flat vs prev {$unit}",
+                'label' => "Flat vs last {$unit}",
             ];
         }
 
@@ -419,21 +419,21 @@ class SalesChartBuilder
             return [
                 'pct' => $pct,
                 'direction' => 'up',
-                'label' => "+{$formatted}% vs prev {$unit}",
+                'label' => "+{$formatted}% vs last {$unit}",
             ];
         }
         if ($pct < 0) {
             return [
                 'pct' => $pct,
                 'direction' => 'down',
-                'label' => "-{$formatted}% vs prev {$unit}",
+                'label' => "-{$formatted}% vs last {$unit}",
             ];
         }
 
         return [
             'pct' => 0.0,
             'direction' => 'flat',
-            'label' => "Flat vs prev {$unit}",
+            'label' => "Flat vs last {$unit}",
         ];
     }
 

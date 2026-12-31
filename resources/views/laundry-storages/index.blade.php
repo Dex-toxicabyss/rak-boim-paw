@@ -37,6 +37,7 @@
                     </a>
                     @foreach ($daftarStatus as $nilai => $label)
                         <a href="{{ route('laundries.index', array_filter(['status' => $nilai, 'search' => $search])) }}"
+                            @if ($status === $nilai) aria-current="page" @endif
                             class="{{ $status === $nilai ? 'btn-obsidian' : 'btn-glass liquid-pill' }} px-3.5 py-1.5 text-xs">
                             {{ $label }}
                         </a>
@@ -46,8 +47,8 @@
                 <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <input type="search" name="search" value="{{ $search }}"
                         aria-label="Search receipts by number, customer name, or tracking code"
-                        placeholder="Receipt no, name, or tracking code..."
-                        class="glass-input min-w-0 flex-1 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted sm:w-64 sm:flex-initial">
+                        placeholder="Receipt, name, or code..."
+                        class="glass-input min-w-0 flex-1 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted sm:w-56 sm:flex-initial">
                     @if ($status)
                         <input type="hidden" name="status" value="{{ $status }}">
                     @endif
@@ -97,7 +98,7 @@
                                 @endphp
                                 <tr class="transition hover:bg-white/60">
                                     <td data-label="Receipt" class="px-3 py-3.5">
-                                        <div class="font-mono font-semibold text-ink">{{ $cucian->no_nota }}</div>
+                                        <a href="{{ route('laundries.show', $cucian) }}" class="receipt-link font-mono font-semibold text-ink underline underline-offset-4">{{ $cucian->no_nota }}</a>
                                         <div class="mt-0.5 font-mono text-[11px] text-muted">
                                             {{ $cucian->kode_lacak }}
                                         </div>
@@ -138,8 +139,15 @@
                                         </span>
                                     </td>
                                     <td data-label="Status" class="px-3 py-3.5">
+                                        @php
+                                            $rowStatusDot = match ($cucian->status_cucian) {
+                                                'siap_diambil' => 'dot-warning',
+                                                'sudah_diambil' => 'dot-success',
+                                                default => 'dot-obsidian',
+                                            };
+                                        @endphp
                                         <span class="status-pill liquid-pill">
-                                            <span class="status-dot {{ $diproses ? 'dot-warning' : 'dot-success' }}"></span>
+                                            <span class="status-dot {{ $rowStatusDot }}" aria-hidden="true"></span>
                                             <span>{{ $daftarStatus[$cucian->status_cucian] ?? $cucian->status_cucian }}</span>
                                         </span>
                                     </td>

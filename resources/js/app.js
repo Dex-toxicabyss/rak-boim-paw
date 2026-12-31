@@ -285,6 +285,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        if (event.key === '/' && !isInput && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            if (sidebarSearch) {
+                event.preventDefault();
+                focusSidebarSearch();
+                return;
+            }
+        }
+
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b' && !isInput) {
             event.preventDefault();
             setSidebarExpanded(!root.classList.contains('sidebar-expanded'));
@@ -598,12 +606,49 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const getMenuItems = () => Array.from(menu.querySelectorAll('[role="menuitem"]:not(:disabled)'));
+
         trigger.addEventListener('click', (event) => {
             event.stopPropagation();
             const isOpen = menu.classList.contains('is-open');
             closeAllDropdowns(dropdown);
             menu.classList.toggle('is-open', !isOpen);
             trigger.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        });
+
+        trigger.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                closeAllDropdowns(dropdown);
+                menu.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+                const items = getMenuItems();
+                const target = event.key === 'ArrowUp' ? items[items.length - 1] : items[0];
+                target?.focus();
+            }
+        });
+
+        menu.addEventListener('keydown', (event) => {
+            const items = getMenuItems();
+            if (items.length === 0) return;
+            const current = items.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                items[(current + 1 + items.length) % items.length]?.focus();
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                items[(current - 1 + items.length) % items.length]?.focus();
+            } else if (event.key === 'Home') {
+                event.preventDefault();
+                items[0]?.focus();
+            } else if (event.key === 'End') {
+                event.preventDefault();
+                items[items.length - 1]?.focus();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                closeAllDropdowns();
+                trigger.focus();
+            }
         });
     });
 
@@ -827,13 +872,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const setSelectedIndex = (index) => {
             const visible = getVisibleItems();
-            cmdkItems.forEach((el) => el.classList.remove('is-selected'));
+            cmdkItems.forEach((el) => {
+                el.classList.remove('is-selected');
+                el.setAttribute('aria-selected', 'false');
+            });
             if (visible.length === 0) {
+                cmdkInput?.removeAttribute('aria-activedescendant');
                 return;
             }
             const bounded = ((index % visible.length) + visible.length) % visible.length;
             const target = visible[bounded];
             target.classList.add('is-selected');
+            target.setAttribute('aria-selected', 'true');
+            if (cmdkInput && target.id) {
+                cmdkInput.setAttribute('aria-activedescendant', target.id);
+            }
             target.scrollIntoView({ block: 'nearest' });
         };
 
@@ -1111,6 +1164,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('[data-payment-form] [data-payment-input]').forEach((input) => {
         input.addEventListener('input', syncPaymentForms);
+    });
+    document.querySelectorAll('[data-payment-fill]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const form = chip.closest('[data-payment-form]');
+            const input = form?.querySelector('[data-payment-input]');
+            const amount = chip.getAttribute('data-payment-fill');
+            if (!input || amount == null) return;
+            input.value = amount;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.focus();
+        });
+    });
+    document.querySelectorAll('[data-dismiss-toast]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            btn.closest('[data-toast-banner]')?.remove();
+        });
     });
     syncPaymentForms();
 
@@ -1462,6 +1531,18 @@ document.addEventListener('DOMContentLoaded', () => {
             hitEl.addEventListener('blur', hideTooltip);
             if (hitEl.tagName.toLowerCase() === 'g') {
                 hitEl.addEventListener('click', () => showTooltip(hitEl));
+                hitEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        showTooltip(hitEl);
+                    }
+                });
+            }
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+            if (!(e.target instanceof Element) || !e.target.closest('[data-sales-hit]')) {
+                hideTooltip();
             }
         });
 

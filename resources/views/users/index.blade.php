@@ -33,7 +33,7 @@
                 Active: {{ $summary['active'] }}
             </span>
             <span class="status-pill liquid-pill h-7 px-3 font-mono text-[11px] font-semibold">
-                <span class="status-dot dot-danger"></span>
+                <span class="status-dot {{ $summary['inactive'] > 0 ? 'dot-danger' : 'dot-obsidian' }}" aria-hidden="true"></span>
                 Inactive: {{ $summary['inactive'] }}
             </span>
         </div>
@@ -54,6 +54,7 @@
                 @foreach ($roleTabs as $value => $label)
                     <a
                         href="{{ route('users.index', array_filter(['role' => $value, 'q' => $search])) }}"
+                        @if ($roleFilter === $value) aria-current="page" @endif
                         class="{{ $roleFilter === $value ? 'btn-obsidian' : 'btn-glass liquid-pill' }} px-3.5 py-1.5 text-xs"
                     >
                         {{ $label }}
@@ -61,15 +62,15 @@
                 @endforeach
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-                <label for="user-search" class="text-xs font-medium">Search users</label>
+            <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                <label for="user-search" class="sr-only">Search users</label>
                 <input
                     type="search"
                     name="q"
                     id="user-search"
                     value="{{ $search }}"
-                    placeholder="Search name or email..."
-                    class="glass-input w-full sm:w-56 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted"
+                    placeholder="Name or email..."
+                    class="glass-input min-w-0 flex-1 rounded-full px-4 py-1.5 text-xs font-medium placeholder:text-muted sm:w-52 sm:flex-initial"
                 >
                 @if ($roleFilter !== '')
                     <input type="hidden" name="role" value="{{ $roleFilter }}">
@@ -77,6 +78,11 @@
                 <button type="submit" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
                     Search
                 </button>
+                @if ($roleFilter !== '' || $search !== '')
+                    <a href="{{ route('users.index') }}" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
+                        Reset
+                    </a>
+                @endif
             </div>
         </form>
     </section>
@@ -90,7 +96,7 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[760px] border-collapse text-left text-xs">
+                <table role="table" class="responsive-table w-full border-collapse text-left text-xs">
                     <thead>
                         <tr class="border-b border-ink/10 text-[11px] font-semibold tracking-wider text-muted uppercase">
                             <th class="whitespace-nowrap px-3 py-3">Name &amp; Login Email</th>
@@ -104,6 +110,10 @@
                         @foreach ($users as $userItem)
                             @php
                                 $isSelf = $userItem->id === auth()->id();
+                                $nameParts = preg_split('/\s+/', trim($userItem->name)) ?: [$userItem->name];
+                                $initials = count($nameParts) >= 2
+                                    ? mb_strtoupper(mb_substr($nameParts[0], 0, 1).mb_substr(end($nameParts), 0, 1))
+                                    : mb_strtoupper(mb_substr($userItem->name, 0, 2));
                                 $workstation = match ($userItem->role) {
                                     \App\Models\User::ROLE_PEMILIK => 'Outlet Owner & Audit Master',
                                     \App\Models\User::ROLE_MANAJEMEN_GUDANG => 'Warehouse & Rack Control',
@@ -114,39 +124,39 @@
                                 style="--stagger-index: {{ $loop->index }}"
                                 class="cascade-item transition hover:bg-white/60"
                             >
-                                <td class="px-3 py-3.5">
+                                <td data-label="Account" class="px-3 py-3.5">
                                     <div class="flex items-center gap-2.5">
-                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink/10 font-mono text-[11px] font-bold text-ink">
-                                            {{ strtoupper(substr($userItem->name, 0, 2)) }}
+                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink/10 font-mono text-[11px] font-bold text-ink" aria-hidden="true">
+                                            {{ $initials }}
                                         </span>
-                                        <div>
+                                        <div class="min-w-0">
                                             <div class="font-semibold text-ink">{{ $userItem->name }}</div>
-                                            <div class="mt-0.5 font-mono text-[11px] text-muted">
+                                            <div class="mt-0.5 truncate font-mono text-[11px] text-muted">
                                                 {{ $userItem->email }}
                                             </div>
                                         </div>
                                     </div>
                                 </td>
 
-                                <td class="px-3 py-3.5">
+                                <td data-label="Role" class="px-3 py-3.5">
                                     <span class="status-pill liquid-pill font-mono text-[10px] font-bold tracking-wider uppercase">
-                                        <span class="status-dot {{ $userItem->isPemilik() ? 'dot-obsidian' : ($userItem->isManajemenGudang() ? 'dot-warning' : 'dot-success') }}"></span>
+                                        <span class="status-dot {{ $userItem->isPemilik() ? 'dot-obsidian' : ($userItem->isManajemenGudang() ? 'dot-warning' : 'dot-success') }}" aria-hidden="true"></span>
                                         <span>{{ $userItem->roleLabel() }}</span>
                                     </span>
                                 </td>
 
-                                <td class="px-3 py-3.5 text-muted">
+                                <td data-label="Workstation" class="px-3 py-3.5 text-muted">
                                     {{ $workstation }}
                                 </td>
 
-                                <td class="px-3 py-3.5">
+                                <td data-label="Status" class="px-3 py-3.5">
                                     <span class="status-pill liquid-pill">
-                                        <span class="status-dot {{ $userItem->is_active ? 'dot-success' : 'dot-danger' }}"></span>
+                                        <span class="status-dot {{ $userItem->is_active ? 'dot-success' : 'dot-danger' }}" aria-hidden="true"></span>
                                         <span>{{ $userItem->is_active ? 'Active' : 'Inactive' }}</span>
                                     </span>
                                 </td>
 
-                                <td class="px-3 py-3.5">
+                                <td data-label="Actions" class="px-3 py-3.5">
                                     <div class="flex items-center justify-end gap-2">
                                         <a href="{{ route('users.edit', $userItem) }}" class="btn-glass liquid-pill whitespace-nowrap px-3 py-1.5 text-xs font-semibold">
                                             Edit
@@ -228,7 +238,7 @@
                 <p data-confirm-email class="mt-1 truncate font-mono text-[11px] text-muted"></p>
                 <div class="mt-2.5 flex items-center gap-2 text-xs">
                     <span data-confirm-next-dot class="status-dot dot-danger"></span>
-                    <span data-confirm-next-label class="font-semibold text-[#B91C1C]">Inactive (Sign-in blocked)</span>
+                    <span data-confirm-next-label class="font-semibold text-danger-ink">Inactive (Sign-in blocked)</span>
                 </div>
             </div>
 

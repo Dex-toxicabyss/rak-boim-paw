@@ -61,8 +61,8 @@
 <div class="overflow-x-auto pb-1">
     <svg
         viewBox="0 0 {{ $svgW }} {{ $svgH }}"
-        class="block h-auto w-full min-w-[540px] select-none overflow-visible"
-        role="img"
+        class="block h-auto w-full min-w-[540px] select-none"
+        role="group"
         aria-label="{{ $ariaLabel }}"
         data-sales-svg
         data-svg-period="{{ $periodKey }}"
@@ -129,22 +129,22 @@
                     stroke-dasharray="5 4"
                 />
                 <rect
-                    x="{{ $svgW - $padR - 28 }}"
-                    y="{{ max(4, $avgY - 17) }}"
-                    width="28"
-                    height="14"
+                    x="{{ $svgW - $padR - 32 }}"
+                    y="{{ max(4, $avgY - 18) }}"
+                    width="32"
+                    height="15"
                     rx="4"
-                    fill="rgba(255,255,255,0.92)"
-                    stroke="rgba(29,29,31,0.16)"
+                    fill="rgba(255,255,255,0.95)"
+                    stroke="rgba(29,29,31,0.18)"
                     stroke-width="0.75"
                 />
                 <text
-                    x="{{ $svgW - $padR - 14 }}"
-                    y="{{ max(14, $avgY - 7) }}"
+                    x="{{ $svgW - $padR - 16 }}"
+                    y="{{ max(15, $avgY - 7) }}"
                     text-anchor="middle"
                     fill="#1D1D1F"
                     font-family="JetBrains Mono, ui-monospace, monospace"
-                    font-size="8.5"
+                    font-size="10"
                     font-weight="700"
                 >AVG</text>
             </g>

@@ -24,10 +24,15 @@
 @php
     $user = auth()->user();
     $role = $user?->role ?? 'kasir';
-    $roleBadge = match ($role) {
-        'pemilik' => 'OWNER',
-        'manajemen_gudang', 'manajemen' => 'WAREHOUSE',
-        default => 'CASHIER',
+    $roleBadge = $user?->roleLabel() ?? match ($role) {
+        'pemilik' => 'Owner',
+        'manajemen_gudang', 'manajemen' => 'Warehouse Manager',
+        default => 'Cashier',
+    };
+    $roleCompact = match ($role) {
+        'pemilik' => 'Owner',
+        'manajemen_gudang', 'manajemen' => 'Warehouse',
+        default => 'Cashier',
     };
 
     $firstRoute = function (array $candidates): string {
@@ -229,23 +234,23 @@
     <div class="relative z-10 mx-auto max-w-[1440px] p-3 sm:p-5 lg:p-6">
         <div class="liquid-shell glass-outer-frame rounded-[28px] p-4 sm:p-5 lg:p-6">
             {{-- Top Floating Pill Bar (Single Brand & Identity Location) --}}
-            <header class="liquid-chrome glass-topbar relative z-30 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-full px-4 py-2.5 sm:px-5">
-                <div class="flex items-center gap-3 sm:gap-3.5">
+            <header class="liquid-chrome glass-topbar relative z-30 mb-5 flex items-center justify-between gap-2 rounded-full px-3 py-2 sm:gap-3 sm:px-5 sm:py-2.5">
+                <div class="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
                     <button
                         type="button"
-                         data-sidebar-toggle
-                         aria-controls="app-sidebar"
-                         aria-expanded="false"
+                        data-sidebar-toggle
+                        aria-controls="app-sidebar"
+                        aria-expanded="false"
                         aria-label="Open navigation menu"
-                        class="btn-glass liquid-pill inline-flex h-9 w-9 items-center justify-center rounded-full lg:hidden"
+                        class="btn-glass liquid-pill inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full lg:hidden"
                     >
                         <svg class="h-4 w-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                             <path d="M4 7h16M4 12h16M4 17h16" />
                         </svg>
                     </button>
 
-                    <a href="{{ $dashboardUrl }}" class="shrink-0">
-                        <x-brand-logo :size="36" />
+                    <a href="{{ $dashboardUrl }}" class="inline-flex min-h-[44px] shrink-0 items-center">
+                        <x-brand-logo :size="36" :hideSubtitleMobile="true" />
                     </a>
 
                     <span class="hidden h-5 w-px bg-ink/12 md:inline-block" aria-hidden="true"></span>
@@ -274,15 +279,16 @@
                             aria-expanded="false"
                             aria-haspopup="menu"
                             aria-label="Account menu"
-                            class="t-dropdown-trigger liquid-pill flex cursor-pointer items-center gap-2 rounded-full py-1 pl-1.5 pr-2.5 transition"
+                            class="t-dropdown-trigger liquid-pill flex min-h-[40px] shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full py-1 pl-1.5 pr-2.5 transition"
                         >
-                            <span class="obsidian-pill inline-flex items-center rounded-full px-3 py-1 font-mono text-[10px] font-bold tracking-wider text-white">
-                                {{ $roleBadge }}
+                            <span class="obsidian-pill inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide text-white sm:px-3">
+                                <span class="sm:hidden">{{ $roleCompact }}</span>
+                                <span class="hidden sm:inline">{{ $roleBadge }}</span>
                             </span>
-                            <span class="hidden text-xs font-semibold text-ink sm:inline-block">
+                            <span class="hidden max-w-[140px] truncate text-xs font-semibold text-ink sm:inline-block">
                                 {{ $user?->name ?? 'Guest' }}
                             </span>
-                            <svg class="t-chevron h-3.5 w-3.5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="t-chevron h-3.5 w-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="m6 9 6 6 6-6" />
                             </svg>
                         </button>
@@ -319,9 +325,8 @@
 
                             <form action="{{ $logoutUrl }}" method="POST">
                                 @csrf
-                                <button type="submit" role="menuitem" class="t-dropdown-item cursor-pointer text-[#B91C1C] hover:bg-danger/8">
+                                <button type="submit" role="menuitem" class="t-dropdown-item cursor-pointer text-danger-ink hover:bg-danger/8">
                                     <span>Sign Out</span>
-                                    <span class="font-mono text-[10px]" aria-hidden="true">Esc</span>
                                 </button>
                             </form>
                         </div>
@@ -337,7 +342,7 @@
                 <aside
                     id="app-sidebar"
                     aria-label="Primary Navigation"
-                    class="liquid-chrome glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex -translate-x-full flex-col justify-between overflow-hidden transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:shrink-0 lg:translate-x-0"
+                    class="liquid-chrome glass-sidebar-clear fixed inset-y-4 left-4 z-40 flex -translate-x-full flex-col justify-between overflow-y-auto transition-transform duration-200 lg:sticky lg:top-6 lg:z-10 lg:max-h-[calc(100dvh-3rem)] lg:shrink-0 lg:translate-x-0"
                 >
                     <div>
                         {{-- Collapsed Header: Uniform 40x40px Expand Toggle + Search Trigger --}}
@@ -360,7 +365,7 @@
                                 type="button"
                                 data-sidebar-search-trigger
                                 data-dock-item
-                                data-dock-label="Search Receipt / Tracking Code (Ctrl+K)"
+                                data-dock-label="Search Receipt or Tracking Code (/)"
                                 aria-label="Search receipt or tracking code"
                                 class="sidebar-nav-item flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-ink/[0.05] text-muted hover:bg-white/70 hover:text-ink"
                             >
@@ -376,10 +381,10 @@
                             <form
                                 action="{{ $dashboardUrl }}"
                                 method="GET"
-                                class="liquid-pill flex h-9 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3"
+                                class="liquid-pill sidebar-search-wrap flex h-9 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3"
                             >
                                 <label for="sidebar-search" class="sr-only">Search receipt or tracking code</label>
-                                <svg class="h-3.5 w-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <svg class="h-3.5 w-3.5 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <circle cx="11" cy="11" r="7" />
                                     <path d="m20 20-3.5-3.5" />
                                 </svg>
@@ -388,17 +393,9 @@
                                     type="search"
                                     name="q"
                                     value="{{ is_string(request('q')) ? request('q') : '' }}"
-                                    placeholder="Search..."
-                                    class="min-w-0 flex-1 bg-transparent text-[11px] font-medium text-ink placeholder:text-muted focus:outline-none"
+                                    placeholder="Search receipts..."
+                                    class="min-w-0 flex-1 bg-transparent text-xs font-medium text-ink placeholder:text-muted focus:outline-none"
                                 >
-                                <button
-                                    type="button"
-                                    data-cmdk-open
-                                    aria-label="Open Command Palette"
-                                    class="shrink-0 cursor-pointer rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink transition hover:bg-white"
-                                >
-                                    Ctrl+K
-                                </button>
                             </form>
 
                             <button
@@ -425,7 +422,8 @@
                                 data-nav-link
                                 data-dock-item
                                 data-dock-label="Dashboard"
-                                @if (request()->routeIs('dashboard')) data-nav-active="true" @endif
+                                title="Dashboard"
+                                @if (request()->routeIs('dashboard')) data-nav-active="true" aria-current="page" @endif
                                 class="sidebar-nav-item {{ request()->routeIs('dashboard') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
                             >
                                 <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -445,7 +443,8 @@
                                 data-nav-link
                                 data-dock-item
                                 data-dock-label="Laundry Storage"
-                                @if (request()->routeIs('cucian.*', 'laundries.*', 'laundry-storages.*', 'laundry-items.*')) data-nav-active="true" @endif
+                                title="Laundry Storage"
+                                @if (request()->routeIs('cucian.*', 'laundries.*', 'laundry-storages.*', 'laundry-items.*')) data-nav-active="true" aria-current="page" @endif
                                 class="sidebar-nav-item {{ request()->routeIs('cucian.*', 'laundries.*', 'laundry-storages.*', 'laundry-items.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $gudangUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                             >
                                 <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -464,7 +463,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Rack Inventory"
-                                    @if (request()->routeIs('rak.*', 'racks.*')) data-nav-active="true" @endif
+                                    title="Rack Inventory"
+                                    @if (request()->routeIs('rak.*', 'racks.*')) data-nav-active="true" aria-current="page" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('rak.*', 'racks.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $racksUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -482,7 +482,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Storage History"
-                                    @if (request()->routeIs('histori.*', 'storages.*', 'storage-logs.*', 'storage-history.*')) data-nav-active="true" @endif
+                                    title="Storage History"
+                                    @if (request()->routeIs('histori.*', 'storages.*', 'storage-logs.*', 'storage-history.*')) data-nav-active="true" aria-current="page" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('histori.*', 'storages.*', 'storage-logs.*', 'storage-history.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $historyUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -500,7 +501,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Edit Approvals{{ $pendingDeleteCount > 0 ? ' (' . $pendingDeleteCount . ')' : '' }}"
-                                    @if (request()->routeIs('edit-approvals.*', 'persetujuan-hapus.*', 'deletions.*', 'delete-requests.*')) data-nav-active="true" @endif
+                                    title="Edit Approvals"
+                                    @if (request()->routeIs('edit-approvals.*', 'persetujuan-hapus.*', 'deletions.*', 'delete-requests.*')) data-nav-active="true" aria-current="page" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('edit-approvals.*', 'persetujuan-hapus.*', 'deletions.*', 'delete-requests.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $deleteReqUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="relative flex h-5 w-5 shrink-0 items-center justify-center">
@@ -510,7 +512,7 @@
                                         </svg>
                                         @if ($pendingDeleteCount > 0)
                                             <span
-                                                class="sidebar-pending-dot t-badge-pulse absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-danger ring-2 ring-white"
+                                                class="sidebar-pending-dot absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-danger ring-2 ring-white"
                                                 aria-hidden="true"
                                             ></span>
                                         @endif
@@ -518,7 +520,7 @@
                                     <span class="sidebar-label flex flex-1 items-center justify-between gap-2 pr-1 text-xs">
                                         <span class="truncate">Edit Approvals</span>
                                         @if ($pendingDeleteCount > 0)
-                                            <span class="sidebar-pending-count t-badge-pulse items-center justify-center rounded-full bg-danger px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
+                                            <span class="sidebar-pending-count items-center justify-center rounded-full bg-danger px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-white">
                                                 {{ $pendingDeleteCount }}
                                             </span>
                                         @endif
@@ -533,7 +535,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="Services & Pricing"
-                                    @if (request()->routeIs('layanan.*', 'service-categories.*', 'services.*')) data-nav-active="true" @endif
+                                    title="Services & Pricing"
+                                    @if (request()->routeIs('layanan.*', 'service-categories.*', 'services.*')) data-nav-active="true" aria-current="page" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('layanan.*', 'service-categories.*', 'services.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $servicesUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -551,7 +554,8 @@
                                     data-nav-link
                                     data-dock-item
                                     data-dock-label="User Management"
-                                    @if (request()->routeIs('users.*', 'akun.*')) data-nav-active="true" @endif
+                                    title="User Management"
+                                    @if (request()->routeIs('users.*', 'akun.*')) data-nav-active="true" aria-current="page" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('users.*', 'akun.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -571,7 +575,7 @@
                                     data-dock-item
                                     data-dock-label="Reports"
                                     title="Reports"
-                                    @if (request()->routeIs('laporan.*', 'reports.*')) data-nav-active="true" @endif
+                                    @if (request()->routeIs('laporan.*', 'reports.*')) data-nav-active="true" aria-current="page" @endif
                                     class="sidebar-nav-item {{ request()->routeIs('laporan.*', 'reports.*') ? 'sidebar-nav-active' : 'sidebar-nav-inactive' }} {{ $reportsUrl === '#' ? 'opacity-70' : '' }} relative z-10 flex h-10 items-center"
                                 >
                                     <span class="flex h-5 w-5 shrink-0 items-center justify-center">
@@ -587,46 +591,65 @@
                             @endif
                         </nav>
 
-                        {{-- Collapsed-only 3-Dot MONITORING Pill --}}
+                        {{-- Collapsed-only 3-Dot MONITORING Pill (focusable link for keyboard & touch) --}}
                         <div class="sidebar-collapsed-only mt-2.5 flex justify-center">
-                            <div
+                            <a
+                                href="{{ $dashboardUrl }}"
                                 data-dock-item
-                                data-dock-label="Monitoring: {{ $readyPickupCount }} Ready · {{ $highLoadRacksCount }} Racks &gt;80% · {{ $pendingDeleteCount }} Pending Edits"
-                                class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2 py-1.5"
+                                data-dock-label="Monitoring: {{ $readyPickupCount }} Ready · {{ $highLoadRacksCount }} Racks >80% · {{ $pendingDeleteCount }} Pending Edits"
+                                aria-label="Monitoring summary: {{ $readyPickupCount }} ready for pickup, {{ $highLoadRacksCount }} racks over 80 percent, {{ $pendingDeleteCount }} pending edits"
+                                class="liquid-pill inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-2 py-1.5"
                             >
-                                <span class="status-dot dot-success"></span>
-                                <span class="status-dot dot-warning"></span>
-                                <span class="status-dot dot-danger"></span>
-                            </div>
+                                <span class="status-dot dot-warning" aria-hidden="true"></span>
+                                <span class="status-dot {{ $highLoadRacksCount > 0 ? 'dot-warning' : 'dot-success' }}" aria-hidden="true"></span>
+                                <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger' : 'dot-success' }}" aria-hidden="true"></span>
+                            </a>
                         </div>
 
-                        {{-- Expanded-only MONITORING 3 Live Rows (Aligned on same 12px left axis) --}}
+                        {{-- Expanded-only MONITORING 3 Live Rows (Aligned on same 12px left axis, clickable links) --}}
                         <div class="sidebar-recessed mt-3 border-t border-ink/8 px-3 pt-3">
-                            <p class="font-mono text-[9px] font-bold tracking-widest text-muted uppercase">
-                                MONITORING
+                            <p class="text-[11px] font-bold tracking-wider text-muted uppercase">
+                                Monitoring
                             </p>
-                            <div class="mt-2 space-y-1.5 text-[11px]">
-                                <div class="flex items-center justify-between gap-2">
+                            <div class="mt-2 space-y-1 text-xs">
+                                <a href="{{ $gudangUrl !== '#' ? $gudangUrl.'?status=siap_diambil' : $dashboardUrl }}" class="flex items-center justify-between gap-2 rounded-lg px-1 py-1 transition hover:bg-ink/5">
                                     <span class="inline-flex items-center gap-2 font-medium text-ink">
-                                        <span class="status-dot dot-success"></span>
+                                        <span class="status-dot dot-warning" aria-hidden="true"></span>
                                         <span class="whitespace-nowrap">Ready for Pickup</span>
                                     </span>
                                     <span class="font-mono font-bold text-ink">{{ $readyPickupCount }}</span>
-                                </div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-2 font-medium text-ink">
-                                        <span class="status-dot dot-warning"></span>
-                                        <span class="whitespace-nowrap">Racks &gt;80%/Full</span>
-                                    </span>
-                                    <span class="font-mono font-bold text-ink">{{ $highLoadRacksCount }}</span>
-                                </div>
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="inline-flex items-center gap-2 font-medium text-ink">
-                                        <span class="status-dot dot-danger"></span>
-                                        <span class="whitespace-nowrap">Pending Edits</span>
-                                    </span>
-                                    <span class="font-mono font-bold text-ink">{{ $pendingDeleteCount }}</span>
-                                </div>
+                                </a>
+                                @if (in_array($role, ['pemilik', 'manajemen_gudang', 'manajemen'], true) && $racksUrl !== '#')
+                                    <a href="{{ $racksUrl }}" class="flex items-center justify-between gap-2 rounded-lg px-1 py-1 transition hover:bg-ink/5">
+                                        <span class="inline-flex items-center gap-2 font-medium text-ink">
+                                            <span class="status-dot {{ $highLoadRacksCount > 0 ? 'dot-warning' : 'dot-success' }}" aria-hidden="true"></span>
+                                            <span class="whitespace-nowrap">Racks &gt;80%/Full</span>
+                                        </span>
+                                        <span class="font-mono font-bold text-ink">{{ $highLoadRacksCount }}</span>
+                                    </a>
+                                    <a href="{{ $deleteReqUrl }}" class="flex items-center justify-between gap-2 rounded-lg px-1 py-1 transition hover:bg-ink/5">
+                                        <span class="inline-flex items-center gap-2 font-medium text-ink">
+                                            <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger' : 'dot-success' }}" aria-hidden="true"></span>
+                                            <span class="whitespace-nowrap">Pending Edits</span>
+                                        </span>
+                                        <span class="font-mono font-bold text-ink">{{ $pendingDeleteCount }}</span>
+                                    </a>
+                                @else
+                                    <div class="flex items-center justify-between gap-2 px-1 py-1">
+                                        <span class="inline-flex items-center gap-2 font-medium text-ink">
+                                            <span class="status-dot {{ $highLoadRacksCount > 0 ? 'dot-warning' : 'dot-success' }}" aria-hidden="true"></span>
+                                            <span class="whitespace-nowrap">Racks &gt;80%/Full</span>
+                                        </span>
+                                        <span class="font-mono font-bold text-ink">{{ $highLoadRacksCount }}</span>
+                                    </div>
+                                    <div class="flex items-center justify-between gap-2 px-1 py-1">
+                                        <span class="inline-flex items-center gap-2 font-medium text-ink">
+                                            <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger' : 'dot-success' }}" aria-hidden="true"></span>
+                                            <span class="whitespace-nowrap">Pending Edits</span>
+                                        </span>
+                                        <span class="font-mono font-bold text-ink">{{ $pendingDeleteCount }}</span>
+                                    </div>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -634,13 +657,20 @@
                     {{-- Bottom Cluster: Recessed Warehouse Capacity Pill + Sign Out --}}
                     <div class="mt-3 space-y-2.5">
                         <div class="sidebar-recessed sidebar-recessed-bordered liquid-pill rounded-2xl px-3 py-2.5">
-                            <div class="mb-1.5 space-y-0.5 text-[11px]">
+                            <div class="mb-1.5 space-y-0.5 text-xs">
                                 <span class="block font-semibold text-muted">Warehouse Capacity</span>
-                                <span class="block font-mono text-[10px] font-bold text-ink">
+                                <span class="block font-mono text-[11px] font-bold text-ink">
                                     {{ number_format((float) $sidebarCapacity['current_load_kg'], 1) }} / {{ number_format((float) $sidebarCapacity['max_capacity_kg'], 0) }} Kg
                                 </span>
                             </div>
-                            <div class="h-1.5 w-full overflow-hidden rounded-full bg-ink/10">
+                            <div
+                                class="h-1.5 w-full overflow-hidden rounded-full bg-ink/10"
+                                role="progressbar"
+                                aria-label="Warehouse capacity utilization"
+                                aria-valuenow="{{ $sidebarLoadPct }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                            >
                                 @if ($sidebarLoadPct > 0)
                                     <div class="animate-bar-x h-full rounded-full bg-ink" style="width: {{ $sidebarLoadPct }}%"></div>
                                 @endif
@@ -673,18 +703,24 @@
                 {{-- Main Workspace --}}
                 <main id="main-content" tabindex="-1" class="min-w-0 flex-1 space-y-5">
                     @if (session('success') || session('status'))
-                        <div role="status" class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium text-ink">
-                            <svg class="t-success-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M5 13l4 4L19 7" />
-                            </svg>
-                            <span>{{ session('success') ?? session('status') }}</span>
+                        <div role="status" data-toast-banner class="liquid-card glass-surface t-toast flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-medium text-ink">
+                            <span class="flex items-center gap-2.5">
+                                <svg class="t-success-check shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 13l4 4L19 7" />
+                                </svg>
+                                <span>{{ session('success') ?? session('status') }}</span>
+                            </span>
+                            <button type="button" data-dismiss-toast aria-label="Dismiss notification" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-ink/8 hover:text-ink">&times;</button>
                         </div>
                     @endif
 
                     @if (session('error'))
-                        <div role="alert" data-error-shake class="liquid-card glass-surface t-toast flex items-center gap-2.5 rounded-2xl border border-danger/25 px-4 py-3 text-xs font-medium text-ink">
-                            <span class="status-dot dot-danger"></span>
-                            <span>{{ session('error') }}</span>
+                        <div role="alert" data-error-shake data-toast-banner class="liquid-card glass-surface t-toast flex items-center justify-between gap-3 rounded-2xl border border-danger/25 px-4 py-3 text-xs font-medium text-ink">
+                            <span class="flex items-center gap-2.5">
+                                <span class="status-dot dot-danger shrink-0" aria-hidden="true"></span>
+                                <span>{{ session('error') }}</span>
+                            </span>
+                            <button type="button" data-dismiss-toast aria-label="Dismiss alert" class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted transition hover:bg-ink/8 hover:text-ink">&times;</button>
                         </div>
                     @endif
 
@@ -706,11 +742,15 @@
         <div class="t-modal-panel t-cmdk-panel liquid-card glass-surface rounded-[22px] p-4 sm:p-5">
             <h2 id="cmdk-title" class="sr-only">Command Palette</h2>
 
-            <div class="liquid-pill flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
+            <div class="liquid-pill sidebar-search-wrap flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
                 <span class="obsidian-pill rounded-md px-2 py-0.5 font-mono text-[10px] font-bold text-white">Ctrl+K</span>
                 <input
-                     id="cmdk-search-input"
-                     aria-label="Find a module or action"
+                    id="cmdk-search-input"
+                    role="combobox"
+                    aria-expanded="true"
+                    aria-autocomplete="list"
+                    aria-controls="cmdk-list"
+                    aria-label="Find a module or action"
                     type="search"
                     data-modal-autofocus
                     autocomplete="off"
@@ -732,8 +772,11 @@
                 <span class="font-mono text-[10px] text-muted">{{ $roleBadge }}</span>
             </div>
 
-            <div id="cmdk-list" class="mt-2 max-h-72 space-y-1 overflow-y-auto pr-0.5">
+            <div id="cmdk-list" role="listbox" aria-label="Modules and actions" class="mt-2 max-h-72 space-y-1 overflow-y-auto pr-0.5">
                 <button
+                    id="cmdk-opt-dashboard"
+                    role="option"
+                    aria-selected="true"
                     type="button"
                     data-cmdk-item
                     data-cmdk-label="Dashboard Overview"
@@ -745,11 +788,13 @@
                         <p class="text-xs font-semibold text-ink">Dashboard Overview</p>
                         <p class="text-[11px] text-muted">Warehouse KPIs, rack load monitor &amp; active receipts</p>
                     </div>
-                    <kbd class="t-kbd">G D</kbd>
                 </button>
 
                 @if ($gudangUrl !== '#')
                     <button
+                        id="cmdk-opt-laundries"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Laundry Storage"
@@ -759,14 +804,16 @@
                     >
                         <div>
                             <p class="text-xs font-semibold text-ink">Laundry Storage</p>
-                            <p class="text-[11px] text-muted">Manage receipts, payments, pickup verification &amp; requests</p>
+                            <p class="text-[11px] text-muted">Manage receipts, payments, pickup verification &amp; appeals</p>
                         </div>
-                        <kbd class="t-kbd">G L</kbd>
                     </button>
                 @endif
 
                 @if ($user?->hasRole('pemilik', 'manajemen_gudang') && $racksUrl !== '#')
                     <button
+                        id="cmdk-opt-racks"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Rack Inventory"
@@ -778,12 +825,14 @@
                             <p class="text-xs font-semibold text-ink">Rack Inventory</p>
                             <p class="text-[11px] text-muted">Inspect rack capacities, active status &amp; loads</p>
                         </div>
-                        <kbd class="t-kbd">G R</kbd>
                     </button>
                 @endif
 
                 @if ($user?->hasRole('pemilik', 'manajemen_gudang') && $historyUrl !== '#')
                     <button
+                        id="cmdk-opt-history"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Storage History"
@@ -795,12 +844,14 @@
                             <p class="text-xs font-semibold text-ink">Storage History</p>
                             <p class="text-[11px] text-muted">Chronological Rack In, Transfer &amp; Rack Out trail</p>
                         </div>
-                        <kbd class="t-kbd">G H</kbd>
                     </button>
                 @endif
 
                 @if ($user?->hasRole('pemilik', 'manajemen_gudang') && $deleteReqUrl !== '#')
                     <button
+                        id="cmdk-opt-approvals"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Edit Approvals"
@@ -813,7 +864,7 @@
                             <p class="text-[11px] text-muted">Review cashier receipt edit appeals ({{ $pendingDeleteCount }} pending)</p>
                         </div>
                         <span class="liquid-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold text-ink">
-                            <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger t-badge-pulse' : 'dot-success' }}"></span>
+                            <span class="status-dot {{ $pendingDeleteCount > 0 ? 'dot-danger' : 'dot-success' }}" aria-hidden="true"></span>
                             <span>{{ $pendingDeleteCount }} Pending</span>
                         </span>
                     </button>
@@ -821,6 +872,9 @@
 
                 @if ($user?->hasRole('pemilik') && $servicesUrl !== '#')
                     <button
+                        id="cmdk-opt-services"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Services &amp; Pricing"
@@ -832,12 +886,14 @@
                             <p class="text-xs font-semibold text-ink">Services &amp; Pricing</p>
                             <p class="text-[11px] text-muted">Manage official laundry service catalog and rates</p>
                         </div>
-                        <kbd class="t-kbd">G S</kbd>
                     </button>
                 @endif
 
                 @if ($user?->hasRole('pemilik') && $usersUrl !== '#')
                     <button
+                        id="cmdk-opt-users"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="User Management"
@@ -849,12 +905,14 @@
                             <p class="text-xs font-semibold text-ink">User Management</p>
                             <p class="text-[11px] text-muted">Manage Owner, Warehouse Manager, and Cashier accounts</p>
                         </div>
-                        <kbd class="t-kbd">G U</kbd>
                     </button>
                 @endif
 
                 @if ($user?->hasRole('pemilik') && \Illuminate\Support\Facades\Route::has('users.create'))
                     <button
+                        id="cmdk-opt-add-staff"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Add Staff Account"
@@ -866,12 +924,14 @@
                             <p class="text-xs font-semibold text-ink">Add Staff Account</p>
                             <p class="text-[11px] text-muted">Create a new Warehouse Manager or Cashier account</p>
                         </div>
-                        <kbd class="t-kbd">+ Staff</kbd>
                     </button>
                 @endif
 
                 @if ($user?->hasRole('pemilik') && $reportsUrl !== '#')
                     <button
+                        id="cmdk-opt-reports"
+                        role="option"
+                        aria-selected="false"
                         type="button"
                         data-cmdk-item
                         data-cmdk-label="Reports &amp; Export"
@@ -881,13 +941,15 @@
                     >
                         <div>
                             <p class="text-xs font-semibold text-ink">Reports</p>
-                            <p class="text-[11px] text-muted">Warehouse metrics and transaction exports</p>
+                            <p class="text-[11px] text-muted">Transaction history and CSV exports</p>
                         </div>
-                        <kbd class="t-kbd">G P</kbd>
                     </button>
                 @endif
 
                 <button
+                    id="cmdk-opt-sidebar"
+                    role="option"
+                    aria-selected="false"
                     type="button"
                     data-cmdk-item
                     data-cmdk-label="Toggle Sidebar Width"
@@ -903,6 +965,9 @@
                 </button>
 
                 <button
+                    id="cmdk-opt-logout"
+                    role="option"
+                    aria-selected="false"
                     type="button"
                     data-cmdk-item
                     data-cmdk-label="Sign Out"
@@ -911,10 +976,9 @@
                     class="t-cmdk-item cursor-pointer"
                 >
                     <div>
-                        <p class="text-xs font-semibold text-[#B91C1C]">Sign Out</p>
+                        <p class="text-xs font-semibold text-danger-ink">Sign Out</p>
                         <p class="text-[11px] text-muted">End active session and return to login screen</p>
                     </div>
-                    <kbd class="t-kbd">Exit</kbd>
                 </button>
             </div>
 

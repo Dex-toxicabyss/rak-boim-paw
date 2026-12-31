@@ -30,7 +30,16 @@
             $previouslyPaid > 0 => 'Balance Due',
             default => 'Unpaid',
         };
-        $paymentBadgeDot = ($lunas && ! $hasPendingRefund) ? 'dot-success' : 'dot-warning';
+        $paymentBadgeDot = match (true) {
+            $hasPendingRefund => 'dot-danger',
+            $lunas => 'dot-success',
+            default => 'dot-warning',
+        };
+        $receiptStatusDot = match ($cucian->status_cucian) {
+            'siap_diambil' => 'dot-warning',
+            'sudah_diambil' => 'dot-success',
+            default => 'dot-obsidian',
+        };
     @endphp
 
     <div class="mx-auto max-w-4xl space-y-4">
@@ -54,8 +63,7 @@
 
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="status-pill liquid-pill">
-                        <span class="status-dot {{ $cucian->status_cucian === 'diproses' ? 'dot-warning' : 'dot-success' }}">
-                        </span>
+                        <span class="status-dot {{ $receiptStatusDot }}" aria-hidden="true"></span>
                         <span>{{ $daftarStatus[$cucian->status_cucian] ?? $cucian->status_cucian }}</span>
                     </span>
                     <span class="status-pill liquid-pill">
@@ -304,13 +312,13 @@
                                     Refund <strong class="font-mono">Rp {{ number_format($refundDue, 2, ',', '.') }}</strong> before pickup.
                                 </span>
                             </p>
-                            <form action="{{ route('laundries.refund', $cucian) }}" method="POST" data-prevent-repeat>
-                                @csrf
-                                @method('PATCH')
-                                <button type="submit" class="btn-obsidian px-4 py-2 text-xs">
-                                    Confirm Refund (Rp {{ number_format($refundDue, 0, ',', '.') }})
-                                </button>
-                            </form>
+                            <button
+                                type="button"
+                                data-modal-open="confirm-refund-modal"
+                                class="btn-obsidian cursor-pointer px-4 py-2 text-xs"
+                            >
+                                Confirm Refund (Rp {{ number_format($refundDue, 0, ',', '.') }})
+                            </button>
                         </div>
                     @elseif ($lunas)
                         <div class="mt-2 space-y-1 text-xs text-ink">
@@ -385,6 +393,25 @@
                             <p data-payment-hint class="text-[11px] text-muted">
                                 Enter an amount equal to or greater than Rp {{ number_format($amountDue, 2, ',', '.') }} to enable Record Payment.
                             </p>
+                            @php
+                                $exactAmt = number_format($amountDue, 2, '.', '');
+                                $next50k = (int) (ceil($amountDue / 50000) * 50000);
+                                $next100k = (int) (ceil($amountDue / 100000) * 100000);
+                                $quickChips = array_unique(array_filter([
+                                    $next50k > $amountDue ? $next50k : null,
+                                    $next100k > $amountDue ? $next100k : null,
+                                ]));
+                            @endphp
+                            <div class="flex flex-wrap items-center gap-1.5 pt-1" role="group" aria-label="Quick tender amounts">
+                                <button type="button" data-payment-fill="{{ $exactAmt }}" class="btn-glass liquid-pill cursor-pointer px-2.5 py-1 font-mono text-[11px] font-semibold">
+                                    Exact
+                                </button>
+                                @foreach ($quickChips as $chipAmt)
+                                    <button type="button" data-payment-fill="{{ $chipAmt }}" class="btn-glass liquid-pill cursor-pointer px-2.5 py-1 font-mono text-[11px] font-semibold">
+                                        Rp {{ number_format($chipAmt, 0, ',', '.') }}
+                                    </button>
+                                @endforeach
+                            </div>
                         </form>
                     @endif
                 </div>
@@ -585,6 +612,30 @@
 @endsection
 
 @push('modals')
+    @if ($bolehKelola && $hasPendingRefund)
+        <div id="confirm-refund-modal" role="dialog" aria-modal="true" aria-labelledby="refund-title"
+            aria-describedby="refund-description" aria-hidden="true" class="t-modal-backdrop">
+            <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+                <h2 id="refund-title" class="text-lg font-bold text-ink">Confirm overpayment refund?</h2>
+                <p class="mt-3 break-words font-mono text-sm font-semibold text-ink">{{ $cucian->no_nota }} &middot; {{ $cucian->nama_pelanggan }}</p>
+                <div class="liquid-inset mt-3 space-y-1.5 rounded-2xl p-3.5 text-xs">
+                    <div class="flex justify-between gap-2"><span class="text-muted">Previously Paid</span><span class="font-mono font-semibold text-ink">Rp {{ number_format($previouslyPaid, 2, ',', '.') }}</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-muted">Revised Total</span><span class="font-mono font-semibold text-ink">Rp {{ number_format($total, 2, ',', '.') }}</span></div>
+                    <div class="flex justify-between gap-2 border-t border-ink/10 pt-1.5"><span class="font-bold text-warning-ink">Refund to Customer</span><span class="font-mono font-bold text-warning-ink">Rp {{ number_format($refundDue, 2, ',', '.') }}</span></div>
+                </div>
+                <p id="refund-description" class="mt-4 text-xs leading-relaxed text-muted">
+                    Confirm only after returning the overpayment cash to the customer. This updates net settled revenue and unlocks pickup verification.
+                </p>
+                <form action="{{ route('laundries.refund', $cucian) }}" method="POST" data-prevent-repeat class="mt-5 flex flex-wrap justify-end gap-2.5">
+                    @csrf
+                    @method('PATCH')
+                    <button type="button" data-modal-close data-modal-autofocus class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="btn-obsidian px-4 py-2 text-xs font-semibold">Confirm Refund</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
     @if ($bolehKelola && $canVerifyPickup)
         <div id="confirm-pickup-modal" role="dialog" aria-modal="true" aria-labelledby="pickup-title"
             aria-describedby="pickup-description" aria-hidden="true" class="t-modal-backdrop">

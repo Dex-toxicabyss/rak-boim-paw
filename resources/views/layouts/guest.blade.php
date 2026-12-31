@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Rak Boim — Warehouse OS')</title>
+    <title>@yield('title', 'Rak Boim — Mr. Boim Laundry')</title>
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     @fonts
@@ -32,7 +32,7 @@
         </main>
 
         <footer class="mt-6 text-center text-xs font-medium text-muted">
-            &copy; {{ date('Y') }} Rak Boim &middot; Mr. Boim Laundry Warehouse Management System
+            &copy; {{ date('Y') }} Mr. Boim Laundry &middot; Order Tracking &amp; Operations
         </footer>
     </div>
 </body>

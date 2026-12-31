@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Storage History - Rak Boim')
+@section('title', 'Storage History — Rak Boim')
 @section('topbar_context', 'Storage History · Rack Placement & Transfer')
 
 @section('content')
@@ -9,11 +9,8 @@
         <section class="liquid-card glass-surface animate-glass-in rounded-[24px] p-5">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <span class="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
-                        Warehouse Flow · Rack Assignment
-                    </span>
-                    <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">
-                        Rack Placement &amp; History
+                    <h1 class="text-xl font-bold tracking-tight text-ink">
+                        Storage History
                     </h1>
                     <p class="mt-1 text-xs text-muted">
                         Assign ready laundry to active racks, transfer items, and track movement logs.
@@ -35,7 +32,7 @@
                     <span>Active in Rack: {{ $summary['active'] }}</span>
                 </span>
                 <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                    <span class="status-dot dot-warning"></span>
+                    <span class="status-dot dot-obsidian" aria-hidden="true"></span>
                     <span>Released: {{ $summary['released'] }}</span>
                 </span>
                 <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
@@ -61,7 +58,7 @@
                     No eligible receipts or active racks are available for placement right now.
                 </div>
             @else
-                <form action="{{ route('storages.store') }}" method="POST" class="grid grid-cols-1 gap-4 md:grid-cols-4 md:items-end">
+                <form action="{{ route('storages.store') }}" method="POST" data-prevent-repeat class="grid grid-cols-1 gap-4 md:grid-cols-4 md:items-end">
                     @csrf
 
                     <div>
@@ -166,7 +163,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table class="w-full min-w-[860px] text-left text-xs">
+                    <table role="table" class="responsive-table w-full text-left text-xs">
                         <thead class="border-b border-ink/10 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                             <tr>
                                 <th class="pb-3 pr-4">Receipt</th>
@@ -184,7 +181,7 @@
                                     style="--stagger-index: {{ min($loop->index, 11) }};"
                                     class="cascade-item transition hover:bg-white/40"
                                 >
-                                    <td class="py-3 pr-4">
+                                    <td data-label="Receipt" class="py-3 pr-4">
                                         @if ($log->cucian && $log->cucian->dihapus_pada === null)
                                             <a href="{{ route('laundries.show', $log->cucian) }}" class="font-mono text-xs font-semibold text-ink underline underline-offset-4">
                                                 {{ $log->cucian->no_nota }}
@@ -198,39 +195,39 @@
                                             {{ $log->cucian?->nama_pelanggan ?? 'Unknown' }}
                                         </div>
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3">
+                                    <td data-label="Rack" class="whitespace-nowrap px-3 py-3">
                                         <span class="inline-flex items-center rounded-full border border-ink/8 bg-ink/[0.045] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-ink">
                                             {{ $log->rak?->kode_rak ?? '-' }}
                                         </span>
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
+                                    <td data-label="Weight" class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
                                         {{ number_format((float) $log->berat_kg, 2) }} kg
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 text-muted">
+                                    <td data-label="Recorded By" class="whitespace-nowrap px-3 py-3 text-muted">
                                         {{ $log->pencatat?->name ?? '-' }}
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3 font-mono text-muted">
-                                        {{ $log->masuk_rak_pada?->format('Y-m-d H:i') ?? '-' }}
+                                    <td data-label="Entered At" class="whitespace-nowrap px-3 py-3 font-mono text-muted">
+                                        {{ $log->masuk_rak_pada?->format('d M Y H:i') ?? '-' }}
                                     </td>
-                                    <td class="whitespace-nowrap px-3 py-3">
+                                    <td data-label="Status" class="whitespace-nowrap px-3 py-3">
                                         @if ($log->keluar_rak_pada === null)
                                             <span class="status-pill liquid-pill">
-                                                <span class="status-dot dot-success"></span>
+                                                <span class="status-dot dot-success" aria-hidden="true"></span>
                                                 <span>Active</span>
                                             </span>
                                         @else
                                             <span class="status-pill liquid-pill">
-                                                <span class="status-dot dot-obsidian"></span>
+                                                <span class="status-dot dot-obsidian" aria-hidden="true"></span>
                                                 <span>Released</span>
                                             </span>
                                             <div class="mt-1 font-mono text-[10px] text-muted">
-                                                {{ $log->keluar_rak_pada->format('Y-m-d H:i') }}
+                                                {{ $log->keluar_rak_pada->format('d M Y H:i') }}
                                             </div>
                                         @endif
                                     </td>
-                                    <td class="py-3 pl-3 text-right">
+                                    <td data-label="Transfer" class="py-3 pl-3 text-right">
                                         @if ($log->keluar_rak_pada === null)
-                                            <form action="{{ route('storages.move', $log->id_penempatan) }}" method="POST" class="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                            <form action="{{ route('storages.move', $log->id_penempatan) }}" method="POST" data-prevent-repeat class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                                 @csrf
                                                 <input type="hidden" name="id_rak_asal" value="{{ $log->id_rak }}">
                                                 <input type="hidden" name="id_penempatan_move" value="{{ $log->id_penempatan }}">
@@ -238,8 +235,12 @@
                                                     <option value="">Move to...</option>
                                                     @foreach ($activeRacks as $rack)
                                                         @if ((int) $rack->id_rak !== (int) $log->id_rak)
-                                                            <option value="{{ $rack->id_rak }}" @selected((string) old('id_penempatan_move') === (string) $log->id_penempatan && (string) old('id_rak_tujuan') === (string) $rack->id_rak)>
-                                                                {{ $rack->kode_rak }} (avail {{ number_format((float) $rack->getAttribute('sisa_kapasitas_kg'), 1) }} kg)
+                                                            @php
+                                                                $avail = (float) $rack->getAttribute('sisa_kapasitas_kg');
+                                                                $fits = $avail + 0.0001 >= (float) $log->berat_kg;
+                                                            @endphp
+                                                            <option value="{{ $rack->id_rak }}" @disabled(! $fits) @selected((string) old('id_penempatan_move') === (string) $log->id_penempatan && (string) old('id_rak_tujuan') === (string) $rack->id_rak)>
+                                                                {{ $rack->kode_rak }} (avail {{ number_format($avail, 1) }} kg{{ $fits ? '' : ' — insufficient' }})
                                                             </option>
                                                         @endif
                                                     @endforeach

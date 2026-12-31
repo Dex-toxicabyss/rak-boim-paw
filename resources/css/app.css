@@ -20,9 +20,13 @@
     --color-muted: #52525B;
     --color-danger: #D70015;
     --color-danger-ink: #991B1B;
+    --color-danger-surface: rgba(254, 242, 242, 0.90);
     --color-success: #15803D;
+    --color-success-ink: #166534;
+    --color-success-surface: rgba(240, 253, 244, 0.90);
     --color-warning: #D97706;
     --color-warning-ink: #92400E;
+    --color-warning-surface: rgba(255, 251, 235, 0.90);
     --color-surface: #FFFFFF;
     --color-border: #1D1D1F;
 
@@ -227,23 +231,20 @@
         color: var(--color-ink);
     }
 
-    /* Tier 3: Cards, Overview, Rack Monitor, Forms & Tables (.liquid-card + Directional Specular Rim) */
+    /* Tier 3: Cards, Overview, Rack Monitor, Forms & Tables (restrained translucency for readability & GPU efficiency) */
     .liquid-card,
     .glass-surface {
         position: relative;
         overflow: hidden;
         background:
-            radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(0.32 * var(--glint-opacity, 0))), transparent 62%),
-            linear-gradient(145deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.26) 52%, rgba(255, 255, 255, 0.44) 100%);
-        backdrop-filter: blur(14px) saturate(190%);
-        -webkit-backdrop-filter: blur(14px) saturate(190%);
+            radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, calc(0.20 * var(--glint-opacity, 0))), transparent 62%),
+            linear-gradient(145deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.62) 52%, rgba(255, 255, 255, 0.76) 100%);
         border: 0;
         box-shadow:
-            0 16px 38px -12px rgba(15, 23, 42, 0.12),
-            0 0 0 0.5px rgba(15, 23, 42, 0.06),
-            inset 0 2px 3px rgba(255, 255, 255, 0.95),
-            inset 0 -3px 6px rgba(15, 23, 42, 0.07),
-            inset 2px 0 3px rgba(255, 255, 255, 0.65);
+            0 12px 30px -12px rgba(15, 23, 42, 0.11),
+            0 0 0 0.75px rgba(15, 23, 42, 0.06),
+            inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+            inset 0 -2px 5px rgba(15, 23, 42, 0.05);
     }
 
     .liquid-card::before,
@@ -690,8 +691,9 @@
     .btn-obsidian:focus-visible,
     .btn-glass:focus-visible,
     .sidebar-nav-item:focus-visible,
-    .segmented-btn:focus-visible {
-        outline: 2px solid rgba(29, 29, 31, 0.55);
+    .segmented-btn:focus-visible,
+    .sidebar-search-wrap:focus-within {
+        outline: 2px solid var(--color-ink);
         outline-offset: 2px;
     }
 
@@ -721,10 +723,11 @@
     }
 
     .glass-input:focus {
-        outline: none;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.72) 100%);
-        border-color: rgba(29, 29, 31, 0.48);
-        box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.10), inset 0 1.5px 0 #FFFFFF;
+        outline: 2px solid var(--color-ink);
+        outline-offset: 1px;
+        background: #FFFFFF;
+        border-color: var(--color-ink);
+        box-shadow: 0 0 0 3px rgba(29, 29, 31, 0.10), inset 0 1px 0 #FFFFFF;
     }
 
     /* Status Pill (Convex Liquid Droplet + 6px Semantic Dot) */
@@ -1100,6 +1103,11 @@
 
     .t-cmdk-panel {
         max-width: 34rem;
+    }
+
+    .t-modal-panel.t-modal-wide,
+    .t-modal-panel.liquid-card.t-modal-wide {
+        max-width: 42rem;
     }
 
     .t-cmdk-item {
@@ -1482,6 +1490,12 @@
         height: auto;
     }
 
+    #app-sidebar {
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 1023.98px) {
     #app-sidebar {
         overflow-y: auto;
     }

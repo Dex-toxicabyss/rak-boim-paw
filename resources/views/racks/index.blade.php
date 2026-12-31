@@ -30,7 +30,7 @@
                 <span>Active: {{ $summary['active'] }}</span>
             </span>
             <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                <span class="status-dot dot-danger"></span>
+                <span class="status-dot {{ $summary['inactive'] > 0 ? 'dot-danger' : 'dot-obsidian' }}" aria-hidden="true"></span>
                 <span>Inactive: {{ $summary['inactive'] }}</span>
             </span>
             <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
@@ -55,6 +55,7 @@
                 @foreach ($loadTabs as $key => $label)
                     <a
                         href="{{ route('racks.index', array_filter(['filter' => $key === 'all' ? null : $key, 'status' => $statusFilter === 'all' ? null : $statusFilter, 'q' => $search])) }}"
+                        @if ($filter === $key) aria-current="page" @endif
                         class="{{ $filter === $key ? 'btn-obsidian' : 'btn-glass liquid-pill' }} px-3.5 py-1.5 text-xs"
                     >
                         {{ $label }}
@@ -81,7 +82,7 @@
                     @endforeach
                 </div>
 
-                <form action="{{ route('racks.index') }}" method="GET" class="flex items-center gap-2">
+                <form action="{{ route('racks.index') }}" method="GET" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     @if ($filter !== 'all')
                         <input type="hidden" name="filter" value="{{ $filter }}">
                     @endif
@@ -95,8 +96,8 @@
                         autocomplete="off"
                         spellcheck="false"
                         aria-label="Search racks by code or label"
-                        placeholder="Search code or label..."
-                        class="glass-input w-52 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-muted sm:w-56"
+                        placeholder="Code or label..."
+                        class="glass-input min-w-0 flex-1 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-muted sm:w-52 sm:flex-initial"
                     >
                     <button type="submit" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
                         Search
@@ -197,7 +198,14 @@
                                 <span>{{ $pct }}%</span>
                             </div>
 
-                            <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-ink/10">
+                            <div
+                                class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-ink/10"
+                                role="progressbar"
+                                aria-label="{{ $rak->kode_rak }} load percentage"
+                                aria-valuenow="{{ $pct }}"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                            >
                                 @if ($pct > 0)
                                     <div class="animate-bar-x h-full rounded-full {{ $barColor }}" style="width: {{ $pct }}%"></div>
                                 @endif
@@ -226,10 +234,12 @@
                                             @if ($rcpt)
                                                 <li class="flex items-center justify-between gap-2 rounded-xl bg-white/60 px-2.5 py-1.5 text-[11px]">
                                                     <div class="min-w-0 flex-1">
-                                                        <a href="{{ route('laundries.show', $rcpt) }}" class="font-mono font-bold text-ink underline underline-offset-2 hover:opacity-80">
-                                                            {{ $rcpt->no_nota }}
-                                                        </a>
-                                                        <span class="ml-1 truncate text-muted">{{ $rcpt->nama_pelanggan }}</span>
+                                                        <div class="flex min-w-0 items-baseline gap-1.5">
+                                                            <a href="{{ route('laundries.show', $rcpt) }}" class="shrink-0 font-mono font-bold text-ink underline underline-offset-2 hover:opacity-80">
+                                                                {{ $rcpt->no_nota }}
+                                                            </a>
+                                                            <span class="min-w-0 truncate text-muted">{{ $rcpt->nama_pelanggan }}</span>
+                                                        </div>
                                                         <div class="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-muted">
                                                             <span class="status-dot {{ $isPaid ? 'dot-success' : 'dot-warning' }}"></span>
                                                             <span>{{ $isPaid ? 'Paid' : 'Unpaid' }}</span>

@@ -30,7 +30,7 @@
                 <span>Active: {{ $summary['active'] }}</span>
             </span>
             <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/8 bg-ink/[0.045] px-3 font-mono text-[11px] font-semibold text-ink">
-                <span class="status-dot dot-danger"></span>
+                <span class="status-dot {{ $summary['inactive'] > 0 ? 'dot-danger' : 'dot-obsidian' }}" aria-hidden="true"></span>
                 <span>Inactive: {{ $summary['inactive'] }}</span>
             </span>
         </div>
@@ -51,6 +51,7 @@
                 @foreach ($categoryTabs as $key => $label)
                     <a
                         href="{{ route('services.index', array_filter(['kategori' => $key === 'all' ? null : $key, 'status' => $statusFilter === 'all' ? null : $statusFilter, 'q' => $search])) }}"
+                        @if ($kategori === $key) aria-current="page" @endif
                         class="{{ $kategori === $key ? 'btn-obsidian' : 'btn-glass liquid-pill' }} px-3.5 py-1.5 text-xs"
                     >
                         {{ $label }}
@@ -70,7 +71,7 @@
                     @endforeach
                 </div>
 
-                <form action="{{ route('services.index') }}" method="GET" class="flex items-center gap-2">
+                <form action="{{ route('services.index') }}" method="GET" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     @if ($kategori !== 'all')
                         <input type="hidden" name="kategori" value="{{ $kategori }}">
                     @endif
@@ -84,8 +85,8 @@
                         autocomplete="off"
                         spellcheck="false"
                         aria-label="Search services by name, category, or unit"
-                        placeholder="Search service name..."
-                        class="glass-input w-52 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-muted sm:w-56"
+                        placeholder="Search service..."
+                        class="glass-input min-w-0 flex-1 rounded-full px-3.5 py-1.5 text-xs font-medium placeholder:text-muted sm:w-52 sm:flex-initial"
                     >
                     <button type="submit" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
                         Search
@@ -111,7 +112,7 @@
             </div>
         @else
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table role="table" class="responsive-table w-full text-left text-xs">
                     <thead class="border-b border-ink/10 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
                         <tr>
                             <th class="pb-3 pr-4">Service Name</th>
@@ -135,27 +136,27 @@
                                 style="--stagger-index: {{ min($loop->index, 11) }};"
                                 class="cascade-item transition hover:bg-white/40"
                             >
-                                <td class="py-3 pr-4 font-semibold text-ink">
+                                <td data-label="Service" class="py-3 pr-4 font-semibold text-ink">
                                     {{ $item->nama_layanan }}
                                 </td>
-                                <td class="px-3 py-3">
+                                <td data-label="Category" class="px-3 py-3">
                                     <span class="inline-flex items-center rounded-full border border-ink/8 bg-ink/[0.045] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ink">
                                         {{ $catLabel }}
                                     </span>
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
-                                    Rp {{ number_format((float) $item->tarif_aktif, 2, ',', '.') }} / {{ $item->satuan }}
+                                <td data-label="Active Rate" class="whitespace-nowrap px-3 py-3 font-mono font-semibold text-ink">
+                                    Rp {{ number_format((float) $item->tarif_aktif, 0, ',', '.') }} / {{ $item->satuan }}
                                 </td>
-                                <td class="whitespace-nowrap px-3 py-3 font-mono text-muted">
+                                <td data-label="Min / Duration" class="whitespace-nowrap px-3 py-3 font-mono text-muted">
                                     Min {{ rtrim(rtrim(number_format((float) $item->minimal_jumlah, 2, '.', ''), '0'), '.') }} {{ $item->satuan }} &middot; {{ $item->durasi_jam }}h
                                 </td>
-                                <td class="px-3 py-3">
+                                <td data-label="Status" class="px-3 py-3">
                                     <span class="status-pill liquid-pill">
-                                        <span class="status-dot {{ $item->aktif ? 'dot-success' : 'dot-danger' }}"></span>
+                                        <span class="status-dot {{ $item->aktif ? 'dot-success' : 'dot-danger' }}" aria-hidden="true"></span>
                                         <span>{{ $item->aktif ? 'Active' : 'Inactive' }}</span>
                                     </span>
                                 </td>
-                                <td class="py-3 pl-3 text-right">
+                                <td data-label="Actions" class="py-3 pl-3 text-right">
                                     <div class="inline-flex items-center gap-2">
                                         <a href="{{ route('services.edit', $item) }}" class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
                                             Edit

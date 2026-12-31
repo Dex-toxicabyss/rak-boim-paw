@@ -24,10 +24,10 @@
     @endphp
 
     {{-- Row 1: 4 Separate Liquid Glass KPI Cards --}}
-    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Primary Operational KPIs">
-        <article class="liquid-card glass-surface glass-kpi-primary glass-card-hover animate-glass-in flex flex-col justify-between rounded-[24px] p-5">
-            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
-                <span class="status-dot dot-obsidian"></span>
+    <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Primary Operational KPIs">
+        <article class="liquid-card glass-surface glass-kpi-primary glass-card-hover animate-glass-in flex flex-col justify-between rounded-[24px] p-4 xl:p-5">
+            <span class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <span class="status-dot dot-obsidian shrink-0" aria-hidden="true"></span>
                 Active Laundry
             </span>
             <p
@@ -39,9 +39,9 @@
             <span class="mt-2 text-xs text-muted">Processing &amp; ready receipts</span>
         </article>
 
-        <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-5">
-            <span class="flex items-center gap-2 whitespace-nowrap text-[11px] font-semibold tracking-wider text-muted uppercase">
-                <span class="status-dot dot-warning"></span>
+        <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-1 flex flex-col justify-between rounded-[24px] p-4 xl:p-5">
+            <span class="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+                <span class="status-dot dot-warning shrink-0" aria-hidden="true"></span>
                 Ready for Pickup
             </span>
             <p
@@ -163,7 +163,7 @@
                         {{ $hasRacksTable ? 'Live horizontal load across '.$racks->count().' active rack '.($racks->count() === 1 ? 'slot' : 'slots') : 'Standby mode (rack table pending migration)' }}
                     </p>
                 </div>
-                <span class="liquid-pill glass-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-ink">
+                <span class="liquid-pill glass-pill inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-full px-3 font-mono text-[11px] font-semibold text-ink">
                     {{ $hasRacksTable ? $racks->count() . ' Active Slots' : '6 Standby Slots' }}
                 </span>
             </div>
@@ -435,59 +435,60 @@
         </div>
 
         {{-- 4-Stat Summary Strip (animated with transitions.dev softSwap) --}}
-        <div class="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            <div class="liquid-inset rounded-2xl px-3.5 py-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="primary_label">Collected</span>
-                    <span
-                        data-kpi="delta_badge"
-                        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold {{ $deltaTone($initialGrowthDir) }}"
-                    >
-                        <span data-kpi="delta_label">{{ $initialSales['growth_label'] ?? 'Flat' }}</span>
-                    </span>
-                </div>
+        <div class="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="liquid-inset flex min-w-0 flex-col justify-between rounded-2xl px-3.5 py-3">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="primary_label">Collected</span>
                 <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
                     <span class="t-text-soft" data-kpi="primary_value">Rp {{ number_format((float) ($initialSales['total_paid_revenue'] ?? 0), 0, ',', '.') }}</span>
                 </p>
+                <div class="mt-2">
+                    <span
+                        data-kpi="delta_badge"
+                        class="inline-flex max-w-full items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-tight {{ $deltaTone($initialGrowthDir) }}"
+                        style="font-size: 0.72rem;"
+                    >
+                        <span class="truncate" data-kpi="delta_label">{{ $initialSales['growth_label'] ?? 'Flat' }}</span>
+                    </span>
+                </div>
             </div>
 
-            <div class="liquid-inset rounded-2xl px-3.5 py-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="secondary_label">Outstanding</span>
-                    <span class="font-mono text-[10px] font-semibold text-muted" data-kpi="rate_label">{{ (int) ($initialSales['collection_rate'] ?? 0) }}% collected</span>
-                </div>
+            <div class="liquid-inset flex min-w-0 flex-col justify-between rounded-2xl px-3.5 py-3">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="secondary_label">Outstanding</span>
                 <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
                     <span class="t-text-soft" data-kpi="secondary_value">Rp {{ number_format((float) ($initialSales['unpaid_amount'] ?? 0), 0, ',', '.') }}</span>
                 </p>
-                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/8" aria-hidden="true">
-                    <div
-                        data-kpi-bar="rate"
-                        class="h-full rounded-full bg-ink transition-[width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                        style="width: {{ (int) ($initialSales['collection_rate'] ?? 0) }}%"
-                    ></div>
+                <div class="mt-2">
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-ink/8" aria-hidden="true">
+                        <div
+                            data-kpi-bar="rate"
+                            class="h-full rounded-full bg-ink transition-[width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                            style="width: {{ (int) ($initialSales['collection_rate'] ?? 0) }}%"
+                        ></div>
+                    </div>
+                    <span class="mt-1 block font-mono text-[10px] font-semibold text-muted" style="font-size: 0.72rem;" data-kpi="rate_label">{{ (int) ($initialSales['collection_rate'] ?? 0) }}% collected</span>
                 </div>
             </div>
 
-            <div class="liquid-inset rounded-2xl px-3.5 py-3">
+            <div class="liquid-inset flex min-w-0 flex-col justify-between rounded-2xl px-3.5 py-3">
                 <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="avg_label">
                     {{ $activeChartPeriod === 'month' ? 'Avg / Month' : 'Avg / Week' }}
                 </span>
                 <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
                     <span class="t-text-soft" data-kpi="avg_value">Rp {{ number_format((float) ($initialSales['avg_paid_revenue'] ?? 0), 0, ',', '.') }}</span>
                 </p>
-                <span class="mt-0.5 block font-mono text-[11px] text-muted" data-kpi="avg_sub">
+                <span class="mt-2 block font-mono text-[11px] text-muted" data-kpi="avg_sub">
                     {{ (int) ($initialSales['total_transactions'] ?? 0) }} total tx
                 </span>
             </div>
 
-            <div class="liquid-inset rounded-2xl px-3.5 py-3">
+            <div class="liquid-inset flex min-w-0 flex-col justify-between rounded-2xl px-3.5 py-3">
                 <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="peak_label">
                     {{ $activeChartPeriod === 'month' ? 'Peak Month' : 'Peak Week' }}
                 </span>
                 <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
                     <span class="t-text-soft" data-kpi="peak_value">{{ $initialSales['peak_label'] ?? '—' }}</span>
                 </p>
-                <span class="mt-0.5 block font-mono text-[11px] text-muted" data-kpi="peak_sub">
+                <span class="mt-2 block font-mono text-[11px] text-muted" data-kpi="peak_sub">
                     Rp {{ number_format((float) ($initialSales['peak_revenue'] ?? 0), 0, ',', '.') }}
                 </span>
             </div>
@@ -533,6 +534,10 @@
                                     <span class="inline-block h-0 w-3.5 border-t border-dashed border-ink/50"></span>
                                     <span>Average</span>
                                 </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="h-1.5 w-1.5 rounded-full bg-ink"></span>
+                                    <span>Peak</span>
+                                </span>
                             </div>
                         </div>
 
@@ -557,13 +562,13 @@
                             ])
                         </div>
 
-                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[11px] text-muted">
-                            <div class="flex flex-wrap items-center gap-3">
-                                <span data-sales-readout class="font-mono">Hover or focus any period for exact breakdown.</span>
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ink/8 pt-3 text-[11px] text-muted">
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                                <span data-sales-readout class="font-mono">Hover or tap any period for exact breakdown.</span>
                                 @if ($isOwnerView && \Illuminate\Support\Facades\Route::has('reports.index'))
                                     <a
                                         href="{{ route('reports.index') }}"
-                                        class="t-arrow-nudge inline-flex items-center gap-1 font-semibold text-ink hover:underline"
+                                        class="t-arrow-nudge inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-ink hover:underline"
                                     >
                                         <span>Open Sales Report</span>
                                         <span class="t-arrow-icon" aria-hidden="true">→</span>
@@ -652,7 +657,7 @@
                 </div>
             @else
                 <div class="overflow-x-auto">
-                    <table role="table" class="responsive-table w-full min-w-[720px] border-collapse text-left text-sm">
+                    <table role="table" class="responsive-table w-full min-w-[780px] border-collapse text-left text-sm">
                         <thead>
                             <tr class="border-b border-ink/10 text-[11px] font-semibold tracking-wider text-muted uppercase">
                                 <th class="whitespace-nowrap px-3 py-3">Receipt No.</th>
@@ -660,17 +665,28 @@
                                 <th class="whitespace-nowrap px-3 py-3">Services</th>
                                 <th class="whitespace-nowrap px-3 py-3">Weight / Qty</th>
                                 <th class="whitespace-nowrap px-3 py-3">Rack Code</th>
+                                <th class="whitespace-nowrap px-3 py-3">Payment</th>
                                 <th class="whitespace-nowrap px-3 py-3">Status</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-ink/8">
                             @foreach ($activeItems as $item)
+                                @php
+                                    $itemStatusLabel = (string) ($item['status_label'] ?? '');
+                                    $itemStatusDot = match ($itemStatusLabel) {
+                                        'Picked Up' => 'dot-success',
+                                        'Ready for Pickup' => 'dot-warning',
+                                        default => 'dot-obsidian',
+                                    };
+                                    $itemPaymentLabel = (string) ($item['payment_label'] ?? 'Unpaid');
+                                    $itemIsPaid = strcasecmp($itemPaymentLabel, 'Paid') === 0 || str_starts_with(strtolower($itemPaymentLabel), 'paid');
+                                @endphp
                                 <tr
                                     data-hover-tooltip
                                     data-tip-tracking="{{ $item['tracking_code'] }}"
                                     data-tip-rack="{{ $item['rack_code'] }}"
-                                    data-tip-payment="{{ $item['payment_label'] ?? '' }}"
-                                    data-tip-status="{{ $item['status_label'] }}"
+                                    data-tip-payment="{{ $itemPaymentLabel }}"
+                                    data-tip-status="{{ $itemStatusLabel }}"
                                     data-tip-nota="{{ $item['nota_code'] }}"
                                     @if (! empty($item['detail_url'])) data-tip-url="{{ $item['detail_url'] }}" @endif
                                     style="--stagger-index: {{ $loop->index }}"
@@ -689,7 +705,7 @@
                                             {{ $item['tracking_code'] }}
                                         </div>
                                     </td>
-                                    <td data-label="Services" class="px-3 py-3.5 text-[#4B4B50]">
+                                    <td data-label="Services" class="px-3 py-3.5 text-muted">
                                         {{ $item['service_name'] }}
                                     </td>
                                     <td data-label="Weight / Qty" class="whitespace-nowrap px-3 py-3.5 font-mono font-medium text-ink">
@@ -700,10 +716,16 @@
                                             {{ $item['rack_code'] }}
                                         </span>
                                     </td>
+                                    <td data-label="Payment" class="whitespace-nowrap px-3 py-3.5">
+                                        <span class="status-pill liquid-pill">
+                                            <span class="status-dot {{ $itemIsPaid ? 'dot-success' : 'dot-warning' }}" aria-hidden="true"></span>
+                                            <span>{{ $itemPaymentLabel }}</span>
+                                        </span>
+                                    </td>
                                     <td data-label="Status" class="px-3 py-3.5">
                                         <span class="status-pill liquid-pill">
-                                            <span class="status-dot {{ $item['status_tone'] === 'success' ? 'dot-success' : 'dot-warning' }}"></span>
-                                            <span>{{ $item['status_label'] }}</span>
+                                            <span class="status-dot {{ $itemStatusDot }}" aria-hidden="true"></span>
+                                            <span>{{ $itemStatusLabel }}</span>
                                         </span>
                                     </td>
                                 </tr>
@@ -758,17 +780,32 @@
                                     <p class="mt-1.5 text-xs font-semibold text-ink">
                                         {{ $card['customer_name'] }}
                                     </p>
-                                    <p class="mt-0.5 truncate font-mono text-[10px] text-muted">
+                                    <p class="mt-0.5 line-clamp-2 font-mono text-[10px] text-muted">
                                         {{ $card['tracking_code'] }} &middot; {{ $card['service_name'] }}
                                     </p>
 
+                                    @php
+                                        $cardPayLabel = (string) ($card['payment_label'] ?? 'Unpaid');
+                                        $cardIsPaid = str_starts_with(strtolower($cardPayLabel), 'paid');
+                                        $cardStatusLabel = (string) ($card['status_label'] ?? '');
+                                        $cardStatusDot = match ($cardStatusLabel) {
+                                            'Picked Up' => 'dot-success',
+                                            'Ready for Pickup' => 'dot-warning',
+                                            default => 'dot-obsidian',
+                                        };
+                                    @endphp
                                     <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-ink/6 pt-1.5">
-                                        <span class="font-mono text-[10px] font-bold text-ink">
-                                            {{ $card['weight_label'] }}
+                                        <span class="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold text-ink">
+                                            <span>{{ $card['weight_label'] }}</span>
+                                            <span class="text-muted">&middot;</span>
+                                            <span class="inline-flex items-center gap-1 font-sans text-[11px] font-medium text-muted">
+                                                <span class="status-dot {{ $cardIsPaid ? 'dot-success' : 'dot-warning' }}" aria-hidden="true"></span>
+                                                <span>{{ $cardPayLabel }}</span>
+                                            </span>
                                         </span>
                                         <span class="status-pill liquid-pill py-0.5 text-[10px]">
-                                            <span class="status-dot {{ $card['status_tone'] === 'success' ? 'dot-success' : 'dot-warning' }}"></span>
-                                            <span>{{ $card['status_label'] }}</span>
+                                            <span class="status-dot {{ $cardStatusDot }}" aria-hidden="true"></span>
+                                            <span>{{ $cardStatusLabel }}</span>
                                         </span>
                                     </div>
                                 </article>

@@ -1,6 +1,6 @@
 @extends('layouts.guest')
 
-@section('title', '403 Access Restricted — Rak Boim')
+@section('title', 'Access Restricted — Rak Boim')
 
 @section('content')
     @php
@@ -11,12 +11,8 @@
     @endphp
 
     <div class="liquid-card glass-surface animate-glass-in rounded-[28px] p-7 sm:p-8">
-        <div class="mb-6 flex items-center justify-between gap-3">
+        <div class="mb-6">
             <x-brand-logo :size="36" />
-            <span class="status-pill liquid-pill font-mono text-[11px] font-bold tracking-wider">
-                <span class="status-dot dot-danger"></span>
-                HTTP 403
-            </span>
         </div>
 
         <div class="liquid-inset mb-6 rounded-2xl p-5">
@@ -28,7 +24,7 @@
             </div>
 
             <h1 class="text-xl font-bold tracking-tight text-ink">Access Restricted</h1>
-            <p class="mt-2 text-sm leading-relaxed text-[#4B4B50]">
+            <p class="mt-2 text-sm leading-relaxed text-muted">
                 {{ isset($exception) && $exception->getMessage() ? $exception->getMessage() : 'Your account role does not have permission to access this module.' }}
             </p>
 

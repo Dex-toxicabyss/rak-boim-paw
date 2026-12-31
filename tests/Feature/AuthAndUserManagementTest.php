@@ -278,7 +278,7 @@ class AuthAndUserManagementTest extends TestCase
 
             $dashboard = $this->actingAs($pemilik)->get(route('dashboard'));
             $dashboard->assertOk();
-            $dashboard->assertSee('lg:grid-cols-4');
+            $dashboard->assertSee('xl:grid-cols-4');
             $dashboard->assertSee('Customer &amp; Tracking Code', false);
             $dashboard->assertSee('RB-001');
             $dashboard->assertSee('Budi Santoso');
@@ -543,7 +543,7 @@ class AuthAndUserManagementTest extends TestCase
         $dashResp->assertDontSee('id="topbar-search"', false);
         $dashResp->assertDontSee('sidebar-aksi-strip');
         $dashResp->assertSee('rakboim_sidebar_expanded');
-        $dashResp->assertSee('MONITORING');
+        $dashResp->assertSee('Monitoring');
         $dashResp->assertSee('Warehouse Capacity');
         $dashResp->assertSee('Sign Out');
         $dashResp->assertSee('title="Reports"', false);
@@ -555,7 +555,7 @@ class AuthAndUserManagementTest extends TestCase
         $dashResp->assertDontSee('PROJECTS');
 
         $html = $dashResp->getContent();
-        $this->assertSame(1, substr_count($html, 'aria-label="Rak Boim Logo"'));
+        $this->assertSame(0, substr_count($html, 'aria-label="Rak Boim Logo"'));
         // User identity is only in Top Bar, never duplicated inside sidebar
         $asideHtml = Str::between($html, 'id="app-sidebar"', '</aside>');
         $this->assertStringNotContainsString($pemilik->name, $asideHtml);
@@ -855,7 +855,7 @@ class AuthAndUserManagementTest extends TestCase
         $ownerHtml = $ownerDashboard->getContent();
         $this->assertIsString($ownerHtml);
 
-        $this->assertSame(1, substr_count($ownerHtml, 'aria-label="Rak Boim Logo"'));
+        $this->assertSame(0, substr_count($ownerHtml, 'aria-label="Rak Boim Logo"'));
         preg_match('/<aside\b[^>]*id="app-sidebar"[^>]*>.*?<\/aside>/s', $ownerHtml, $asideMatch);
         $this->assertNotEmpty($asideMatch);
         $this->assertStringNotContainsString($pemilik->name, $asideMatch[0]);

@@ -1,7 +1,8 @@
 @props([
     'size' => 36,
     'showText' => true,
-    'subtitle' => 'Warehouse OS',
+    'subtitle' => 'Mr. Boim Laundry',
+    'hideSubtitleMobile' => false,
 ])
 
 @php
@@ -9,15 +10,19 @@
     $isSmall = $px <= 20;
 @endphp
 
-<div {{ $attributes->merge(['class' => 'inline-flex items-center gap-3 select-none']) }}>
+<div {{ $attributes->merge(['class' => 'inline-flex items-center gap-2.5 sm:gap-3 select-none']) }}>
     <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 256 256"
         width="{{ $px }}"
         height="{{ $px }}"
         class="shrink-0"
-        role="img"
-        aria-label="Rak Boim Logo"
+        @if ($showText)
+            aria-hidden="true"
+        @else
+            role="img"
+            aria-label="Rak Boim Logo"
+        @endif
     >
         @if ($isSmall)
             <path fill="#1D1D1F" fill-rule="evenodd" d="
@@ -40,9 +45,9 @@
 
     @if ($showText)
         <div class="flex flex-col leading-tight">
-            <span class="text-[15px] font-bold tracking-tight text-ink">Rak Boim</span>
+            <span class="whitespace-nowrap text-[15px] font-bold tracking-tight text-ink">Rak Boim</span>
             @if ($subtitle)
-                <span class="text-[11px] font-medium text-muted">{{ $subtitle }}</span>
+                <span class="{{ $hideSubtitleMobile ? 'hidden sm:inline' : '' }} whitespace-nowrap text-[11px] font-medium text-muted">{{ $subtitle }}</span>
             @endif
         </div>
     @endif
