@@ -12,9 +12,9 @@
         <section class="liquid-card glass-surface animate-glass-in rounded-[28px] p-6 sm:p-7">
             <div class="mb-6">
                 <span class="font-mono text-[11px] font-semibold tracking-wider text-muted uppercase">
-                    Edit Receipt · {{ $cucian->no_nota }}
+                    Edit Customer Name · {{ $cucian->no_nota }}
                 </span>
-                <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">Edit Laundry Receipt</h1>
+                <h1 class="mt-1 text-xl font-bold tracking-tight text-ink">Edit Customer Name</h1>
                 <p class="mt-1 text-xs text-muted">
                     Laundry status is controlled strictly by Warehouse rack placement.
                     @if (auth()->user()->hasRole('kasir'))

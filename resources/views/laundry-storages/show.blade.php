@@ -7,15 +7,30 @@
     @php
         $total = $cucian->totalTagihan();
         $lunas = $cucian->status_bayar === 'lunas';
+        $previouslyPaid = round((float) ($cucian->jumlah_bayar ?? 0), 2);
+        $amountDue = $cucian->amountDue();
+        $refundDue = $cucian->refundDue();
+        $hasPendingRefund = $cucian->hasPendingRefund();
         $readyForPickup = $cucian->status_cucian === 'siap_diambil';
         $pickedUp = $cucian->status_cucian === 'sudah_diambil';
         $bolehKelola = auth()->user()->hasRole('pemilik', 'kasir');
         $bolehGudang = auth()->user()->hasRole('pemilik', 'manajemen_gudang');
         $permintaanMenunggu = $cucian->permintaanHapus->firstWhere('status_verifikasi', 'menunggu');
+        $hasPendingAppeal = $permintaanMenunggu !== null;
         $activePlacement = $cucian->penempatanAktif->first();
         $currentQtyMap = $cucian->details->mapWithKeys(fn ($d): array => [(int) $d->id_layanan => (float) $d->jumlah])->all();
         $oldAmount = old('uang_diterima');
-        $initialPayEnabled = is_numeric($oldAmount) && (float) $oldAmount >= $total;
+        $initialPayEnabled = is_numeric($oldAmount) && (float) $oldAmount >= $amountDue;
+        $canMoveRack = ($activeRacks ?? collect())->count() > 1;
+        $canVerifyPickup = $readyForPickup && $lunas && ! $hasPendingRefund && ! $hasPendingAppeal;
+
+        $paymentBadgeLabel = match (true) {
+            $hasPendingRefund => 'Paid · Refund Due',
+            $lunas => 'Paid',
+            $previouslyPaid > 0 => 'Balance Due',
+            default => 'Unpaid',
+        };
+        $paymentBadgeDot = ($lunas && ! $hasPendingRefund) ? 'dot-success' : 'dot-warning';
     @endphp
 
     <div class="mx-auto max-w-4xl space-y-4">
@@ -44,13 +59,13 @@
                         <span>{{ $daftarStatus[$cucian->status_cucian] ?? $cucian->status_cucian }}</span>
                     </span>
                     <span class="status-pill liquid-pill">
-                        <span class="status-dot {{ $lunas ? 'dot-success' : 'dot-warning' }}"></span>
-                        <span>{{ $lunas ? 'Paid' : 'Unpaid' }}</span>
+                        <span class="status-dot {{ $paymentBadgeDot }}"></span>
+                        <span>{{ $paymentBadgeLabel }}</span>
                     </span>
                     @if ($bolehKelola && ! $pickedUp)
                         <a href="{{ route('laundries.edit', $cucian) }}"
                             class="btn-glass liquid-pill px-3 py-1.5 text-xs font-semibold">
-                            Edit
+                            Edit Name
                         </a>
                     @endif
                 </div>
@@ -109,7 +124,7 @@
                     </div>
                 </div>
 
-                @if ($bolehGudang && ! $pickedUp)
+                @if ($bolehGudang && ! $pickedUp && $canMoveRack)
                     <form action="{{ route('storages.move', $activePlacement) }}" method="POST" class="mt-3 flex flex-wrap items-end gap-2">
                         @csrf
                         <input type="hidden" name="redirect_to" value="receipt">
@@ -170,7 +185,7 @@
             @endif
         </section>
 
-        {{-- 3. Rincian layanan --}}
+        {{-- 3. Rincian layanan + Payment & Change Summary --}}
         <section class="liquid-card glass-surface animate-glass-in delay-1 rounded-[24px] p-5">
             <h2 class="mb-3 text-sm font-bold text-ink">Services</h2>
             <div class="overflow-x-auto">
@@ -202,44 +217,146 @@
                             </tr>
                         @endforeach
                     </tbody>
-                    <tfoot>
+                    <tfoot class="border-t border-ink/10">
                         <tr>
-                            <td colspan="3" class="px-2 py-3 text-right font-semibold text-ink">Total</td>
-                            <td class="whitespace-nowrap px-2 py-3 text-right font-mono font-bold text-ink">
+                            <td colspan="3" class="px-2 pt-3 pb-1.5 text-right font-semibold text-ink">Total</td>
+                            <td class="whitespace-nowrap px-2 pt-3 pb-1.5 text-right font-mono font-bold text-ink">
                                 Rp {{ number_format($total, 2, ',', '.') }}
                             </td>
                         </tr>
+
+                        @if ($cucian->uang_diterima !== null)
+                            <tr>
+                                <td colspan="3" class="px-2 py-1 text-right text-muted">Payment (Cash Received)</td>
+                                <td class="whitespace-nowrap px-2 py-1 text-right font-mono font-semibold text-ink">
+                                    Rp {{ number_format((float) $cucian->uang_diterima, 2, ',', '.') }}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" class="px-2 py-1 text-right text-muted">Change</td>
+                                <td class="whitespace-nowrap px-2 py-1 text-right font-mono font-semibold text-ink">
+                                    Rp {{ number_format((float) ($cucian->kembalian ?? 0), 2, ',', '.') }}
+                                </td>
+                            </tr>
+                        @elseif ($lunas || $previouslyPaid > 0)
+                            <tr>
+                                <td colspan="3" class="px-2 py-1 text-right text-muted">Payment</td>
+                                <td class="whitespace-nowrap px-2 py-1 text-right font-mono font-semibold text-ink">
+                                    Rp {{ number_format($previouslyPaid, 2, ',', '.') }}
+                                </td>
+                            </tr>
+                        @endif
+
+                        @if ($hasPendingRefund)
+                            <tr class="border-t border-warning/25 bg-amber-50/60">
+                                <td colspan="3" class="px-2 py-1.5 text-right font-medium text-warning-ink">Previously Paid (Net)</td>
+                                <td class="whitespace-nowrap px-2 py-1.5 text-right font-mono font-semibold text-warning-ink">
+                                    Rp {{ number_format($previouslyPaid, 2, ',', '.') }}
+                                </td>
+                            </tr>
+                            <tr class="bg-amber-50/60">
+                                <td colspan="3" class="px-2 py-1.5 text-right font-bold text-warning-ink">Refund Due (Overpaid)</td>
+                                <td class="whitespace-nowrap px-2 py-1.5 text-right font-mono font-bold text-warning-ink">
+                                    Rp {{ number_format($refundDue, 2, ',', '.') }}
+                                </td>
+                            </tr>
+                        @elseif (! $lunas && $previouslyPaid > 0)
+                            <tr class="border-t border-warning/25 bg-amber-50/60">
+                                <td colspan="3" class="px-2 py-1.5 text-right font-medium text-warning-ink">Previously Paid (Credit)</td>
+                                <td class="whitespace-nowrap px-2 py-1.5 text-right font-mono font-semibold text-warning-ink">
+                                    Rp {{ number_format($previouslyPaid, 2, ',', '.') }}
+                                </td>
+                            </tr>
+                            <tr class="bg-amber-50/60">
+                                <td colspan="3" class="px-2 py-1.5 text-right font-bold text-warning-ink">Balance Due</td>
+                                <td class="whitespace-nowrap px-2 py-1.5 text-right font-mono font-bold text-warning-ink">
+                                    Rp {{ number_format($amountDue, 2, ',', '.') }}
+                                </td>
+                            </tr>
+                        @endif
+
+                        @if ($cucian->refund_diselesaikan_pada !== null)
+                            <tr>
+                                <td colspan="3" class="px-2 pt-1 pb-2 text-right text-[11px] text-muted">Refund Settled</td>
+                                <td class="whitespace-nowrap px-2 pt-1 pb-2 text-right font-mono text-[11px] text-ink">
+                                    {{ $cucian->refund_diselesaikan_pada->format('d M Y H:i') }}
+                                </td>
+                            </tr>
+                        @endif
                     </tfoot>
                 </table>
             </div>
         </section>
 
-        {{-- 4. Record Payment & Verify Pickup (Pemilik, Kasir) --}}
+        {{-- 4. Record Payment / Refund & Verify Pickup (Pemilik, Kasir) --}}
         @if ($bolehKelola)
             <section class="liquid-card glass-surface animate-glass-in delay-2 grid gap-4 rounded-[24px] p-5 sm:grid-cols-2">
                 <div class="liquid-inset rounded-2xl p-4">
                     <h2 class="text-sm font-bold text-ink">Record Payment</h2>
-                    @if ($lunas)
-                        <p class="mt-2 flex items-center gap-2 text-xs text-ink">
-                            <span class="status-dot dot-success"></span>
-                            <span>
-                                Paid Rp {{ number_format($cucian->jumlah_bayar, 2, ',', '.') }}
-                                on {{ $cucian->dibayar_pada?->format('d M Y H:i') }}.
-                            </span>
-                        </p>
+                    @if ($hasPendingRefund)
+                        <div class="mt-2 space-y-3">
+                            <p class="flex items-start gap-2 text-xs font-medium text-warning-ink">
+                                <span class="status-dot dot-warning mt-1.5 shrink-0"></span>
+                                <span>
+                                    Receipt total dropped after edit approval. Customer previously paid
+                                    <strong class="font-mono">Rp {{ number_format($previouslyPaid, 2, ',', '.') }}</strong>
+                                    (new total <strong class="font-mono">Rp {{ number_format($total, 2, ',', '.') }}</strong>).
+                                    Refund <strong class="font-mono">Rp {{ number_format($refundDue, 2, ',', '.') }}</strong> before pickup.
+                                </span>
+                            </p>
+                            <form action="{{ route('laundries.refund', $cucian) }}" method="POST" data-prevent-repeat>
+                                @csrf
+                                @method('PATCH')
+                                <button type="submit" class="btn-obsidian px-4 py-2 text-xs">
+                                    Confirm Refund (Rp {{ number_format($refundDue, 0, ',', '.') }})
+                                </button>
+                            </form>
+                        </div>
+                    @elseif ($lunas)
+                        <div class="mt-2 space-y-1 text-xs text-ink">
+                            <p class="flex items-center gap-2">
+                                <span class="status-dot dot-success"></span>
+                                <span>
+                                    Settled Rp {{ number_format($previouslyPaid, 2, ',', '.') }}
+                                    @if ($cucian->dibayar_pada)
+                                        on {{ $cucian->dibayar_pada->format('d M Y H:i') }}.
+                                    @endif
+                                </span>
+                            </p>
+                            @if ($cucian->uang_diterima !== null)
+                                <p class="pl-4 font-mono text-[11px] text-muted">
+                                    Cash received: Rp {{ number_format((float) $cucian->uang_diterima, 2, ',', '.') }}
+                                    &middot; Change: Rp {{ number_format((float) ($cucian->kembalian ?? 0), 2, ',', '.') }}
+                                </p>
+                            @endif
+                            @if ($cucian->refund_diselesaikan_pada !== null)
+                                <p class="pl-4 font-mono text-[11px] text-muted">
+                                    Overpayment refund confirmed on {{ $cucian->refund_diselesaikan_pada->format('d M Y H:i') }}.
+                                </p>
+                            @endif
+                        </div>
                     @else
+                        @if ($previouslyPaid > 0)
+                            <p class="mt-2 flex items-start gap-2 text-xs font-medium text-warning-ink">
+                                <span class="status-dot dot-warning mt-1.5 shrink-0"></span>
+                                <span>
+                                    Previously paid <strong class="font-mono">Rp {{ number_format($previouslyPaid, 2, ',', '.') }}</strong> is kept as credit.
+                                    Collect remaining balance <strong class="font-mono">Rp {{ number_format($amountDue, 2, ',', '.') }}</strong>.
+                                </span>
+                            </p>
+                        @endif
                         <form
                             action="{{ route('laundries.pay', $cucian) }}"
                             method="POST"
                             data-payment-form
-                            data-payment-required="{{ number_format($total, 2, '.', '') }}"
+                            data-payment-required="{{ number_format($amountDue, 2, '.', '') }}"
                             data-prevent-repeat
                             class="mt-3 space-y-2.5"
                         >
                             @csrf
                             @method('PATCH')
                             <label for="uang_diterima" class="block text-xs font-semibold text-ink">
-                                Amount received (min. Rp {{ number_format($total, 2, ',', '.') }})
+                                {{ $previouslyPaid > 0 ? 'Additional cash received' : 'Amount received' }} (min. Rp {{ number_format($amountDue, 2, ',', '.') }})
                             </label>
                             <div class="flex flex-wrap items-center gap-2">
                                 <input
@@ -251,7 +368,7 @@
                                     required
                                     data-payment-input
                                     aria-label="Amount received in Rupiah"
-                                    placeholder="{{ number_format($total, 2, '.', '') }}"
+                                    placeholder="{{ number_format($amountDue, 2, '.', '') }}"
                                     value="{{ is_scalar($oldAmount) ? $oldAmount : '' }}"
                                     class="glass-input min-w-[140px] flex-1 rounded-xl px-3 py-1.5 font-mono text-xs"
                                 >
@@ -266,7 +383,7 @@
                                 </button>
                             </div>
                             <p data-payment-hint class="text-[11px] text-muted">
-                                Enter an amount equal to or greater than Rp {{ number_format($total, 2, ',', '.') }} to enable Record Payment.
+                                Enter an amount equal to or greater than Rp {{ number_format($amountDue, 2, ',', '.') }} to enable Record Payment.
                             </p>
                         </form>
                     @endif
@@ -288,11 +405,23 @@
                             </li>
                             <li class="flex items-center gap-2">
                                 <span class="status-dot {{ $lunas ? 'dot-success' : 'dot-warning' }}"></span>
-                                <span>Payment Settled (Paid): <strong class="text-ink">{{ $lunas ? 'Yes' : 'Unpaid' }}</strong></span>
+                                <span>Payment Settled (Paid): <strong class="text-ink">{{ $lunas ? 'Yes' : ($previouslyPaid > 0 ? 'Balance Due' : 'Unpaid') }}</strong></span>
                             </li>
+                            @if ($hasPendingRefund)
+                                <li class="flex items-center gap-2">
+                                    <span class="status-dot dot-warning"></span>
+                                    <span>Overpayment Refund Confirmed: <strong class="text-warning-ink">Pending (Rp {{ number_format($refundDue, 0, ',', '.') }})</strong></span>
+                                </li>
+                            @endif
+                            @if ($hasPendingAppeal)
+                                <li class="flex items-center gap-2">
+                                    <span class="status-dot dot-warning"></span>
+                                    <span>Edit Appeal Resolved: <strong class="text-warning-ink">Pending Approval</strong></span>
+                                </li>
+                            @endif
                         </ul>
 
-                        @if ($readyForPickup && $lunas)
+                        @if ($canVerifyPickup)
                             <form id="pickup-form" action="{{ route('laundries.pickup', $cucian) }}" method="POST" data-confirm-pickup data-prevent-repeat class="mt-3">
                                 @csrf
                                 @method('PATCH')
@@ -310,10 +439,14 @@
                                     Verify Pickup
                                 </button>
                                 <p class="text-[11px] font-medium text-warning-ink">
-                                    @if (! $readyForPickup && ! $lunas)
+                                    @if ($hasPendingAppeal)
+                                        Wait for the pending edit appeal to be approved or rejected before verifying pickup.
+                                    @elseif ($hasPendingRefund)
+                                        Confirm the overpayment refund before verifying pickup.
+                                    @elseif (! $readyForPickup && ! $lunas)
                                         Complete payment and wait for Warehouse to mark Ready for Pickup.
                                     @elseif (! $lunas)
-                                        Settle payment first before verifying pickup.
+                                        {{ $previouslyPaid > 0 ? 'Settle the remaining balance first before verifying pickup.' : 'Settle payment first before verifying pickup.' }}
                                     @else
                                         Waiting for Warehouse to place laundry on a rack (Ready for Pickup).
                                     @endif
@@ -452,7 +585,7 @@
 @endsection
 
 @push('modals')
-    @if ($bolehKelola && $readyForPickup && $lunas)
+    @if ($bolehKelola && $canVerifyPickup)
         <div id="confirm-pickup-modal" role="dialog" aria-modal="true" aria-labelledby="pickup-title"
             aria-describedby="pickup-description" aria-hidden="true" class="t-modal-backdrop">
             <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">

@@ -45,8 +45,8 @@ class RackController extends Controller
             'active' => $allRacks->where('aktif', true)->count(),
             'inactive' => $allRacks->where('aktif', false)->count(),
             'high_load' => $allRacks->filter(fn (Rak $r): bool => $r->aktif && (int) $r->getAttribute('persen') > 80)->count(),
-            'total_load_kg' => round((float) $allRacks->sum(fn (Rak $r): float => (float) $r->getAttribute('beban_aktif')), 2),
-            'total_capacity_kg' => round((float) $allRacks->sum('kapasitas_kg'), 2),
+            'total_load_kg' => round((float) $allRacks->where('aktif', true)->sum(fn (Rak $r): float => (float) $r->getAttribute('beban_aktif')), 2),
+            'total_capacity_kg' => round((float) $allRacks->where('aktif', true)->sum('kapasitas_kg'), 2),
         ];
 
         $raks = $this->applyFilters($allRacks, $filter, $statusFilter, $search);

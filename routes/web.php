@@ -75,6 +75,7 @@ Route::middleware(['auth', 'role:pemilik,kasir,manajemen_gudang'])
             Route::get('/{cucian}/edit', 'edit')->whereNumber('cucian')->name('edit');
             Route::put('/{cucian}', 'update')->whereNumber('cucian')->name('update');
             Route::patch('/{cucian}/pay', 'pay')->whereNumber('cucian')->name('pay');
+            Route::patch('/{cucian}/refund', 'confirmRefund')->whereNumber('cucian')->name('refund');
             Route::patch('/{cucian}/pickup', 'pickup')->whereNumber('cucian')->name('pickup');
         });
 

@@ -32,6 +32,10 @@ class Cucian extends Model
         'status_cucian',
         'status_bayar',
         'jumlah_bayar',
+        'uang_diterima',
+        'kembalian',
+        'selisih_bayar',
+        'refund_diselesaikan_pada',
         'dibayar_pada',
         'waktu_diambil',
         'dihapus_pada',
@@ -45,6 +49,10 @@ class Cucian extends Model
             'waktu_diambil' => 'datetime',
             'dihapus_pada' => 'datetime',
             'jumlah_bayar' => 'decimal:2',
+            'uang_diterima' => 'decimal:2',
+            'kembalian' => 'decimal:2',
+            'selisih_bayar' => 'decimal:2',
+            'refund_diselesaikan_pada' => 'datetime',
         ];
     }
 
@@ -87,5 +95,35 @@ class Cucian extends Model
         }
 
         return round($total, 2);
+    }
+
+    /**
+     * Sisa tagihan yang masih harus dibayar pelanggan (memperhitungkan pembayaran sebelumnya).
+     */
+    public function amountDue(): float
+    {
+        if ($this->status_bayar === self::BAYAR_LUNAS) {
+            return 0.0;
+        }
+
+        $total = $this->totalTagihan();
+        $paid = round((float) ($this->jumlah_bayar ?? 0), 2);
+
+        return max(0.0, round($total - $paid, 2));
+    }
+
+    /**
+     * Kelebihan bayar yang harus dikembalikan ke pelanggan setelah revisi nota menurunkan total.
+     */
+    public function refundDue(): float
+    {
+        $diff = round((float) ($this->selisih_bayar ?? 0), 2);
+
+        return $diff > 0 ? $diff : 0.0;
+    }
+
+    public function hasPendingRefund(): bool
+    {
+        return $this->refundDue() > 0 && $this->refund_diselesaikan_pada === null;
     }
 }

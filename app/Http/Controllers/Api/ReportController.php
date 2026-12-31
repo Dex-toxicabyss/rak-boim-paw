@@ -36,17 +36,22 @@ class ReportController extends Controller
         $unpaidCount = 0;
         $paidRevenue = 0.0;
         $unpaidAmount = 0.0;
+        $refundDueAmount = 0.0;
         $totalBilled = 0.0;
 
         foreach ($allMatching as $receipt) {
             $bill = $receipt->totalTagihan();
+            $paid = (float) ($receipt->jumlah_bayar ?? 0);
             $totalBilled += $bill;
+            $paidRevenue += $paid;
             if ($receipt->status_bayar === Cucian::BAYAR_LUNAS) {
                 $paidCount++;
-                $paidRevenue += (float) $receipt->jumlah_bayar;
+                if ($receipt->hasPendingRefund()) {
+                    $refundDueAmount += $receipt->refundDue();
+                }
             } else {
                 $unpaidCount++;
-                $unpaidAmount += $bill;
+                $unpaidAmount += max(0.0, round($bill - $paid, 2));
             }
         }
 
@@ -71,6 +76,7 @@ class ReportController extends Controller
                 'unpaid_count' => $unpaidCount,
                 'paid_revenue' => round($paidRevenue, 2),
                 'unpaid_amount' => round($unpaidAmount, 2),
+                'refund_due_amount' => round($refundDueAmount, 2),
                 'total_billed' => round($totalBilled, 2),
             ],
             'transactions' => $paginator->getCollection()->map(function (Cucian $receipt): array {
@@ -89,6 +95,11 @@ class ReportController extends Controller
                     'status_bayar' => (string) $receipt->status_bayar,
                     'total_tagihan' => $receipt->totalTagihan(),
                     'jumlah_bayar' => (float) $receipt->jumlah_bayar,
+                    'uang_diterima' => $receipt->uang_diterima !== null ? (float) $receipt->uang_diterima : null,
+                    'kembalian' => $receipt->kembalian !== null ? (float) $receipt->kembalian : null,
+                    'selisih_bayar' => round((float) ($receipt->selisih_bayar ?? 0), 2),
+                    'amount_due' => $receipt->amountDue(),
+                    'refund_due' => $receipt->hasPendingRefund() ? $receipt->refundDue() : 0.0,
                     'cashier' => $receipt->diterimaOleh?->name,
                     'kode_rak' => $activePlacement?->rak?->kode_rak,
                     'tanggal_masuk' => $receipt->tanggal_masuk?->toISOString(),

@@ -1056,6 +1056,10 @@ document.addEventListener('DOMContentLoaded', () => {
             link.textContent = item.textContent;
             link.addEventListener('click', (event) => {
                 event.preventDefault();
+                const modalParent = control.closest('.t-modal-backdrop');
+                if (modalParent && !modalParent.classList.contains('is-open')) {
+                    openModalEl(modalParent);
+                }
                 control.closest('[data-service-row]')?.classList.remove('hidden');
                 control.focus();
             });

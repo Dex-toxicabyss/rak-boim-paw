@@ -94,7 +94,7 @@ class DeletionRequestController extends Controller
                 return ['ok' => false, 'message' => 'Picked-up receipts can no longer be edited.'];
             }
 
-            $paymentReset = false;
+            $paymentAdjustment = null;
 
             if ($locked->nama_pelanggan_baru !== null && trim($locked->nama_pelanggan_baru) !== '') {
                 $cucian->nama_pelanggan = trim($locked->nama_pelanggan_baru);
@@ -111,14 +111,50 @@ class DeletionRequestController extends Controller
                 }
 
                 $newTotal = $cucian->load('details')->totalTagihan();
-                if ($cucian->status_bayar === Cucian::BAYAR_LUNAS) {
-                    if ($newTotal > round((float) $cucian->jumlah_bayar, 2)) {
+                $prevPaid = round((float) ($cucian->jumlah_bayar ?? 0), 2);
+
+                if ($cucian->status_bayar === Cucian::BAYAR_LUNAS || $prevPaid > 0) {
+                    $diff = round($prevPaid - $newTotal, 2);
+
+                    if ($diff > 0) {
+                        $cucian->status_bayar = Cucian::BAYAR_LUNAS;
+                        $cucian->jumlah_bayar = $prevPaid;
+                        $cucian->selisih_bayar = $diff;
+                        $cucian->refund_diselesaikan_pada = null;
+                        $paymentAdjustment = [
+                            'type' => 'refund_due',
+                            'previous_paid' => $prevPaid,
+                            'new_total' => $newTotal,
+                            'diff' => $diff,
+                            'refund_due' => $diff,
+                            'previous_cash_received' => $cucian->uang_diterima !== null ? (float) $cucian->uang_diterima : null,
+                            'previous_change' => $cucian->kembalian !== null ? (float) $cucian->kembalian : null,
+                        ];
+                    } elseif ($diff < 0) {
                         $cucian->status_bayar = Cucian::BAYAR_BELUM_LUNAS;
-                        $cucian->jumlah_bayar = 0;
-                        $cucian->dibayar_pada = null;
-                        $paymentReset = true;
+                        $cucian->jumlah_bayar = $prevPaid;
+                        $cucian->selisih_bayar = $diff;
+                        $cucian->refund_diselesaikan_pada = null;
+                        $paymentAdjustment = [
+                            'type' => 'balance_due',
+                            'previous_paid' => $prevPaid,
+                            'new_total' => $newTotal,
+                            'diff' => $diff,
+                            'amount_due' => abs($diff),
+                            'previous_cash_received' => $cucian->uang_diterima !== null ? (float) $cucian->uang_diterima : null,
+                            'previous_change' => $cucian->kembalian !== null ? (float) $cucian->kembalian : null,
+                        ];
                     } else {
+                        $cucian->status_bayar = Cucian::BAYAR_LUNAS;
                         $cucian->jumlah_bayar = $newTotal;
+                        $cucian->selisih_bayar = 0;
+                        $cucian->refund_diselesaikan_pada = null;
+                        $paymentAdjustment = [
+                            'type' => 'settled',
+                            'previous_paid' => $prevPaid,
+                            'new_total' => $newTotal,
+                            'diff' => 0.0,
+                        ];
                     }
                 }
             }
@@ -128,6 +164,7 @@ class DeletionRequestController extends Controller
             $now = now();
             $locked->update([
                 'status_verifikasi' => PermintaanHapus::STATUS_DISETUJUI,
+                'penyesuaian_bayar' => $paymentAdjustment,
                 'diputuskan_oleh' => auth()->id(),
                 'diputuskan_pada' => $now,
             ]);
@@ -144,7 +181,7 @@ class DeletionRequestController extends Controller
             return [
                 'ok' => true,
                 'nota' => $cucian->no_nota,
-                'payment_reset' => $paymentReset,
+                'payment_adjustment' => $paymentAdjustment,
             ];
         });
 
@@ -153,8 +190,11 @@ class DeletionRequestController extends Controller
         }
 
         $message = "Edit request approved. Receipt {$result['nota']} has been updated.";
-        if ($result['payment_reset']) {
-            $message .= ' Payment reset to Unpaid due to higher total.';
+        $adj = $result['payment_adjustment'];
+        if (is_array($adj) && ($adj['type'] ?? null) === 'balance_due') {
+            $message .= ' Balance due: Rp '.number_format((float) $adj['amount_due'], 2, ',', '.').' (previous payment kept as credit).';
+        } elseif (is_array($adj) && ($adj['type'] ?? null) === 'refund_due') {
+            $message .= ' Overpayment refund due: Rp '.number_format((float) $adj['refund_due'], 2, ',', '.').'.';
         }
 
         return back()->with('success', $message);

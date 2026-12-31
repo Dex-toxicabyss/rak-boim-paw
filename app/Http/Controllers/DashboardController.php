@@ -825,7 +825,7 @@ class DashboardController extends Controller
                 'percentage' => $totalPercentage,
                 'rack_count' => $normalized->count(),
             ],
-            'racks' => $normalized->take(6)->values(),
+            'racks' => $normalized->values(),
         ];
     }
 
@@ -848,22 +848,32 @@ class DashboardController extends Controller
 
         $actions = [];
 
-        $inputUrl = $firstUrl([
-            'cucian.create',
-            'laundries.create',
-            'laundry-storages.create',
-            'laundry-items.create',
-            'cucian.index',
-            'laundries.index',
-            'laundry-storages.index',
-            'laundry-items.index',
-        ]);
-        $actions[] = [
-            'label' => '+ Add Laundry',
-            'url' => $inputUrl,
-            'variant' => 'primary',
-            'enabled' => $inputUrl !== '#',
-        ];
+        if ($user->isManajemenGudang()) {
+            $placeUrl = $firstUrl(['storages.index', 'racks.index']);
+            $actions[] = [
+                'label' => 'Place to Rack',
+                'url' => $placeUrl,
+                'variant' => 'primary',
+                'enabled' => $placeUrl !== '#',
+            ];
+        } else {
+            $inputUrl = $firstUrl([
+                'cucian.create',
+                'laundries.create',
+                'laundry-storages.create',
+                'laundry-items.create',
+                'cucian.index',
+                'laundries.index',
+                'laundry-storages.index',
+                'laundry-items.index',
+            ]);
+            $actions[] = [
+                'label' => '+ Add Laundry',
+                'url' => $inputUrl,
+                'variant' => 'primary',
+                'enabled' => $inputUrl !== '#',
+            ];
+        }
 
         $publicUrl = $firstUrl(['cek-cucian', 'public.tracking']);
         $actions[] = [

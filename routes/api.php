@@ -63,6 +63,7 @@ Route::middleware(['auth:sanctum', 'role:pemilik,kasir,manajemen_gudang'])
             Route::post('/', 'store')->name('store');
             Route::put('/{cucian}', 'update')->whereNumber('cucian')->name('update');
             Route::patch('/{cucian}/pay', 'pay')->whereNumber('cucian')->name('pay');
+            Route::patch('/{cucian}/refund', 'confirmRefund')->whereNumber('cucian')->name('refund');
             Route::patch('/{cucian}/pickup', 'pickup')->whereNumber('cucian')->name('pickup');
         });
 

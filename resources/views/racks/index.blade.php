@@ -237,13 +237,15 @@
                                                             <span>{{ number_format((float) $placement->berat_kg, 2) }} kg</span>
                                                         </div>
                                                     </div>
-                                                    <button
-                                                        type="button"
-                                                        data-modal-open="move-placement-modal-{{ $placement->id_penempatan }}"
-                                                        class="btn-glass liquid-pill shrink-0 cursor-pointer px-2.5 py-1 text-[10px] font-semibold"
-                                                    >
-                                                        Move
-                                                    </button>
+                                                    @if (($activeRacks ?? collect())->count() > 1)
+                                                        <button
+                                                            type="button"
+                                                            data-modal-open="move-placement-modal-{{ $placement->id_penempatan }}"
+                                                            class="btn-glass liquid-pill shrink-0 cursor-pointer px-2.5 py-1 text-[10px] font-semibold"
+                                                        >
+                                                            Move
+                                                        </button>
+                                                    @endif
                                                 </li>
                                             @endif
                                         @endforeach
@@ -381,7 +383,8 @@
             </div>
         @endif
 
-        @foreach ($activeItems as $placement)
+        @if (($activeRacks ?? collect())->count() > 1)
+            @foreach ($activeItems as $placement)
             @if ($placement->cucian)
                 <div
                     id="move-placement-modal-{{ $placement->id_penempatan }}"
@@ -432,6 +435,7 @@
                 </div>
             @endif
         @endforeach
+        @endif
     @endforeach
 
     @foreach ($raks as $rak)

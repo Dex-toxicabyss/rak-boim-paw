@@ -12,7 +12,7 @@
                     Edit Approval Queue
                 </h1>
                 <p class="mt-1 text-xs text-muted">
-                    Review cashier receipt correction appeals (before vs proposed changes). Approving updates the receipt without deleting it.
+                    Review cashier receipt correction appeals (before vs proposed changes). Open details anytime to audit approved or rejected revisions.
                 </p>
             </div>
 
@@ -117,7 +117,7 @@
                         <thead class="border-b border-ink/10 font-mono text-[10px] font-semibold tracking-wider text-muted uppercase">
                             <tr>
                                 <th class="pb-3 pr-4">Receipt &amp; Customer</th>
-                                <th class="pb-3 px-3">Proposed Changes</th>
+                                <th class="pb-3 px-3">{{ $tab === 'approved' ? 'Applied Changes' : 'Proposed Changes' }}</th>
                                 <th class="pb-3 px-3">Requested By</th>
                                 <th class="pb-3 px-3">Reason</th>
                                 <th class="pb-3 px-3">Timestamp</th>
@@ -131,6 +131,9 @@
                                     $oldName = $before['nama_pelanggan'] ?? $item->cucian?->nama_pelanggan ?? '-';
                                     $oldTotal = isset($before['total_tagihan']) ? (float) $before['total_tagihan'] : (float) ($item->cucian?->totalTagihan() ?? 0);
                                     $newTotal = $item->proposedTotal();
+                                    $adj = is_array($item->penyesuaian_bayar) ? $item->penyesuaian_bayar : null;
+                                    $itemDiffs = $item->itemDiffs();
+                                    $changedItemCount = collect($itemDiffs)->where('change', '!=', 'unchanged')->count();
                                 @endphp
                                 <tr
                                     style="--stagger-index: {{ min($loop->index, 11) }};"
@@ -153,7 +156,7 @@
                                             @endif
                                         </p>
                                     </td>
-                                    <td data-label="Proposed Changes" class="px-3 py-3 text-xs">
+                                    <td data-label="Changes" class="px-3 py-3 text-xs">
                                         @if ($item->hasEditProposal())
                                             @if ($item->nama_pelanggan_baru)
                                                 <p class="text-muted">
@@ -164,6 +167,23 @@
                                                 <p class="mt-0.5 font-mono text-muted">
                                                     Total: Rp {{ number_format($oldTotal, 0, ',', '.') }} &rarr; <strong class="text-ink">Rp {{ number_format($newTotal, 0, ',', '.') }}</strong>
                                                 </p>
+                                            @endif
+                                            @if ($changedItemCount > 0)
+                                                <p class="mt-0.5 text-[11px] text-muted">
+                                                    {{ $changedItemCount }} service line{{ $changedItemCount === 1 ? '' : 's' }} changed
+                                                </p>
+                                            @endif
+                                            @if ($adj && ($adj['type'] ?? null) === 'refund_due')
+                                                <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning-ink">
+                                                    Refund Due: Rp {{ number_format((float) ($adj['refund_due'] ?? 0), 0, ',', '.') }}
+                                                    @if (! empty($adj['refund_settled_at']))
+                                                        &middot; Settled
+                                                    @endif
+                                                </span>
+                                            @elseif ($adj && ($adj['type'] ?? null) === 'balance_due')
+                                                <span class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-warning-ink">
+                                                    Balance Due: Rp {{ number_format((float) ($adj['amount_due'] ?? 0), 0, ',', '.') }}
+                                                </span>
                                             @endif
                                         @else
                                             <span class="text-muted">General note appeal</span>
@@ -196,15 +216,24 @@
                                                 </button>
                                             </div>
                                         @else
-                                            <span class="status-pill liquid-pill">
-                                                <span class="status-dot {{ $tab === 'approved' ? 'dot-success' : 'dot-danger' }}"></span>
-                                                <span>
-                                                    {{ $tab === 'approved' ? 'Approved' : 'Rejected' }}
-                                                    @if ($item->pemutus)
-                                                        &middot; {{ $item->pemutus->name }}
-                                                    @endif
+                                            <div class="inline-flex flex-wrap items-center justify-end gap-2">
+                                                <span class="status-pill liquid-pill">
+                                                    <span class="status-dot {{ $tab === 'approved' ? 'dot-success' : 'dot-danger' }}"></span>
+                                                    <span>
+                                                        {{ $tab === 'approved' ? 'Approved' : 'Rejected' }}
+                                                        @if ($item->pemutus)
+                                                            &middot; {{ $item->pemutus->name }}
+                                                        @endif
+                                                    </span>
                                                 </span>
-                                            </span>
+                                                <button
+                                                    type="button"
+                                                    data-modal-open="edit-detail-modal-{{ $item->id_permintaan }}"
+                                                    class="btn-glass liquid-pill cursor-pointer px-3 py-1.5 text-xs font-semibold"
+                                                >
+                                                    View Details
+                                                </button>
+                                            </div>
                                         @endif
                                     </td>
                                 </tr>
@@ -226,7 +255,10 @@
                 $oldName = $before['nama_pelanggan'] ?? $item->cucian?->nama_pelanggan ?? '-';
                 $oldTotal = isset($before['total_tagihan']) ? (float) $before['total_tagihan'] : (float) ($item->cucian?->totalTagihan() ?? 0);
                 $newTotal = $item->proposedTotal();
-                $willResetPaid = $item->cucian?->status_bayar === 'lunas' && $newTotal !== null && $newTotal > (float) $item->cucian->jumlah_bayar;
+                $itemDiffs = $item->itemDiffs();
+                $prevPaid = round((float) ($item->cucian?->jumlah_bayar ?? 0), 2);
+                $isPaidOrPartial = $item->cucian?->status_bayar === 'lunas' || $prevPaid > 0;
+                $previewDiff = ($isPaidOrPartial && $newTotal !== null) ? round($prevPaid - $newTotal, 2) : 0.0;
             @endphp
             <div
                 id="approve-edit-modal-{{ $item->id_permintaan }}"
@@ -236,7 +268,7 @@
                 aria-hidden="true"
                 class="t-modal-backdrop"
             >
-                <div class="t-modal-panel liquid-card glass-surface rounded-[22px] p-6">
+                <div class="t-modal-panel liquid-card glass-surface max-w-2xl rounded-[22px] p-6">
                     <div>
                         <h2 id="approve-title-{{ $item->id_permintaan }}" class="text-base font-bold text-ink">
                             Apply edit to {{ $item->cucian?->no_nota ?? "#{$item->id_cucian}" }}?
@@ -246,27 +278,51 @@
                         </p>
                     </div>
 
-                    <div class="liquid-inset mt-4 space-y-2 rounded-2xl p-3.5 text-xs text-muted">
+                    <div class="liquid-inset mt-4 space-y-3 rounded-2xl p-4 text-xs text-muted">
                         <p><strong class="text-ink">Reason:</strong> {{ $item->alasan_pengajuan }}</p>
                         @if ($item->nama_pelanggan_baru)
-                            <p><strong class="text-ink">Customer:</strong> {{ $oldName }} &rarr; <span class="font-semibold text-ink">{{ $item->nama_pelanggan_baru }}</span></p>
+                            <p><strong class="text-ink">Customer:</strong> <span class="line-through">{{ $oldName }}</span> &rarr; <span class="font-semibold text-ink">{{ $item->nama_pelanggan_baru }}</span></p>
                         @endif
-                        @if (is_array($item->perubahan_layanan) && $item->perubahan_layanan !== [])
-                            <div>
-                                <p class="font-semibold text-ink">Proposed Services:</p>
-                                <ul class="mt-1 list-disc space-y-0.5 pl-4 font-mono text-[11px]">
-                                    @foreach ($item->perubahan_layanan as $line)
-                                        <li>{{ $line['nama_layanan'] ?? "Service #{$line['id_layanan']}" }}: {{ (float) $line['jumlah'] }} {{ $line['satuan'] ?? '' }}</li>
-                                    @endforeach
-                                </ul>
-                                <p class="mt-1.5 font-mono">
-                                    Total: Rp {{ number_format($oldTotal, 2, ',', '.') }} &rarr; <strong class="text-ink">Rp {{ number_format((float) $newTotal, 2, ',', '.') }}</strong>
-                                </p>
+                        @if ($itemDiffs !== [])
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-[11px]">
+                                    <thead class="border-b border-ink/10 font-mono text-[10px] uppercase">
+                                        <tr>
+                                            <th class="py-1.5 pr-2">Service</th>
+                                            <th class="px-2 py-1.5 text-right">Before</th>
+                                            <th class="px-2 py-1.5 text-right">After</th>
+                                            <th class="py-1.5 pl-2 text-right">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-ink/8 font-mono">
+                                        @foreach ($itemDiffs as $diff)
+                                            <tr>
+                                                <td class="py-1.5 pr-2 font-sans font-medium text-ink">{{ $diff['nama_layanan'] }}</td>
+                                                <td class="px-2 py-1.5 text-right">
+                                                    {{ $diff['old_qty'] !== null ? $diff['old_qty'].' '.$diff['satuan'] : '—' }}
+                                                </td>
+                                                <td class="px-2 py-1.5 text-right font-semibold text-ink">
+                                                    {{ $diff['new_qty'] !== null ? $diff['new_qty'].' '.$diff['satuan'] : 'Removed' }}
+                                                </td>
+                                                <td class="py-1.5 pl-2 text-right font-sans uppercase text-[10px] font-semibold {{ $diff['change'] === 'unchanged' ? 'text-muted' : 'text-ink' }}">
+                                                    {{ $diff['change'] }}
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
                             </div>
+                            <p class="font-mono">
+                                Total: Rp {{ number_format($oldTotal, 2, ',', '.') }} &rarr; <strong class="text-ink">Rp {{ number_format((float) $newTotal, 2, ',', '.') }}</strong>
+                            </p>
                         @endif
-                        @if ($willResetPaid)
+                        @if ($previewDiff > 0)
                             <p class="font-medium text-warning-ink">
-                                Warning: This receipt is Paid and the new total is higher. Approving will reset payment status to Unpaid so the cashier settles the updated amount before pickup.
+                                Overpayment: Customer already paid Rp {{ number_format($prevPaid, 2, ',', '.') }}. Approving will flag a Refund Due of Rp {{ number_format($previewDiff, 2, ',', '.') }} to settle before pickup.
+                            </p>
+                        @elseif ($previewDiff < 0)
+                            <p class="font-medium text-warning-ink">
+                                Balance Due: Previous payment of Rp {{ number_format($prevPaid, 2, ',', '.') }} stays as credit. Cashier will collect the remaining Rp {{ number_format(abs($previewDiff), 2, ',', '.') }} before pickup.
                             </p>
                         @endif
                     </div>
@@ -286,6 +342,152 @@
                                 Approve &amp; Apply Edit
                             </button>
                         </form>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+    @if ($tab === 'approved' || $tab === 'rejected')
+        @foreach ($rows as $item)
+            @php
+                $before = is_array($item->data_sebelumnya) ? $item->data_sebelumnya : [];
+                $oldName = $before['nama_pelanggan'] ?? $item->cucian?->nama_pelanggan ?? '-';
+                $oldTotal = isset($before['total_tagihan']) ? (float) $before['total_tagihan'] : (float) ($item->cucian?->totalTagihan() ?? 0);
+                $newTotal = $item->proposedTotal();
+                $itemDiffs = $item->itemDiffs();
+                $adj = is_array($item->penyesuaian_bayar) ? $item->penyesuaian_bayar : null;
+            @endphp
+            <div
+                id="edit-detail-modal-{{ $item->id_permintaan }}"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="detail-title-{{ $item->id_permintaan }}"
+                aria-hidden="true"
+                class="t-modal-backdrop"
+            >
+                <div class="t-modal-panel liquid-card glass-surface max-w-2xl rounded-[22px] p-6">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 id="detail-title-{{ $item->id_permintaan }}" class="text-base font-bold text-ink">
+                                Edit Appeal Details · {{ $item->cucian?->no_nota ?? "#{$item->id_cucian}" }}
+                            </h2>
+                            <p class="mt-0.5 text-[11px] text-muted">
+                                Submitted by {{ $item->pengaju?->name ?? 'Cashier' }}
+                                @if ($item->diajukan_pada) on {{ $item->diajukan_pada->format('d M Y H:i') }} @endif
+                            </p>
+                        </div>
+                        <span class="status-pill liquid-pill">
+                            <span class="status-dot {{ $tab === 'approved' ? 'dot-success' : 'dot-danger' }}"></span>
+                            <span>{{ $tab === 'approved' ? 'Approved' : 'Rejected' }}</span>
+                        </span>
+                    </div>
+
+                    <div class="liquid-inset mt-4 space-y-3 rounded-2xl p-4 text-xs text-muted">
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <p><strong class="text-ink">Reviewed by:</strong> {{ $item->pemutus?->name ?? '-' }}</p>
+                            <p><strong class="text-ink">Decision at:</strong> <span class="font-mono">{{ $item->diputuskan_pada?->format('d M Y H:i') ?? '-' }}</span></p>
+                        </div>
+
+                        <p><strong class="text-ink">Reason:</strong> {{ $item->alasan_pengajuan }}</p>
+
+                        @if ($item->nama_pelanggan_baru)
+                            <p>
+                                <strong class="text-ink">Customer Name:</strong>
+                                <span class="line-through">{{ $oldName }}</span> &rarr; <strong class="text-ink">{{ $item->nama_pelanggan_baru }}</strong>
+                            </p>
+                        @endif
+
+                        @if ($itemDiffs !== [])
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-[11px]">
+                                    <thead class="border-b border-ink/10 font-mono text-[10px] uppercase">
+                                        <tr>
+                                            <th class="py-1.5 pr-2">Service</th>
+                                            <th class="px-2 py-1.5 text-right">Before Qty</th>
+                                            <th class="px-2 py-1.5 text-right">After Qty</th>
+                                            <th class="px-2 py-1.5 text-right">Before Subtotal</th>
+                                            <th class="px-2 py-1.5 text-right">After Subtotal</th>
+                                            <th class="py-1.5 pl-2 text-right">Change</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-ink/8 font-mono">
+                                        @foreach ($itemDiffs as $diff)
+                                            <tr>
+                                                <td class="py-1.5 pr-2 font-sans font-medium text-ink">{{ $diff['nama_layanan'] }}</td>
+                                                <td class="px-2 py-1.5 text-right">
+                                                    {{ $diff['old_qty'] !== null ? $diff['old_qty'].' '.$diff['satuan'] : '—' }}
+                                                </td>
+                                                <td class="px-2 py-1.5 text-right font-semibold text-ink">
+                                                    {{ $diff['new_qty'] !== null ? $diff['new_qty'].' '.$diff['satuan'] : 'Removed' }}
+                                                </td>
+                                                <td class="px-2 py-1.5 text-right">
+                                                    {{ $diff['old_subtotal'] !== null ? 'Rp '.number_format($diff['old_subtotal'], 0, ',', '.') : '—' }}
+                                                </td>
+                                                <td class="px-2 py-1.5 text-right font-semibold text-ink">
+                                                    {{ $diff['new_subtotal'] !== null ? 'Rp '.number_format($diff['new_subtotal'], 0, ',', '.') : '—' }}
+                                                </td>
+                                                <td class="py-1.5 pl-2 text-right font-sans uppercase text-[10px] font-semibold {{ $diff['change'] === 'unchanged' ? 'text-muted' : 'text-ink' }}">
+                                                    {{ $diff['change'] }}
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+
+                        @if ($newTotal !== null)
+                            <p class="border-t border-ink/10 pt-2 font-mono">
+                                <strong class="font-sans text-ink">Total:</strong>
+                                Rp {{ number_format($oldTotal, 2, ',', '.') }} &rarr;
+                                <strong class="text-ink">Rp {{ number_format((float) $newTotal, 2, ',', '.') }}</strong>
+                                @php $totalDiff = round((float) $newTotal - $oldTotal, 2); @endphp
+                                <span class="ml-1">({{ $totalDiff >= 0 ? '+' : '' }}Rp {{ number_format($totalDiff, 2, ',', '.') }})</span>
+                            </p>
+                        @endif
+
+                        @if ($adj)
+                            <div class="rounded-xl border border-ink/10 bg-white/60 p-3 font-mono text-[11px] text-ink">
+                                <p class="font-sans font-semibold">Payment Adjustment Impact</p>
+                                <p class="mt-1 text-muted">
+                                    Previously Paid: <strong class="text-ink">Rp {{ number_format((float) ($adj['previous_paid'] ?? 0), 2, ',', '.') }}</strong>
+                                    &middot; Revised Total: <strong class="text-ink">Rp {{ number_format((float) ($adj['new_total'] ?? 0), 2, ',', '.') }}</strong>
+                                </p>
+                                @if (($adj['type'] ?? null) === 'refund_due')
+                                    <p class="mt-1 font-sans font-medium text-warning-ink">
+                                        Overpayment Refund Due: <strong class="font-mono">Rp {{ number_format((float) ($adj['refund_due'] ?? 0), 2, ',', '.') }}</strong>
+                                        @if (! empty($adj['refund_settled_at']))
+                                            (Confirmed {{ \Illuminate\Support\Carbon::parse($adj['refund_settled_at'])->format('d M Y H:i') }}{{ ! empty($adj['refund_settled_by']) ? ' by '.$adj['refund_settled_by'] : '' }})
+                                        @else
+                                            (Pending refund)
+                                        @endif
+                                    </p>
+                                @elseif (($adj['type'] ?? null) === 'balance_due')
+                                    <p class="mt-1 font-sans font-medium text-warning-ink">
+                                        Balance Due (Short): <strong class="font-mono">Rp {{ number_format((float) ($adj['amount_due'] ?? 0), 2, ',', '.') }}</strong>
+                                    </p>
+                                @else
+                                    <p class="mt-1 font-sans text-muted">No extra balance or refund required.</p>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="mt-5 flex items-center justify-end gap-2.5">
+                        @if ($item->cucian && $item->cucian->dihapus_pada === null)
+                            <a href="{{ route('laundries.show', $item->cucian) }}" class="btn-glass liquid-pill px-4 py-2 text-xs font-semibold">
+                                Open Receipt &rarr;
+                            </a>
+                        @endif
+                        <button
+                            type="button"
+                            data-modal-close
+                            data-modal-autofocus
+                            class="btn-obsidian cursor-pointer px-4 py-2 text-xs font-semibold"
+                        >
+                            Close
+                        </button>
                     </div>
                 </div>
             </div>

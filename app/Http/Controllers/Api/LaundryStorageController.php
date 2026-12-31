@@ -110,9 +110,13 @@ class LaundryStorageController extends Controller
             }
 
             if ($request->boolean('bayar_sekarang')) {
+                $totalNow = $cucian->load('details')->totalTagihan();
                 $cucian->update([
                     'status_bayar' => Cucian::BAYAR_LUNAS,
-                    'jumlah_bayar' => $cucian->load('details')->totalTagihan(),
+                    'jumlah_bayar' => $totalNow,
+                    'uang_diterima' => $totalNow,
+                    'kembalian' => 0,
+                    'selisih_bayar' => 0,
                     'dibayar_pada' => now(),
                 ]);
             }
@@ -188,20 +192,27 @@ class LaundryStorageController extends Controller
             $total = $locked->load('details')->totalTagihan();
             $this->validateTotal($total);
 
+            $amountDue = $locked->amountDue();
+
             $validated = $request->validate([
-                'uang_diterima' => ['required', 'numeric', 'decimal:0,2', 'max:9999999999.99', 'gte:'.$total],
+                'uang_diterima' => ['required', 'numeric', 'decimal:0,2', 'max:9999999999.99', 'gte:'.$amountDue],
             ], [
                 'uang_diterima.required' => 'Please enter the amount received.',
-                'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($total, 2, ',', '.').'.',
+                'uang_diterima.gte' => 'Amount received must be at least Rp '.number_format($amountDue, 2, ',', '.').'.',
             ]);
+
+            $received = round((float) $validated['uang_diterima'], 2);
+            $change = round($received - $amountDue, 2);
 
             $locked->update([
                 'status_bayar' => Cucian::BAYAR_LUNAS,
                 'jumlah_bayar' => $total,
+                'uang_diterima' => $received,
+                'kembalian' => $change,
+                'selisih_bayar' => 0,
+                'refund_diselesaikan_pada' => null,
                 'dibayar_pada' => now(),
             ]);
-
-            $change = round((float) $validated['uang_diterima'] - $total, 2);
 
             return response()->json([
                 'message' => 'Payment recorded. Change: Rp '.number_format($change, 2, ',', '.').'.',
@@ -212,7 +223,54 @@ class LaundryStorageController extends Controller
     }
 
     /**
-     * Verifikasi pengambilan cucian (wajib Ready for Pickup & Paid) dan lepaskan penempatan rak aktif.
+     * Konfirmasi pengembalian kelebihan bayar (refund) setelah revisi nota menurunkan total.
+     */
+    public function confirmRefund(Request $request, Cucian $cucian): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $cucian): JsonResponse {
+            $locked = Cucian::query()->whereKey($cucian->getKey())->lockForUpdate()->firstOrFail();
+
+            $this->pastikanNotaAktif($locked);
+
+            if (! $locked->hasPendingRefund()) {
+                return response()->json([
+                    'message' => 'No pending refund is due for this receipt.',
+                ], 422);
+            }
+
+            $refundAmount = $locked->refundDue();
+            $newTotal = $locked->load('details')->totalTagihan();
+            $now = now();
+
+            $locked->update([
+                'jumlah_bayar' => $newTotal,
+                'selisih_bayar' => 0,
+                'refund_diselesaikan_pada' => $now,
+            ]);
+
+            $latestAppeal = $locked->permintaanHapus()
+                ->where('status_verifikasi', PermintaanHapus::STATUS_DISETUJUI)
+                ->orderByDesc('diputuskan_pada')
+                ->orderByDesc('id_permintaan')
+                ->first();
+
+            if ($latestAppeal && is_array($latestAppeal->penyesuaian_bayar) && ($latestAppeal->penyesuaian_bayar['type'] ?? null) === 'refund_due') {
+                $adj = $latestAppeal->penyesuaian_bayar;
+                $adj['refund_settled_at'] = $now->toISOString();
+                $adj['refund_settled_by'] = $request->user()?->name;
+                $latestAppeal->update(['penyesuaian_bayar' => $adj]);
+            }
+
+            return response()->json([
+                'message' => 'Refund of Rp '.number_format($refundAmount, 2, ',', '.').' confirmed. Receipt balance settled.',
+                'refund_amount' => $refundAmount,
+                'data' => $this->formatCucian($locked->load(['details.layanan', 'diterimaOleh', 'permintaanHapus', 'penempatanAktif.rak']), true),
+            ]);
+        }, 3);
+    }
+
+    /**
+     * Verifikasi pengambilan cucian (wajib Ready for Pickup, Paid, tanpa refund tertunda, & tanpa edit appeal pending).
      */
     public function pickup(Cucian $cucian): JsonResponse
     {
@@ -230,6 +288,22 @@ class LaundryStorageController extends Controller
             if ($locked->status_bayar !== Cucian::BAYAR_LUNAS) {
                 return response()->json([
                     'message' => 'Payment must be settled (Paid) before verifying pickup.',
+                ], 422);
+            }
+
+            if ($locked->hasPendingRefund()) {
+                return response()->json([
+                    'message' => 'Confirm the pending overpayment refund before verifying pickup.',
+                ], 422);
+            }
+
+            $hasPendingAppeal = $locked->permintaanHapus()
+                ->where('status_verifikasi', PermintaanHapus::STATUS_MENUNGGU)
+                ->exists();
+
+            if ($hasPendingAppeal) {
+                return response()->json([
+                    'message' => 'Cannot verify pickup while an edit appeal is pending approval.',
                 ], 422);
             }
 
@@ -392,6 +466,12 @@ class LaundryStorageController extends Controller
             'status_bayar' => (string) $cucian->status_bayar,
             'total_tagihan' => $cucian->relationLoaded('details') ? $cucian->totalTagihan() : 0.0,
             'jumlah_bayar' => $cucian->jumlah_bayar !== null ? (float) $cucian->jumlah_bayar : null,
+            'uang_diterima' => $cucian->uang_diterima !== null ? (float) $cucian->uang_diterima : null,
+            'kembalian' => $cucian->kembalian !== null ? (float) $cucian->kembalian : null,
+            'selisih_bayar' => round((float) ($cucian->selisih_bayar ?? 0), 2),
+            'amount_due' => $cucian->relationLoaded('details') ? $cucian->amountDue() : 0.0,
+            'refund_due' => $cucian->hasPendingRefund() ? $cucian->refundDue() : 0.0,
+            'refund_diselesaikan_pada' => $cucian->refund_diselesaikan_pada?->toISOString(),
             'active_rack' => $activeRack,
             'tanggal_masuk' => $cucian->tanggal_masuk?->toISOString(),
             'dibayar_pada' => $cucian->dibayar_pada?->toISOString(),
@@ -420,6 +500,7 @@ class LaundryStorageController extends Controller
                     'nama_pelanggan_baru' => $p->nama_pelanggan_baru,
                     'perubahan_layanan' => $p->perubahan_layanan,
                     'data_sebelumnya' => $p->data_sebelumnya,
+                    'penyesuaian_bayar' => $p->penyesuaian_bayar,
                     'proposed_total' => $p->proposedTotal(),
                     'status_verifikasi' => (string) $p->status_verifikasi,
                     'diajukan_pada' => $p->diajukan_pada?->toISOString(),

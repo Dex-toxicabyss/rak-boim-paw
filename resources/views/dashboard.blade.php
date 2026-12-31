@@ -160,7 +160,7 @@
                 <div>
                     <h2 class="text-sm font-bold text-ink">Rack Load Monitor</h2>
                     <p class="mt-0.5 text-[11px] text-muted">
-                        {{ $hasRacksTable ? 'Live horizontal load across 6 rack slots' : 'Standby mode (rack table pending migration)' }}
+                        {{ $hasRacksTable ? 'Live horizontal load across '.$racks->count().' active rack '.($racks->count() === 1 ? 'slot' : 'slots') : 'Standby mode (rack table pending migration)' }}
                     </p>
                 </div>
                 <span class="liquid-pill glass-pill inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-ink">

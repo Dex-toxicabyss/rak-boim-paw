@@ -112,7 +112,12 @@
                     <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">Paid Revenue</p>
                 </div>
                 <p class="mt-2 font-mono text-2xl font-bold tracking-tight text-ink">Rp {{ number_format((float) $summary['paid_revenue'], 0, ',', '.') }}</p>
-                <p class="mt-1 text-[11px] text-muted">{{ $summary['paid_count'] }} settled receipts.</p>
+                <p class="mt-1 text-[11px] text-muted">
+                    {{ $summary['paid_count'] }} settled receipts.
+                    @if (($summary['refund_due_amount'] ?? 0) > 0)
+                        <span class="font-semibold text-warning-ink">Refund due: Rp {{ number_format((float) $summary['refund_due_amount'], 0, ',', '.') }}.</span>
+                    @endif
+                </p>
             </article>
 
             <article class="liquid-card glass-surface glass-card-hover animate-glass-in delay-2 rounded-[24px] p-5">
@@ -136,7 +141,7 @@
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-sm font-bold text-ink">Transaction History</h2>
-                    <p class="mt-0.5 text-xs text-muted">Every active laundry receipt filtered by transaction date (`tanggal_masuk`).</p>
+                    <p class="mt-0.5 text-xs text-muted">Every active laundry receipt filtered by transaction date.</p>
                 </div>
                 <a href="{{ route('dashboard') }}" class="btn-glass liquid-pill px-3.5 py-1.5 text-xs font-semibold">
                     View Charts on Dashboard &rarr;
@@ -168,6 +173,8 @@
                             @foreach ($transactions as $receipt)
                                 @php
                                     $isPaid = $receipt->status_bayar === 'lunas';
+                                    $hasRefundDue = $receipt->hasPendingRefund();
+                                    $paidCredit = round((float) ($receipt->jumlah_bayar ?? 0), 2);
                                     $activePlacement = $receipt->penempatanAktif->first();
                                     $statusLabel = match ($receipt->status_cucian) {
                                         'siap_diambil' => 'Ready for Pickup',
@@ -177,7 +184,14 @@
                                     $servicesText = $receipt->details->map(fn ($d): string => trim(
                                         ($d->layanan?->nama_layanan ?? "Service #{$d->id_layanan}").' ('.(float) $d->jumlah.' '.($d->layanan?->satuan ?? '').')'
                                     ))->implode(', ');
-                                    $amount = $isPaid ? (float) $receipt->jumlah_bayar : $receipt->totalTagihan();
+                                    $amount = $receipt->details->isNotEmpty() ? $receipt->totalTagihan() : $paidCredit;
+                                    $payLabel = match (true) {
+                                        $hasRefundDue => 'Paid · Refund Due',
+                                        $isPaid => 'Paid',
+                                        $paidCredit > 0 => 'Balance Due',
+                                        default => 'Unpaid',
+                                    };
+                                    $payDot = ($isPaid && ! $hasRefundDue) ? 'dot-success' : 'dot-warning';
                                 @endphp
                                 <tr
                                     style="--stagger-index: {{ min($loop->index, 11) }};"
@@ -220,10 +234,14 @@
                                     </td>
                                     <td data-label="Payment" class="whitespace-nowrap px-3 py-3">
                                         <span class="status-pill liquid-pill">
-                                            <span class="status-dot {{ $isPaid ? 'dot-success' : 'dot-warning' }}"></span>
-                                            <span>{{ $isPaid ? 'Paid' : 'Unpaid' }}</span>
+                                            <span class="status-dot {{ $payDot }}"></span>
+                                            <span>{{ $payLabel }}</span>
                                         </span>
-                                        @if ($isPaid && $receipt->dibayar_pada)
+                                        @if ($hasRefundDue)
+                                            <div class="mt-0.5 font-mono text-[10px] font-semibold text-warning-ink">Refund Rp {{ number_format($receipt->refundDue(), 0, ',', '.') }}</div>
+                                        @elseif (! $isPaid && $paidCredit > 0)
+                                            <div class="mt-0.5 font-mono text-[10px] font-semibold text-warning-ink">Due Rp {{ number_format($receipt->amountDue(), 0, ',', '.') }}</div>
+                                        @elseif ($isPaid && $receipt->dibayar_pada)
                                             <div class="mt-0.5 font-mono text-[10px] text-muted">{{ $receipt->dibayar_pada->format('d M Y H:i') }}</div>
                                         @endif
                                     </td>

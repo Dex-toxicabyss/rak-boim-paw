@@ -163,18 +163,23 @@ class ReportController extends Controller
         $unpaidCount = 0;
         $paidRevenue = 0.0;
         $unpaidAmount = 0.0;
+        $refundDueAmount = 0.0;
         $totalBilled = 0.0;
 
         foreach ($items as $receipt) {
             $bill = $receipt->totalTagihan();
+            $paid = (float) ($receipt->jumlah_bayar ?? 0);
             $totalBilled += $bill;
+            $paidRevenue += $paid;
 
             if ($receipt->status_bayar === Cucian::BAYAR_LUNAS) {
                 $paidCount++;
-                $paidRevenue += (float) $receipt->jumlah_bayar;
+                if ($receipt->hasPendingRefund()) {
+                    $refundDueAmount += $receipt->refundDue();
+                }
             } else {
                 $unpaidCount++;
-                $unpaidAmount += $bill;
+                $unpaidAmount += max(0.0, round($bill - $paid, 2));
             }
         }
 
@@ -184,6 +189,7 @@ class ReportController extends Controller
             'unpaid_count' => $unpaidCount,
             'paid_revenue' => round($paidRevenue, 2),
             'unpaid_amount' => round($unpaidAmount, 2),
+            'refund_due_amount' => round($refundDueAmount, 2),
             'total_billed' => round($totalBilled, 2),
         ];
     }
