@@ -1114,74 +1114,371 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     syncPaymentForms();
 
-    // Dashboard Weekly / Monthly Sales Overview Chart Switcher
+    // Dashboard Sales Overview Chart (Weekly/Monthly · Revenue/Orders · Bars/Trend + transitions.dev softSwap & traveling tooltip)
     document.querySelectorAll('[data-sales-chart]').forEach((chartRoot) => {
-        const switcher = chartRoot.querySelector('[data-sales-switcher]');
-        const indicator = switcher?.querySelector('.segmented-indicator');
-        const buttons = Array.from(chartRoot.querySelectorAll('[data-period-target]'));
+        const periodSwitcher = chartRoot.querySelector('[data-sales-switcher]');
+        const metricSwitcher = chartRoot.querySelector('[data-sales-metric-switcher]');
+        const styleSwitcher = chartRoot.querySelector('[data-sales-style-switcher]');
+        const periodButtons = Array.from(chartRoot.querySelectorAll('[data-period-target]'));
+        const metricButtons = Array.from(chartRoot.querySelectorAll('[data-metric-target]'));
+        const styleButtons = Array.from(chartRoot.querySelectorAll('[data-style-target]'));
         const panels = Array.from(chartRoot.querySelectorAll('[data-sales-panel]'));
-        const summaries = Array.from(chartRoot.querySelectorAll('[data-sales-summary]'));
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-        const positionIndicator = (activeBtn) => {
-            if (!indicator || !activeBtn) {
+        let payload = {};
+        try {
+            payload = JSON.parse(chartRoot.getAttribute('data-chart-payload') || '{}');
+        } catch {
+            payload = {};
+        }
+
+        const storageMetricKey = 'rakboim_sales_metric';
+        const storageStyleKey = 'rakboim_sales_style';
+        const readStore = (key, allowed, fallback) => {
+            try {
+                const v = window.localStorage.getItem(key);
+                return allowed.includes(v) ? v : fallback;
+            } catch {
+                return fallback;
+            }
+        };
+
+        const state = {
+            period: chartRoot.getAttribute('data-initial-period') === 'month' ? 'month' : 'week',
+            metric: readStore(storageMetricKey, ['revenue', 'orders'], 'revenue'),
+            style: readStore(storageStyleKey, ['bars', 'trend'], 'bars'),
+        };
+
+        // transitions.dev-style blur + width morphing number swap
+        const softSwap = (el, next) => {
+            if (!el) return;
+            const prev = el.dataset.text != null ? el.dataset.text : el.textContent.trim();
+            const nextStr = String(next ?? '');
+            if (prev === nextStr) return;
+            el.dataset.text = nextStr;
+            if (reduceMotion) {
+                el.textContent = nextStr;
                 return;
             }
+            clearTimeout(el._softTimer);
+            const out = document.createElement('span');
+            out.className = 't-text-soft-old';
+            out.setAttribute('aria-hidden', 'true');
+            out.textContent = prev;
+            const inn = document.createElement('span');
+            inn.className = 't-text-soft-new';
+            inn.textContent = nextStr;
+            const w0 = el.getBoundingClientRect().width;
+            el.replaceChildren(out, inn);
+            const w1 = inn.getBoundingClientRect().width;
+            if (w0 > 0 && w1 > 0) {
+                el.style.width = `${w0}px`;
+                void el.offsetWidth;
+                el.style.width = `${w1}px`;
+            }
+            el._softTimer = window.setTimeout(() => {
+                el.textContent = nextStr;
+                el.style.width = '';
+            }, 260);
+        };
+
+        const positionSwitcher = (switcherEl) => {
+            if (!switcherEl) return;
+            const indicator = switcherEl.querySelector('.segmented-indicator');
+            const activeBtn = switcherEl.querySelector('button[aria-pressed="true"]');
+            if (!indicator || !activeBtn) return;
             indicator.style.width = `${activeBtn.offsetWidth}px`;
             indicator.style.transform = `translateX(${activeBtn.offsetLeft - 3}px)`;
         };
 
-        const applyPeriod = (period, updateUrl = false) => {
-            const targetPeriod = period === 'month' ? 'month' : 'week';
-            let activeBtn = null;
-            buttons.forEach((btn) => {
-                const isActive = btn.getAttribute('data-period-target') === targetPeriod;
-                btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-                if (isActive) {
-                    activeBtn = btn;
-                }
+        const replayLayerMotion = (panel) => {
+            if (!panel || reduceMotion) return;
+            panel.querySelectorAll('.sales-bar-grow, .sales-line-draw, .sales-area-fade').forEach((node) => {
+                node.style.animation = 'none';
+                void node.offsetWidth;
+                node.style.animation = '';
             });
+        };
+
+        const applyDeltaTone = (badgeEl, dir) => {
+            if (!badgeEl) return;
+            badgeEl.classList.remove(
+                'text-success', 'bg-success/10', 'border-success/20',
+                'text-danger', 'bg-danger/10', 'border-danger/20',
+                'text-muted', 'bg-ink/5', 'border-ink/10'
+            );
+            if (dir === 'up' || dir === 'new') {
+                badgeEl.classList.add('text-success', 'bg-success/10', 'border-success/20');
+            } else if (dir === 'down') {
+                badgeEl.classList.add('text-danger', 'bg-danger/10', 'border-danger/20');
+            } else {
+                badgeEl.classList.add('text-muted', 'bg-ink/5', 'border-ink/10');
+            }
+        };
+
+        // Shared traveling dark glass tooltip appended to body so it never clips inside overflow cards
+        let tooltip = document.getElementById('sales-chart-tooltip');
+        if (!tooltip) {
+            tooltip = document.createElement('div');
+            tooltip.id = 'sales-chart-tooltip';
+            tooltip.className = 'floating-dark-tooltip sales-chart-tooltip';
+            tooltip.setAttribute('role', 'tooltip');
+            tooltip.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(tooltip);
+        }
+
+        const hideTooltip = () => {
+            tooltip.classList.remove('is-visible');
+            tooltip.setAttribute('aria-hidden', 'true');
+            chartRoot.querySelectorAll('[data-sales-svg]').forEach((svg) => {
+                svg.classList.remove('has-hover');
+                const ch = svg.querySelector('[data-sales-crosshair]');
+                if (ch) ch.setAttribute('opacity', '0');
+                svg.querySelectorAll('.is-active').forEach((el) => el.classList.remove('is-active'));
+            });
+        };
+
+        const makeRow = (label, value, highlight = false) => {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-4 text-[11px] leading-snug';
+            const k = document.createElement('span');
+            k.className = 'text-white/65';
+            k.textContent = label;
+            const v = document.createElement('span');
+            v.className = highlight ? 'font-mono font-bold text-white' : 'font-mono font-medium text-white/90';
+            v.textContent = value;
+            row.append(k, v);
+            return row;
+        };
+
+        const showTooltip = (hitEl, clientX = null, clientY = null) => {
+            const svg = hitEl.closest('[data-sales-svg]');
+            if (!svg) return;
+            const slot = hitEl.getAttribute('data-slot');
+            const cx = Number(hitEl.getAttribute('data-cx') || 0);
+
+            svg.classList.add('has-hover');
+            svg.querySelectorAll('.is-active').forEach((el) => el.classList.remove('is-active'));
+            hitEl.classList.add('is-active');
+            svg.querySelector(`[data-bar-slot="${slot}"]`)?.classList.add('is-active');
+            svg.querySelector(`[data-node-slot="${slot}"]`)?.classList.add('is-active');
+
+            const crosshair = svg.querySelector('[data-sales-crosshair]');
+            if (crosshair && state.style === 'trend') {
+                crosshair.setAttribute('x1', String(cx));
+                crosshair.setAttribute('x2', String(cx));
+                crosshair.setAttribute('opacity', '1');
+            }
+
+            const panel = hitEl.closest('[data-sales-panel]');
+            const readout = panel?.querySelector('[data-sales-readout]');
+            if (readout) {
+                readout.textContent = hitEl.getAttribute('data-summary') || '';
+            }
+
+            const head = document.createElement('div');
+            head.className = 'mb-1.5 flex items-center justify-between gap-2 border-b border-white/12 pb-1.5';
+            const range = document.createElement('span');
+            range.className = 'font-mono text-[11px] font-bold text-white';
+            range.textContent = hitEl.getAttribute('data-range') || '';
+            head.appendChild(range);
+
+            const badges = document.createElement('span');
+            badges.className = 'inline-flex items-center gap-1';
+            if (hitEl.getAttribute('data-current') === '1') {
+                const b = document.createElement('span');
+                b.className = 'rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider bg-white/18 text-white';
+                b.textContent = 'Now';
+                badges.appendChild(b);
+            } else if (hitEl.getAttribute('data-peak') === '1') {
+                const b = document.createElement('span');
+                b.className = 'rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider bg-white/15 text-white';
+                b.textContent = 'Peak';
+                badges.appendChild(b);
+            }
+            if (badges.childElementCount > 0) head.appendChild(badges);
+
+            const body = document.createElement('div');
+            body.className = 'space-y-1';
+            if (state.metric === 'orders') {
+                body.append(
+                    makeRow('Total Orders', `${hitEl.getAttribute('data-tx') || '0'} tx`, true),
+                    makeRow('Paid Orders', `${hitEl.getAttribute('data-paid-count') || '0'} paid`),
+                    makeRow('Unpaid Orders', `${hitEl.getAttribute('data-unpaid-count') || '0'} pending`),
+                    makeRow('Paid Revenue', hitEl.getAttribute('data-paid') || 'Rp 0')
+                );
+            } else {
+                body.append(
+                    makeRow('Paid Revenue', hitEl.getAttribute('data-paid') || 'Rp 0', true),
+                    makeRow('Total Billed', hitEl.getAttribute('data-billed') || 'Rp 0'),
+                    makeRow('Unpaid Balance', hitEl.getAttribute('data-unpaid') || 'Rp 0'),
+                    makeRow('Collection', hitEl.getAttribute('data-rate') || '0%'),
+                    makeRow('Orders', `${hitEl.getAttribute('data-paid-count') || '0'} / ${hitEl.getAttribute('data-tx') || '0'} paid`)
+                );
+            }
+
+            const nodes = [head, body];
+            if (hitEl.getAttribute('data-owner') === '1') {
+                const foot = document.createElement('div');
+                foot.className = 'mt-1.5 border-t border-white/10 pt-1 text-[10px] font-medium text-white/65';
+                foot.textContent = 'Click to open in Reports ↗';
+                nodes.push(foot);
+            }
+            tooltip.replaceChildren(...nodes);
+
+            const hitRect = hitEl.getBoundingClientRect();
+            const anchorX = clientX != null ? clientX : hitRect.left + hitRect.width / 2;
+            const anchorY = clientY != null ? clientY : hitRect.top + 12;
+
+            const wasVisible = tooltip.classList.contains('is-visible');
+            if (!wasVisible) tooltip.classList.add('is-snapping');
+
+            const tw = tooltip.offsetWidth || 230;
+            const th = tooltip.offsetHeight || 130;
+            const pad = 12;
+            let left = anchorX + 16;
+            if (left + tw + pad > window.innerWidth) {
+                left = anchorX - tw - 16;
+            }
+            left = Math.max(pad, Math.min(left, window.innerWidth - tw - pad));
+            let top = anchorY - th / 2;
+            top = Math.max(pad, Math.min(top, window.innerHeight - th - pad));
+
+            tooltip.style.left = `${Math.round(left)}px`;
+            tooltip.style.top = `${Math.round(top)}px`;
+            if (!wasVisible) {
+                void tooltip.offsetWidth;
+                tooltip.classList.remove('is-snapping');
+                tooltip.classList.add('is-visible');
+                tooltip.setAttribute('aria-hidden', 'false');
+            }
+        };
+
+        const render = ({ updateUrl = false, animate = false } = {}) => {
+            periodButtons.forEach((btn) => {
+                btn.setAttribute('aria-pressed', btn.getAttribute('data-period-target') === state.period ? 'true' : 'false');
+            });
+            metricButtons.forEach((btn) => {
+                btn.setAttribute('aria-pressed', btn.getAttribute('data-metric-target') === state.metric ? 'true' : 'false');
+            });
+            styleButtons.forEach((btn) => {
+                btn.setAttribute('aria-pressed', btn.getAttribute('data-style-target') === state.style ? 'true' : 'false');
+            });
+
+            let activePanel = null;
             panels.forEach((panel) => {
-                panel.classList.toggle('hidden', panel.getAttribute('data-sales-panel') !== targetPeriod);
+                const isPeriod = panel.getAttribute('data-sales-panel') === state.period;
+                panel.classList.toggle('hidden', !isPeriod);
+                if (isPeriod) activePanel = panel;
+
+                panel.querySelectorAll('[data-sales-metric-layer]').forEach((layer) => {
+                    layer.classList.toggle('hidden', layer.getAttribute('data-sales-metric-layer') !== state.metric);
+                });
+                panel.querySelectorAll('[data-sales-style-layer]').forEach((layer) => {
+                    layer.classList.toggle('hidden', layer.getAttribute('data-sales-style-layer') !== state.style);
+                });
             });
-            summaries.forEach((summary) => {
-                const active = summary.getAttribute('data-sales-summary') === targetPeriod;
-                summary.classList.toggle('hidden', !active);
-                summary.classList.toggle('flex', active);
+
+            const meta = payload?.[state.period]?.[state.metric];
+            if (meta) {
+                const q = (k) => chartRoot.querySelector(`[data-kpi="${k}"]`);
+                if (q('primary_label')) q('primary_label').textContent = meta.primary_label;
+                softSwap(q('primary_value'), meta.primary_value);
+                if (q('delta_label')) q('delta_label').textContent = meta.delta_label;
+                applyDeltaTone(q('delta_badge'), meta.delta_dir);
+                if (q('secondary_label')) q('secondary_label').textContent = meta.secondary_label;
+                softSwap(q('secondary_value'), meta.secondary_value);
+                if (q('rate_label')) q('rate_label').textContent = meta.rate_label;
+                const bar = chartRoot.querySelector('[data-kpi-bar="rate"]');
+                if (bar) bar.style.width = `${Math.max(0, Math.min(100, Number(meta.rate || 0)))}%`;
+                if (q('avg_label')) q('avg_label').textContent = meta.avg_label;
+                softSwap(q('avg_value'), meta.avg_value);
+                if (q('avg_sub')) q('avg_sub').textContent = meta.avg_sub;
+                if (q('peak_label')) q('peak_label').textContent = meta.peak_label;
+                softSwap(q('peak_value'), meta.peak_value);
+                if (q('peak_sub')) q('peak_sub').textContent = meta.peak_sub;
+
+                if (activePanel) {
+                    const lp = activePanel.querySelector('[data-sales-legend="primary"]');
+                    const ls = activePanel.querySelector('[data-sales-legend="secondary"]');
+                    const ft = activePanel.querySelector('[data-sales-footer-totals]');
+                    if (lp) lp.textContent = meta.legend_primary;
+                    if (ls) ls.textContent = meta.legend_secondary;
+                    if (ft) ft.textContent = meta.footer_totals;
+                }
+            }
+
+            hideTooltip();
+            if (animate && activePanel) replayLayerMotion(activePanel);
+            requestAnimationFrame(() => {
+                positionSwitcher(periodSwitcher);
+                positionSwitcher(metricSwitcher);
+                positionSwitcher(styleSwitcher);
             });
-            requestAnimationFrame(() => positionIndicator(activeBtn));
 
             if (updateUrl && window.history?.replaceState) {
                 try {
                     const url = new URL(window.location.href);
-                    url.searchParams.set('period', targetPeriod);
+                    url.searchParams.set('period', state.period);
                     window.history.replaceState({}, '', url.toString());
                 } catch {}
             }
         };
 
-        buttons.forEach((btn) => {
+        periodButtons.forEach((btn) => {
             btn.addEventListener('click', () => {
-                applyPeriod(btn.getAttribute('data-period-target') || 'week', true);
+                const next = btn.getAttribute('data-period-target') === 'month' ? 'month' : 'week';
+                if (state.period === next) return;
+                state.period = next;
+                render({ updateUrl: true, animate: true });
             });
         });
 
-        chartRoot.querySelectorAll('[data-sales-bar-detail]').forEach((bar) => {
-            const showDetail = () => {
-                const panel = bar.closest('[data-sales-panel]');
-                const readout = panel?.querySelector('[data-sales-readout]');
-                if (readout) {
-                    readout.textContent = bar.getAttribute('data-sales-bar-detail') || '';
-                }
-            };
-            bar.addEventListener('pointerenter', showDetail);
-            bar.addEventListener('click', showDetail);
+        metricButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const next = btn.getAttribute('data-metric-target') === 'orders' ? 'orders' : 'revenue';
+                if (state.metric === next) return;
+                state.metric = next;
+                try { window.localStorage.setItem(storageMetricKey, next); } catch {}
+                render({ animate: true });
+            });
         });
 
-        applyPeriod(chartRoot.getAttribute('data-initial-period') || 'week', false);
-        window.addEventListener('resize', () => {
-            const activeBtn = buttons.find((b) => b.getAttribute('aria-pressed') === 'true');
-            positionIndicator(activeBtn);
+        styleButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const next = btn.getAttribute('data-style-target') === 'trend' ? 'trend' : 'bars';
+                if (state.style === next) return;
+                state.style = next;
+                try { window.localStorage.setItem(storageStyleKey, next); } catch {}
+                render({ animate: true });
+            });
         });
+
+        chartRoot.querySelectorAll('[data-sales-hit]').forEach((hitEl) => {
+            hitEl.addEventListener('pointerenter', (e) => showTooltip(hitEl, e.clientX, e.clientY));
+            hitEl.addEventListener('pointermove', (e) => showTooltip(hitEl, e.clientX, e.clientY));
+            hitEl.addEventListener('pointerleave', hideTooltip);
+            hitEl.addEventListener('focus', () => showTooltip(hitEl));
+            hitEl.addEventListener('blur', hideTooltip);
+            if (hitEl.tagName.toLowerCase() === 'g') {
+                hitEl.addEventListener('click', () => showTooltip(hitEl));
+            }
+        });
+
+        window.addEventListener('scroll', hideTooltip, { passive: true });
+        window.addEventListener('resize', () => {
+            hideTooltip();
+            positionSwitcher(periodSwitcher);
+            positionSwitcher(metricSwitcher);
+            positionSwitcher(styleSwitcher);
+        });
+        document.fonts?.ready?.then(() => {
+            positionSwitcher(periodSwitcher);
+            positionSwitcher(metricSwitcher);
+            positionSwitcher(styleSwitcher);
+        });
+
+        render({ updateUrl: false, animate: false });
     });
 
     document.querySelectorAll('form[data-prevent-repeat]').forEach((form) => {

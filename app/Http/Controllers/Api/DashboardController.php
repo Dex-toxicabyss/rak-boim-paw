@@ -3,9 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\DetailCucian;
 use App\Models\User;
-use Carbon\Carbon;
+use App\Support\SalesChartBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +24,7 @@ class DashboardController extends Controller
         $laundry = $this->resolveCucianStats($search);
         $rackSummary = $this->resolveRackSummary();
         $pendingEdit = $this->resolvePendingDeletes();
-        $salesChart = $this->resolveSalesChart();
+        $salesChart = SalesChartBuilder::build();
 
         return response()->json([
             'user' => [
@@ -221,136 +220,5 @@ class DashboardController extends Controller
         return (int) DB::table('permintaan_hapus')
             ->whereIn('status_verifikasi', ['menunggu', 'Menunggu Verifikasi', 'menunggu_verifikasi', 'pending'])
             ->count();
-    }
-
-    /**
-     * @return array<string, array<string, mixed>>
-     */
-    private function resolveSalesChart(): array
-    {
-        $now = now();
-        $weekBuckets = [];
-        for ($i = 7; $i >= 0; $i--) {
-            $start = $now->copy()->startOfWeek()->subWeeks($i);
-            $end = $start->copy()->endOfWeek();
-            $key = $start->format('Y-m-d');
-            $weekBuckets[$key] = [
-                'key' => $key,
-                'label' => $start->format('d M'),
-                'range_label' => $start->format('d M').' – '.$end->format('d M'),
-                'start' => $start,
-                'end' => $end,
-                'paid_revenue' => 0.0,
-                'total_billed' => 0.0,
-                'transactions' => 0,
-                'paid_count' => 0,
-            ];
-        }
-
-        $monthBuckets = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $start = $now->copy()->startOfMonth()->subMonths($i);
-            $end = $start->copy()->endOfMonth();
-            $key = $start->format('Y-m');
-            $monthBuckets[$key] = [
-                'key' => $key,
-                'label' => $start->format('M y'),
-                'range_label' => $start->format('F Y'),
-                'start' => $start,
-                'end' => $end,
-                'paid_revenue' => 0.0,
-                'total_billed' => 0.0,
-                'transactions' => 0,
-                'paid_count' => 0,
-            ];
-        }
-
-        if (Schema::hasTable('cucian')) {
-            $earliest = min(reset($weekBuckets)['start'], reset($monthBuckets)['start']);
-            $rows = DB::table('cucian')
-                ->whereNull('dihapus_pada')
-                ->where('tanggal_masuk', '>=', $earliest)
-                ->where('tanggal_masuk', '<=', $now->copy()->endOfDay())
-                ->select(['id_cucian', 'tanggal_masuk', 'status_bayar', 'jumlah_bayar'])
-                ->get();
-
-            $billedByReceipt = [];
-            if ($rows->isNotEmpty() && Schema::hasTable('detail_cucian')) {
-                $ids = $rows->pluck('id_cucian')->all();
-                foreach (DB::table('detail_cucian')->whereIn('id_cucian', $ids)->get() as $d) {
-                    $billedByReceipt[$d->id_cucian] = ($billedByReceipt[$d->id_cucian] ?? 0.0)
-                        + DetailCucian::calculateSubtotal($d->jumlah, $d->tarif_saat_transaksi);
-                }
-            }
-
-            foreach ($rows as $row) {
-                if (empty($row->tanggal_masuk)) {
-                    continue;
-                }
-                $txDate = Carbon::parse($row->tanggal_masuk);
-                $isPaid = strtolower(trim((string) $row->status_bayar)) === 'lunas';
-                $billed = round((float) ($billedByReceipt[$row->id_cucian] ?? $row->jumlah_bayar ?? 0), 2);
-                $paid = $isPaid ? round((float) ($row->jumlah_bayar ?? $billed), 2) : 0.0;
-
-                $wKey = $txDate->copy()->startOfWeek()->format('Y-m-d');
-                if (isset($weekBuckets[$wKey])) {
-                    $weekBuckets[$wKey]['transactions']++;
-                    $weekBuckets[$wKey]['total_billed'] += $billed;
-                    if ($isPaid) {
-                        $weekBuckets[$wKey]['paid_count']++;
-                        $weekBuckets[$wKey]['paid_revenue'] += $paid;
-                    }
-                }
-
-                $mKey = $txDate->format('Y-m');
-                if (isset($monthBuckets[$mKey])) {
-                    $monthBuckets[$mKey]['transactions']++;
-                    $monthBuckets[$mKey]['total_billed'] += $billed;
-                    if ($isPaid) {
-                        $monthBuckets[$mKey]['paid_count']++;
-                        $monthBuckets[$mKey]['paid_revenue'] += $paid;
-                    }
-                }
-            }
-        }
-
-        $finalize = function (array $buckets): array {
-            $points = [];
-            $totalPaid = 0.0;
-            $totalBilled = 0.0;
-            $totalTx = 0;
-            $paidCount = 0;
-
-            foreach ($buckets as $b) {
-                $paid = round($b['paid_revenue'], 2);
-                $billed = round($b['total_billed'], 2);
-                $totalPaid += $paid;
-                $totalBilled += $billed;
-                $totalTx += $b['transactions'];
-                $paidCount += $b['paid_count'];
-                $points[] = [
-                    'key' => $b['key'],
-                    'label' => $b['label'],
-                    'range_label' => $b['range_label'],
-                    'paid_revenue' => $paid,
-                    'total_billed' => $billed,
-                    'transactions' => $b['transactions'],
-                    'paid_count' => $b['paid_count'],
-                ];
-            }
-
-            return [
-                'points' => $points,
-                'total_paid_revenue' => round($totalPaid, 2),
-                'total_billed' => round($totalBilled, 2),
-                'total_transactions' => $totalTx,
-                'paid_count' => $paidCount,
-            ];
-        };
-
-        return [
-            'week' => $finalize($weekBuckets),
-            'month' => $finalize($monthBuckets),
-        ];
     }
 }

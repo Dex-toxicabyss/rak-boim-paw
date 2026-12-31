@@ -71,7 +71,24 @@ class FunctionalAuditFixesTest extends TestCase
             ->assertViewHas('kpis', fn (array $k): bool => $k['total_active'] === 2 && $k['ready_pickup'] === 1)
             ->assertViewHas('warehouseCapacity', fn (array $c): bool => (float) $c['max_capacity_kg'] === 80.0)
             ->assertViewHas('chartPeriod', 'month')
+            ->assertViewHas('salesChart', fn (array $chart): bool => ($chart['month']['total_paid_revenue'] ?? 0) === 58000.0
+                && ($chart['month']['total_billed'] ?? 0) === 74000.0
+                && ($chart['month']['unpaid_amount'] ?? 0) === 16000.0
+                && ($chart['month']['collection_rate'] ?? 0) === 78
+                && count($chart['month']['y_ticks'] ?? []) === 5
+                && count($chart['month']['tx_ticks'] ?? []) === 5
+                && ! empty($chart['month']['peak_label']))
             ->assertSee('Sales Overview')
+            ->assertSee('Revenue')
+            ->assertSee('Orders')
+            ->assertSee('Bars')
+            ->assertSee('Trend')
+            ->assertSee('Collected')
+            ->assertSee('Outstanding')
+            ->assertSee('78% collected')
+            ->assertSee('Peak Month')
+            ->assertSee('Open Sales Report')
+            ->assertSee('reports?start_date=', false)
             ->assertSee('7 active rack slots')
             ->assertSee('RAK-ACT')
             ->assertSee('RAK-06')
@@ -79,6 +96,13 @@ class FunctionalAuditFixesTest extends TestCase
             ->assertSee('Monthly')
             ->assertSee('3.50 Kg · 1 Pcs')
             ->assertDontSee('RAK-OFF');
+
+        // Cashier must NOT receive Owner /reports drilldown links inside the chart.
+        $this->actingAs($kasir)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Sales Overview')
+            ->assertDontSee('Open Sales Report')
+            ->assertDontSee('reports?start_date=', false);
 
         // Warehouse manager quick action must point to storages instead of forbidden laundries.create.
         $this->actingAs($gudang)->get(route('dashboard'))

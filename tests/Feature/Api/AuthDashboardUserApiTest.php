@@ -92,7 +92,32 @@ class AuthDashboardUserApiTest extends TestCase
                 'warehouse_capacity' => ['current_load_kg', 'max_capacity_kg', 'percentage', 'rack_count'],
                 'racks',
                 'active_items',
-                'sales_chart' => ['week', 'month'],
+                'sales_chart' => [
+                    'week' => [
+                        'points',
+                        'y_ticks',
+                        'tx_ticks',
+                        'collection_rate',
+                        'avg_paid_revenue',
+                        'peak_label',
+                        'growth_direction',
+                        'total_paid_revenue',
+                        'total_billed',
+                        'total_transactions',
+                    ],
+                    'month' => [
+                        'points',
+                        'y_ticks',
+                        'tx_ticks',
+                        'collection_rate',
+                        'avg_paid_revenue',
+                        'peak_label',
+                        'growth_direction',
+                        'total_paid_revenue',
+                        'total_billed',
+                        'total_transactions',
+                    ],
+                ],
             ]);
     }
 

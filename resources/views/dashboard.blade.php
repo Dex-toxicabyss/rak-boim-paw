@@ -210,37 +210,203 @@
         </div>
     </section>
 
-    {{-- Row 2b: Sales Overview Chart (Weekly / Monthly) --}}
+    {{-- Row 2b: Sales Overview Chart (Weekly / Monthly · Revenue / Orders · Bars / Trend) --}}
+    @php
+        $isOwnerView = isset($user) && $user->isPemilik();
+        $salesFallback = [
+            'points' => [],
+            'total_paid_revenue' => 0,
+            'total_billed' => 0,
+            'unpaid_amount' => 0,
+            'collection_rate' => 0,
+            'order_paid_rate' => 0,
+            'avg_paid_revenue' => 0,
+            'avg_transactions' => 0,
+            'peak_label' => '—',
+            'peak_revenue' => 0,
+            'peak_tx_label' => '—',
+            'peak_transactions' => 0,
+            'growth_direction' => 'flat',
+            'growth_label' => 'Flat',
+            'tx_growth_direction' => 'flat',
+            'tx_growth_label' => 'Flat',
+            'total_transactions' => 0,
+            'paid_count' => 0,
+            'unpaid_count' => 0,
+            'y_ticks' => [],
+            'tx_ticks' => [],
+            'nice_max_revenue' => 100000,
+            'nice_max_tx' => 4,
+        ];
+        $initialSales = $salesChartData[$activeChartPeriod] ?? $salesFallback;
+        $initialGrowthDir = $initialSales['growth_direction'] ?? 'flat';
+        $deltaTone = static fn (string $dir): string => match ($dir) {
+            'up', 'new' => 'text-success bg-success/10 border-success/20',
+            'down' => 'text-danger bg-danger/10 border-danger/20',
+            default => 'text-muted bg-ink/5 border-ink/10',
+        };
+    @endphp
     <section
         class="liquid-card glass-surface animate-glass-in delay-2 rounded-[24px] p-5"
         aria-label="Sales Overview"
         data-sales-chart
         data-initial-period="{{ $activeChartPeriod }}"
+        data-chart-payload="{{ json_encode([
+            'week' => [
+                'revenue' => [
+                    'primary_label' => 'Collected',
+                    'primary_value' => 'Rp '.number_format((float) (($salesChartData['week'] ?? $salesFallback)['total_paid_revenue'] ?? 0), 0, ',', '.'),
+                    'delta_label' => ($salesChartData['week'] ?? $salesFallback)['growth_label'] ?? 'Flat',
+                    'delta_dir' => ($salesChartData['week'] ?? $salesFallback)['growth_direction'] ?? 'flat',
+                    'secondary_label' => 'Outstanding',
+                    'secondary_value' => 'Rp '.number_format((float) (($salesChartData['week'] ?? $salesFallback)['unpaid_amount'] ?? 0), 0, ',', '.'),
+                    'rate' => (int) (($salesChartData['week'] ?? $salesFallback)['collection_rate'] ?? 0),
+                    'rate_label' => (int) (($salesChartData['week'] ?? $salesFallback)['collection_rate'] ?? 0).'% collected',
+                    'avg_label' => 'Avg / Week',
+                    'avg_value' => 'Rp '.number_format((float) (($salesChartData['week'] ?? $salesFallback)['avg_paid_revenue'] ?? 0), 0, ',', '.'),
+                    'avg_sub' => (int) (($salesChartData['week'] ?? $salesFallback)['total_transactions'] ?? 0).' total tx',
+                    'peak_label' => 'Peak Week',
+                    'peak_value' => ($salesChartData['week'] ?? $salesFallback)['peak_label'] ?? '—',
+                    'peak_sub' => 'Rp '.number_format((float) (($salesChartData['week'] ?? $salesFallback)['peak_revenue'] ?? 0), 0, ',', '.'),
+                    'legend_primary' => 'Paid Revenue',
+                    'legend_secondary' => 'Total Billed',
+                    'footer_totals' => 'Paid: Rp '.number_format((float) (($salesChartData['week'] ?? $salesFallback)['total_paid_revenue'] ?? 0), 0, ',', '.').' · Billed: Rp '.number_format((float) (($salesChartData['week'] ?? $salesFallback)['total_billed'] ?? 0), 0, ',', '.').' · '.(int) (($salesChartData['week'] ?? $salesFallback)['collection_rate'] ?? 0).'% collected',
+                ],
+                'orders' => [
+                    'primary_label' => 'Paid Orders',
+                    'primary_value' => (int) (($salesChartData['week'] ?? $salesFallback)['paid_count'] ?? 0).' paid',
+                    'delta_label' => ($salesChartData['week'] ?? $salesFallback)['tx_growth_label'] ?? 'Flat',
+                    'delta_dir' => ($salesChartData['week'] ?? $salesFallback)['tx_growth_direction'] ?? 'flat',
+                    'secondary_label' => 'Unpaid Orders',
+                    'secondary_value' => (int) (($salesChartData['week'] ?? $salesFallback)['unpaid_count'] ?? 0).' pending',
+                    'rate' => (int) (($salesChartData['week'] ?? $salesFallback)['order_paid_rate'] ?? 0),
+                    'rate_label' => (int) (($salesChartData['week'] ?? $salesFallback)['order_paid_rate'] ?? 0).'% settled',
+                    'avg_label' => 'Avg / Week',
+                    'avg_value' => number_format((float) (($salesChartData['week'] ?? $salesFallback)['avg_transactions'] ?? 0), 1).' tx',
+                    'avg_sub' => (int) (($salesChartData['week'] ?? $salesFallback)['total_transactions'] ?? 0).' total orders',
+                    'peak_label' => 'Peak Week',
+                    'peak_value' => ($salesChartData['week'] ?? $salesFallback)['peak_tx_label'] ?? '—',
+                    'peak_sub' => (int) (($salesChartData['week'] ?? $salesFallback)['peak_transactions'] ?? 0).' orders',
+                    'legend_primary' => 'Paid Orders',
+                    'legend_secondary' => 'Total Orders',
+                    'footer_totals' => 'Paid: '.(int) (($salesChartData['week'] ?? $salesFallback)['paid_count'] ?? 0).' · Unpaid: '.(int) (($salesChartData['week'] ?? $salesFallback)['unpaid_count'] ?? 0).' · '.(int) (($salesChartData['week'] ?? $salesFallback)['order_paid_rate'] ?? 0).'% settled',
+                ],
+            ],
+            'month' => [
+                'revenue' => [
+                    'primary_label' => 'Collected',
+                    'primary_value' => 'Rp '.number_format((float) (($salesChartData['month'] ?? $salesFallback)['total_paid_revenue'] ?? 0), 0, ',', '.'),
+                    'delta_label' => ($salesChartData['month'] ?? $salesFallback)['growth_label'] ?? 'Flat',
+                    'delta_dir' => ($salesChartData['month'] ?? $salesFallback)['growth_direction'] ?? 'flat',
+                    'secondary_label' => 'Outstanding',
+                    'secondary_value' => 'Rp '.number_format((float) (($salesChartData['month'] ?? $salesFallback)['unpaid_amount'] ?? 0), 0, ',', '.'),
+                    'rate' => (int) (($salesChartData['month'] ?? $salesFallback)['collection_rate'] ?? 0),
+                    'rate_label' => (int) (($salesChartData['month'] ?? $salesFallback)['collection_rate'] ?? 0).'% collected',
+                    'avg_label' => 'Avg / Month',
+                    'avg_value' => 'Rp '.number_format((float) (($salesChartData['month'] ?? $salesFallback)['avg_paid_revenue'] ?? 0), 0, ',', '.'),
+                    'avg_sub' => (int) (($salesChartData['month'] ?? $salesFallback)['total_transactions'] ?? 0).' total tx',
+                    'peak_label' => 'Peak Month',
+                    'peak_value' => ($salesChartData['month'] ?? $salesFallback)['peak_label'] ?? '—',
+                    'peak_sub' => 'Rp '.number_format((float) (($salesChartData['month'] ?? $salesFallback)['peak_revenue'] ?? 0), 0, ',', '.'),
+                    'legend_primary' => 'Paid Revenue',
+                    'legend_secondary' => 'Total Billed',
+                    'footer_totals' => 'Paid: Rp '.number_format((float) (($salesChartData['month'] ?? $salesFallback)['total_paid_revenue'] ?? 0), 0, ',', '.').' · Billed: Rp '.number_format((float) (($salesChartData['month'] ?? $salesFallback)['total_billed'] ?? 0), 0, ',', '.').' · '.(int) (($salesChartData['month'] ?? $salesFallback)['collection_rate'] ?? 0).'% collected',
+                ],
+                'orders' => [
+                    'primary_label' => 'Paid Orders',
+                    'primary_value' => (int) (($salesChartData['month'] ?? $salesFallback)['paid_count'] ?? 0).' paid',
+                    'delta_label' => ($salesChartData['month'] ?? $salesFallback)['tx_growth_label'] ?? 'Flat',
+                    'delta_dir' => ($salesChartData['month'] ?? $salesFallback)['tx_growth_direction'] ?? 'flat',
+                    'secondary_label' => 'Unpaid Orders',
+                    'secondary_value' => (int) (($salesChartData['month'] ?? $salesFallback)['unpaid_count'] ?? 0).' pending',
+                    'rate' => (int) (($salesChartData['month'] ?? $salesFallback)['order_paid_rate'] ?? 0),
+                    'rate_label' => (int) (($salesChartData['month'] ?? $salesFallback)['order_paid_rate'] ?? 0).'% settled',
+                    'avg_label' => 'Avg / Month',
+                    'avg_value' => number_format((float) (($salesChartData['month'] ?? $salesFallback)['avg_transactions'] ?? 0), 1).' tx',
+                    'avg_sub' => (int) (($salesChartData['month'] ?? $salesFallback)['total_transactions'] ?? 0).' total orders',
+                    'peak_label' => 'Peak Month',
+                    'peak_value' => ($salesChartData['month'] ?? $salesFallback)['peak_tx_label'] ?? '—',
+                    'peak_sub' => (int) (($salesChartData['month'] ?? $salesFallback)['peak_transactions'] ?? 0).' orders',
+                    'legend_primary' => 'Paid Orders',
+                    'legend_secondary' => 'Total Orders',
+                    'footer_totals' => 'Paid: '.(int) (($salesChartData['month'] ?? $salesFallback)['paid_count'] ?? 0).' · Unpaid: '.(int) (($salesChartData['month'] ?? $salesFallback)['unpaid_count'] ?? 0).' · '.(int) (($salesChartData['month'] ?? $salesFallback)['order_paid_rate'] ?? 0).'% settled',
+                ],
+            ],
+        ]) }}"
     >
+        {{-- Header & Controls --}}
         <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h2 class="text-base font-bold tracking-tight text-ink">Sales Overview</h2>
                 <p class="mt-0.5 text-xs text-muted">
-                    Paid revenue &amp; total billed sales transactions sorted by week or month.
+                    Collected revenue, billed totals &amp; order velocity sorted by week or month.
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-                @foreach (['week', 'month'] as $periodKey)
-                    @php $summary = $salesChartData[$periodKey] ?? []; @endphp
-                    <div
-                        data-sales-summary="{{ $periodKey }}"
-                        class="{{ $activeChartPeriod === $periodKey ? 'flex' : 'hidden' }} flex-wrap items-center gap-2"
+            <div class="flex flex-wrap items-center gap-2">
+                {{-- Metric Switcher: Revenue | Orders --}}
+                <div
+                    class="segmented-track"
+                    data-sales-metric-switcher
+                    role="group"
+                    aria-label="Switch chart metric between Revenue and Orders"
+                >
+                    <span class="segmented-indicator" aria-hidden="true"></span>
+                    <button
+                        type="button"
+                        data-metric-target="revenue"
+                        aria-pressed="true"
+                        class="segmented-btn cursor-pointer"
                     >
-                        <span class="liquid-pill glass-pill inline-flex h-8 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-ink">
-                            Paid: Rp {{ number_format((float) ($summary['total_paid_revenue'] ?? 0), 0, ',', '.') }}
-                        </span>
-                        <span class="liquid-pill glass-pill inline-flex h-8 items-center rounded-full px-3 font-mono text-[11px] font-semibold text-muted">
-                            {{ (int) ($summary['total_transactions'] ?? 0) }} tx
-                        </span>
-                    </div>
-                @endforeach
+                        <span>Revenue</span>
+                    </button>
+                    <button
+                        type="button"
+                        data-metric-target="orders"
+                        aria-pressed="false"
+                        class="segmented-btn cursor-pointer"
+                    >
+                        <span>Orders</span>
+                    </button>
+                </div>
 
+                {{-- Chart Style Switcher: Bars | Trend --}}
+                <div
+                    class="segmented-track"
+                    data-sales-style-switcher
+                    role="group"
+                    aria-label="Switch chart style between Bars and Trend"
+                >
+                    <span class="segmented-indicator" aria-hidden="true"></span>
+                    <button
+                        type="button"
+                        data-style-target="bars"
+                        aria-pressed="true"
+                        class="segmented-btn cursor-pointer"
+                        title="Bars view"
+                    >
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <line x1="6" y1="20" x2="6" y2="12" />
+                            <line x1="12" y1="20" x2="12" y2="6" />
+                            <line x1="18" y1="20" x2="18" y2="10" />
+                        </svg>
+                        <span>Bars</span>
+                    </button>
+                    <button
+                        type="button"
+                        data-style-target="trend"
+                        aria-pressed="false"
+                        class="segmented-btn cursor-pointer"
+                        title="Trend view"
+                    >
+                        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 17 9 11 13 15 21 7" />
+                        </svg>
+                        <span>Trend</span>
+                    </button>
+                </div>
+
+                {{-- Period Switcher: Weekly | Monthly --}}
                 <div
                     class="segmented-track"
                     data-sales-switcher
@@ -268,83 +434,144 @@
             </div>
         </div>
 
+        {{-- 4-Stat Summary Strip (animated with transitions.dev softSwap) --}}
+        <div class="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+            <div class="liquid-inset rounded-2xl px-3.5 py-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="primary_label">Collected</span>
+                    <span
+                        data-kpi="delta_badge"
+                        class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold {{ $deltaTone($initialGrowthDir) }}"
+                    >
+                        <span data-kpi="delta_label">{{ $initialSales['growth_label'] ?? 'Flat' }}</span>
+                    </span>
+                </div>
+                <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
+                    <span class="t-text-soft" data-kpi="primary_value">Rp {{ number_format((float) ($initialSales['total_paid_revenue'] ?? 0), 0, ',', '.') }}</span>
+                </p>
+            </div>
+
+            <div class="liquid-inset rounded-2xl px-3.5 py-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="secondary_label">Outstanding</span>
+                    <span class="font-mono text-[10px] font-semibold text-muted" data-kpi="rate_label">{{ (int) ($initialSales['collection_rate'] ?? 0) }}% collected</span>
+                </div>
+                <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
+                    <span class="t-text-soft" data-kpi="secondary_value">Rp {{ number_format((float) ($initialSales['unpaid_amount'] ?? 0), 0, ',', '.') }}</span>
+                </p>
+                <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-ink/8" aria-hidden="true">
+                    <div
+                        data-kpi-bar="rate"
+                        class="h-full rounded-full bg-ink transition-[width] duration-400 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style="width: {{ (int) ($initialSales['collection_rate'] ?? 0) }}%"
+                    ></div>
+                </div>
+            </div>
+
+            <div class="liquid-inset rounded-2xl px-3.5 py-3">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="avg_label">
+                    {{ $activeChartPeriod === 'month' ? 'Avg / Month' : 'Avg / Week' }}
+                </span>
+                <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
+                    <span class="t-text-soft" data-kpi="avg_value">Rp {{ number_format((float) ($initialSales['avg_paid_revenue'] ?? 0), 0, ',', '.') }}</span>
+                </p>
+                <span class="mt-0.5 block font-mono text-[11px] text-muted" data-kpi="avg_sub">
+                    {{ (int) ($initialSales['total_transactions'] ?? 0) }} total tx
+                </span>
+            </div>
+
+            <div class="liquid-inset rounded-2xl px-3.5 py-3">
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-muted" data-kpi="peak_label">
+                    {{ $activeChartPeriod === 'month' ? 'Peak Month' : 'Peak Week' }}
+                </span>
+                <p class="mt-1.5 font-mono text-lg font-bold tracking-tight text-ink">
+                    <span class="t-text-soft" data-kpi="peak_value">{{ $initialSales['peak_label'] ?? '—' }}</span>
+                </p>
+                <span class="mt-0.5 block font-mono text-[11px] text-muted" data-kpi="peak_sub">
+                    Rp {{ number_format((float) ($initialSales['peak_revenue'] ?? 0), 0, ',', '.') }}
+                </span>
+            </div>
+        </div>
+
+        {{-- Chart Stage --}}
         @foreach (['week' => 'Last 8 weeks', 'month' => 'Last 6 months'] as $periodKey => $periodCaption)
             @php
-                $dataset = $salesChartData[$periodKey] ?? ['points' => [], 'total_transactions' => 0, 'total_billed' => 0, 'total_paid_revenue' => 0];
-                $points = $dataset['points'] ?? [];
+                $dataset = $salesChartData[$periodKey] ?? $salesFallback;
             @endphp
             <div data-sales-panel="{{ $periodKey }}" class="{{ $activeChartPeriod === $periodKey ? '' : 'hidden' }}">
                 @if (($dataset['total_transactions'] ?? 0) === 0)
-                    <div class="liquid-inset rounded-2xl px-6 py-10 text-center">
+                    <div class="liquid-inset rounded-2xl px-6 py-12 text-center">
+                        <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-ink/6 text-muted" aria-hidden="true">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <line x1="6" y1="20" x2="6" y2="14" />
+                                <line x1="12" y1="20" x2="12" y2="8" />
+                                <line x1="18" y1="20" x2="18" y2="11" />
+                            </svg>
+                        </div>
                         <p class="text-sm font-semibold text-ink">No sales transactions recorded in the {{ strtolower($periodCaption) }}.</p>
-                        <p class="mt-1 text-xs text-muted">Create a laundry receipt to see revenue bars appear here.</p>
+                        <p class="mt-1 text-xs text-muted">Create a laundry receipt to see revenue bars and trends appear here.</p>
                     </div>
                 @else
-                    <div class="liquid-inset rounded-2xl p-4">
+                    <div class="liquid-inset rounded-2xl p-4 sm:p-5">
                         <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-                            <span class="font-mono font-semibold uppercase tracking-wider">{{ $periodCaption }}</span>
-                            <div class="flex flex-wrap items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono font-semibold uppercase tracking-wider text-ink">{{ $periodCaption }}</span>
+                                @if ($isOwnerView)
+                                    <span class="hidden text-muted sm:inline">· Click any period to open Reports</span>
+                                @endif
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3.5">
                                 <span class="inline-flex items-center gap-1.5">
                                     <span class="h-2.5 w-2.5 rounded-sm bg-ink"></span>
-                                    <span>Paid Revenue</span>
+                                    <span data-sales-legend="primary">Paid Revenue</span>
                                 </span>
                                 <span class="inline-flex items-center gap-1.5">
-                                    <span class="h-2.5 w-2.5 rounded-sm bg-ink/25"></span>
-                                    <span>Total Billed</span>
+                                    <span class="h-2.5 w-2.5 rounded-sm border border-ink/20 bg-ink/18"></span>
+                                    <span data-sales-legend="secondary">Total Billed</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5">
+                                    <span class="inline-block h-0 w-3.5 border-t border-dashed border-ink/50"></span>
+                                    <span>Average</span>
                                 </span>
                             </div>
                         </div>
 
-                        <div
-                            class="grid items-end gap-2 sm:gap-3"
-                            style="grid-template-columns: repeat({{ max(1, count($points)) }}, minmax(0, 1fr));"
-                        >
-                            @foreach ($points as $point)
-                                @php
-                                    $paidPct = (int) ($point['paid_pct'] ?? 0);
-                                    $billedPct = (int) ($point['billed_pct'] ?? 0);
-                                    $tooltipText = sprintf(
-                                        '%s · %d tx · Paid Rp %s · Billed Rp %s',
-                                        $point['range_label'] ?? $point['label'],
-                                        (int) ($point['transactions'] ?? 0),
-                                        number_format((float) ($point['paid_revenue'] ?? 0), 0, ',', '.'),
-                                        number_format((float) ($point['total_billed'] ?? 0), 0, ',', '.')
-                                    );
-                                @endphp
-                                <div
-                                    class="group flex flex-col items-center gap-1.5"
-                                    title="{{ $tooltipText }}"
-                                    data-sales-bar-range="{{ $point['range_label'] ?? $point['label'] }}"
-                                    data-sales-bar-detail="{{ $tooltipText }}"
-                                >
-                                    <span class="hidden font-mono text-[10px] font-semibold text-ink sm:inline">
-                                        {{ (int) ($point['transactions'] ?? 0) > 0 ? (int) $point['transactions'].' tx' : '' }}
-                                    </span>
-                                    <div class="flex h-36 w-full max-w-[54px] items-end justify-center gap-1 rounded-xl bg-ink/[0.04] px-1 pt-2">
-                                        @if ($billedPct > 0)
-                                            <div
-                                                class="w-1/2 rounded-t-md bg-ink/25 transition-all duration-300 group-hover:bg-ink/40"
-                                                style="height: {{ $billedPct }}%"
-                                            ></div>
-                                        @endif
-                                        @if ($paidPct > 0)
-                                            <div
-                                                class="w-1/2 rounded-t-md bg-ink transition-all duration-300 group-hover:opacity-85"
-                                                style="height: {{ $paidPct }}%"
-                                            ></div>
-                                        @endif
-                                    </div>
-                                    <span class="truncate font-mono text-[10px] font-medium text-muted">
-                                        {{ $point['label'] }}
-                                    </span>
-                                </div>
-                            @endforeach
+                        <div data-sales-metric-layer="revenue">
+                            @include('dashboard._sales-chart-svg', [
+                                'periodKey' => $periodKey,
+                                'periodCaption' => $periodCaption,
+                                'dataset' => $dataset,
+                                'metric' => 'revenue',
+                                'isOwner' => $isOwnerView,
+                                'activeChartStyle' => 'bars',
+                            ])
+                        </div>
+                        <div data-sales-metric-layer="orders" class="hidden">
+                            @include('dashboard._sales-chart-svg', [
+                                'periodKey' => $periodKey,
+                                'periodCaption' => $periodCaption,
+                                'dataset' => $dataset,
+                                'metric' => 'orders',
+                                'isOwner' => $isOwnerView,
+                                'activeChartStyle' => 'bars',
+                            ])
                         </div>
 
-                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-2.5 text-[11px] text-muted">
-                            <span data-sales-readout class="font-mono">Hover or tap any bar for exact figures.</span>
-                            <span class="font-mono font-semibold text-ink">
-                                Total Billed: Rp {{ number_format((float) ($dataset['total_billed'] ?? 0), 0, ',', '.') }}
+                        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 pt-3 text-[11px] text-muted">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span data-sales-readout class="font-mono">Hover or focus any period for exact breakdown.</span>
+                                @if ($isOwnerView && \Illuminate\Support\Facades\Route::has('reports.index'))
+                                    <a
+                                        href="{{ route('reports.index') }}"
+                                        class="t-arrow-nudge inline-flex items-center gap-1 font-semibold text-ink hover:underline"
+                                    >
+                                        <span>Open Sales Report</span>
+                                        <span class="t-arrow-icon" aria-hidden="true">→</span>
+                                    </a>
+                                @endif
+                            </div>
+                            <span class="font-mono font-semibold text-ink" data-sales-footer-totals>
+                                Paid: Rp {{ number_format((float) ($dataset['total_paid_revenue'] ?? 0), 0, ',', '.') }} · Billed: Rp {{ number_format((float) ($dataset['total_billed'] ?? 0), 0, ',', '.') }} · {{ (int) ($dataset['collection_rate'] ?? 0) }}% collected
                             </span>
                         </div>
                     </div>
